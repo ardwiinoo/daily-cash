@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { getProfile, updateProfile } from "@/app/actions";
+import { getProfile, updateProfile, getTransactions } from "@/app/actions";
 
 export default function Profile() {
   const [passcode, setPasscode] = useState("");
   const [geminiKey, setGeminiKey] = useState("");
   const [isBalanceVisible, setIsBalanceVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const balance = 6930000; // Mock balance
+  const [balance, setBalance] = useState(0);
 
   useEffect(() => {
     // Generate a random passcode if not exists
@@ -24,6 +24,23 @@ export default function Profile() {
     getProfile(code).then(res => {
       if (res.success && res.user && res.user.geminiApiKey) {
         setGeminiKey(res.user.geminiApiKey);
+      }
+    });
+
+    // Calculate balance from transactions
+    getTransactions(code).then(res => {
+      if (res.success && res.transactions) {
+        let total = 0;
+        const currentMonth = new Date().getMonth();
+        const currentYear = new Date().getFullYear();
+        res.transactions.forEach((t: any) => {
+          const tDate = new Date(t.createdAt);
+          if (tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear) {
+            if (t.type === "income") total += t.amount;
+            else total -= t.amount;
+          }
+        });
+        setBalance(total);
       }
     });
   }, []);
