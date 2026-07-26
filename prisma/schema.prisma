@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  code            String   @id // Secret Passcode
+  geminiApiKey    String?
+  createdAt       DateTime @default(now())
+  transactions    Transaction[]
+}
+
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  userCode  String   // Ties to the user's Passcode
+  user      User     @relation(fields: [userCode], references: [code], onDelete: Cascade)
+  amount    Float
+  category  String
+  type      String   // "income" or "expense"
+  note      String?
+  createdAt DateTime @default(now())
+}
