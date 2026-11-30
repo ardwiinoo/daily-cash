@@ -1,28 +1,177 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import CategoryChips from "@/components/app/CategoryChips";
+import EntryEditor from "@/components/app/EntryEditor";
+import { EntryRow } from "@/components/app/EntryRow";
+import Numpad from "@/components/app/Numpad";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Skeleton from "@/components/ui/Skeleton";
+import Chip from "@/components/ui/Chip";
+import { useToast } from "@/components/ui/Toast";
+import { useData } from "@/lib/data/store";
+import { activeCategories, type CategoryType } from "@/lib/domain/categories";
+import { currentMonth, todayLocal } from "@/lib/domain/dates";
+import { greeting } from "@/lib/domain/greeting";
+import { totals } from "@/lib/domain/history";
+import { applyKey, formatRupiah } from "@/lib/domain/money";
 
-export const metadata = { title: "Catat · Kas Harian" };
+function yesterdayLocal(): string {
+  const n = new Date();
+  return todayLocal(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1));
+}
 
-export default function Page() {
+export default function CatatPage() {
+  const d = useData();
+  const { toast } = useToast();
+  const [today] = useState(() => todayLocal());
+  const month = currentMonth();
+  const type: CategoryType = d.vault.prefs.lastType;
+
+  const [amount, setAmount] = useState(0);
+  const [date, setDate] = useState(today);
+  const [catId, setCatId] = useState<string | undefined>(undefined);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  useEffect(() => {
+    void d.loadMonth(month);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month]);
+
+  const cats = activeCategories(d.categories, type);
+  const selected = cats.find((c) => c.id === catId) ?? cats.find((c) => c.id === d.vault.prefs.lastCat[type]) ?? cats[0];
+
+  const monthEntries = d.entriesFor(month);
+  const sum = useMemo(() => totals(monthEntries ?? []), [monthEntries]);
+  const todays = (monthEntries ?? []).filter((e) => e.occurredOn === today);
+  const hidden = d.vault.prefs.hideBalance;
+
+  function setType(t: CategoryType) {
+    setCatId(undefined);
+    void d.updateVault((v) => ({ ...v, prefs: { ...v.prefs, lastType: t } }));
+  }
+
+  async function save() {
+    setError(null);
+    if (amount <= 0) return setError("Masukkan nominal dulu.");
+    if (!selected) return setError("Pilih kategori.");
+    try {
+      const entry = await d.saveEntry({ occurredOn: date, amt: amount, type, cat: selected.id, note });
+      if (d.vault.prefs.lastCat[type] !== selected.id) {
+        void d.updateVault((v) => ({ ...v, prefs: { ...v.prefs, lastCat: { ...v.prefs.lastCat, [type]: selected.id } } }));
+      }
+      setAmount(0);
+      setNote("");
+      setDate(today);
+      toast({
+        message: `Tersimpan: ${formatRupiah(entry.amt)}`,
+        actionLabel: "Urungkan",
+        onAction: () => void d.removeEntry(entry.id),
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal menyimpan.");
+    }
+  }
+
   return (
     <>
       <header>
-        <h1 className="dc-title">Catat</h1>
-        <p className="dc-subtitle">Halaman kerangka. Pencatatan hadir di fase berikutnya.</p>
+        <h1 className="dc-title" data-testid="greeting">
+          {greeting(new Date().getHours(), d.vault.name)}
+        </h1>
+        <p className="dc-subtitle">Catat uang hari ini</p>
       </header>
-      <Card aria-busy="true">
-        <div className="dc-stack">
-          <Skeleton width="40%" height="1rem" />
-          <Skeleton width="70%" height="2.5rem" />
-          <Skeleton height="1rem" />
+
+      <Card>
+        <div className="dc-between">
+          <div>
+            <p className="dc-label">Saldo bulan ini</p>
+            <p className="dc-balance" data-testid="balance">
+              {hidden ? "Rp •••••" : formatRupiah(sum.saldo)}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            aria-pressed={!hidden}
+            aria-label={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"}
+            onClick={() => void d.updateVault((v) => ({ ...v, prefs: { ...v.prefs, hideBalance: !v.prefs.hideBalance } }))}
+            data-testid="toggle-balance"
+          >
+            {hidden ? "Tampilkan" : "Sembunyikan"}
+          </Button>
         </div>
       </Card>
-      <Card aria-busy="true">
-        <div className="dc-stack">
-          <Skeleton height="1rem" />
-          <Skeleton width="60%" height="1rem" />
-        </div>
-      </Card>
+
+      <div className="dc-seg" role="group" aria-label="Jenis catatan">
+        <button type="button" data-kind="out" aria-pressed={type === "out"} onClick={() => setType("out")} data-testid="type-out">
+          Pengeluaran
+        </button>
+        <button type="button" data-kind="in" aria-pressed={type === "in"} onClick={() => setType("in")} data-testid="type-in">
+          Pemasukan
+        </button>
+      </div>
+
+      <div className="dc-amount" aria-live="polite" data-testid="amount">
+        {formatRupiah(amount)}
+      </div>
+      <Numpad onKey={(k) => setAmount((a) => applyKey(a, k))} />
+
+      <div className="dc-row" role="group" aria-label="Tanggal">
+        <Chip color="lavender" active={date === today} onClick={() => setDate(today)} data-testid="date-today">
+          Hari ini
+        </Chip>
+        <Chip color="lavender" active={date === yesterdayLocal()} onClick={() => setDate(yesterdayLocal())} data-testid="date-yesterday">
+          Kemarin
+        </Chip>
+        <label className="dc-field">
+          <span className="dc-sr-only">Tanggal lain</span>
+          <input
+            className="dc-input dc-input-plain"
+            type="date"
+            max={today}
+            value={date}
+            onChange={(e) => setDate(e.target.value || today)}
+            data-testid="date-input"
+          />
+        </label>
+      </div>
+
+      <CategoryChips categories={cats} tipe={type} selectedId={selected?.id} onSelect={(c) => setCatId(c.id)} />
+
+      <label className="dc-field">
+        <span className="dc-label">Catatan (opsional)</span>
+        <input className="dc-input dc-input-plain" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="mis. makan siang" data-testid="note" autoComplete="off" />
+      </label>
+
+      {error && (
+        <p className="dc-error" role="alert" data-testid="catat-error">
+          {error}
+        </p>
+      )}
+      <Button onClick={save} data-testid="save">
+        Simpan
+      </Button>
+
+      <section className="dc-stack" aria-labelledby="hari-ini">
+        <h2 id="hari-ini" className="dc-subtitle">
+          Hari ini
+        </h2>
+        {todays.length === 0 ? (
+          <p className="dc-muted" data-testid="today-empty">
+            Belum ada catatan hari ini.
+          </p>
+        ) : (
+          <div className="dc-rows" data-testid="today-list">
+            {todays.map((e) => (
+              <EntryRow key={e.id} entry={e} categories={d.categories} onOpen={setEditing} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <EntryEditor entryId={editing} onClose={() => setEditing(null)} />
     </>
   );
 }

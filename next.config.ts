@@ -5,6 +5,9 @@ const withPWAConfig = withPWA({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
   register: true,
+  // Jangan muat ulang halaman otomatis saat kembali daring: form yang sedang diisi bisa hilang,
+  // dan antrean offline sudah mengirim ulang sendiri.
+  reloadOnOnline: false,
 });
 
 const nextConfig: NextConfig = {

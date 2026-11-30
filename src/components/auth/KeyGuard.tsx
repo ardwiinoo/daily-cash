@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client-api";
-import { clearAccount, loadAccount } from "@/lib/crypto/keystore";
+import { loadAccount } from "@/lib/crypto/keystore";
+import { wipeLocal } from "@/lib/data/local";
 
 /**
  * Sesi sah tetapi kunci enkripsi tidak ada di perangkat ini (data situs dihapus,
@@ -23,7 +24,7 @@ export default function KeyGuard({ userId }: { userId: string }) {
       }
       if (ok || cancelled) return;
       await api("POST", "/api/auth/logout");
-      await clearAccount().catch(() => {});
+      await wipeLocal();
       router.replace("/masuk");
       router.refresh();
     })();

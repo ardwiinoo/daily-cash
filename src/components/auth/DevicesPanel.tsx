@@ -7,7 +7,8 @@ import Card from "@/components/ui/Card";
 import Sheet from "@/components/ui/Sheet";
 import Skeleton from "@/components/ui/Skeleton";
 import { api } from "@/lib/client-api";
-import { clearAccount } from "@/lib/crypto/keystore";
+import { wipeLocal } from "@/lib/data/local";
+import { useData } from "@/lib/data/store";
 
 type Device = { id: string; deviceLabel: string | null; createdAt: string; lastUsedAt: string; current: boolean };
 
@@ -16,8 +17,9 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: 
 /** Profil > Keamanan: perangkat aktif, keluar dari perangkat ini, keluar dari semua perangkat (PRD 6.2). */
 export default function DevicesPanel() {
   const router = useRouter();
+  const d = useData();
   const [devices, setDevices] = useState<Device[] | null>(null);
-  const [confirmAll, setConfirmAll] = useState(false);
+  const [confirm, setConfirm] = useState<null | "this" | "all">(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,16 +34,21 @@ export default function DevicesPanel() {
     void load();
   }, [load]);
 
+  async function ask(kind: "this" | "all") {
+    await d.flush(); // kirim dulu catatan yang tertunda
+    setConfirm(kind);
+  }
+
   async function leave(all: boolean) {
     setBusy(true);
     const r = await api("POST", all ? "/api/auth/logout-all" : "/api/auth/logout");
     if (!r.ok) {
       setError(r.error);
       setBusy(false);
-      setConfirmAll(false);
+      setConfirm(null);
       return;
     }
-    await clearAccount().catch(() => {}); // hapus kunci dari perangkat ini
+    await wipeLocal(); // kunci, antrean, dan salinan vault di perangkat ini dihapus
     router.replace("/masuk");
     router.refresh();
   }
@@ -59,11 +66,11 @@ export default function DevicesPanel() {
           </div>
         ) : (
           <ul className="dc-list" data-testid="devices">
-            {devices.map((d) => (
-              <li key={d.id}>
-                <strong>{d.deviceLabel ?? "Perangkat"}</strong>
-                {d.current && <span className="dc-tag"> perangkat ini</span>}
-                <div className="dc-label">Terakhir dipakai {fmt(d.lastUsedAt)}</div>
+            {devices.map((x) => (
+              <li key={x.id}>
+                <strong>{x.deviceLabel ?? "Perangkat"}</strong>
+                {x.current && <span className="dc-tag"> perangkat ini</span>}
+                <div className="dc-label">Terakhir dipakai {fmt(x.lastUsedAt)}</div>
               </li>
             ))}
           </ul>
@@ -75,21 +82,26 @@ export default function DevicesPanel() {
         </p>
       )}
       <div className="dc-row">
-        <Button variant="secondary" disabled={busy} onClick={() => leave(false)}>
+        <Button variant="secondary" disabled={busy} onClick={() => ask("this")}>
           Keluar dari perangkat ini
         </Button>
-        <Button variant="danger" disabled={busy} onClick={() => setConfirmAll(true)}>
+        <Button variant="danger" disabled={busy} onClick={() => ask("all")}>
           Keluar dari semua perangkat
         </Button>
       </div>
-      <Sheet open={confirmAll} onClose={() => setConfirmAll(false)} title="Keluar dari semua perangkat?">
-        <p>Semua perangkat, termasuk ini, akan keluar. Anda perlu memasukkan 12 kata lagi untuk masuk.</p>
+      <Sheet open={confirm !== null} onClose={() => setConfirm(null)} title={confirm === "all" ? "Keluar dari semua perangkat?" : "Keluar dari perangkat ini?"}>
+        {confirm === "all" ? <p>Semua perangkat, termasuk ini, akan keluar. Anda perlu memasukkan 12 kata lagi untuk masuk.</p> : <p>Kunci di perangkat ini dihapus. Anda perlu memasukkan 12 kata lagi untuk masuk.</p>}
+        {d.pendingCount > 0 && (
+          <p className="dc-alert" role="alert" data-testid="logout-pending-warning">
+            {d.pendingCount} catatan belum tersinkron (perangkat offline). Jika keluar sekarang, catatan itu hilang.
+          </p>
+        )}
         <div className="dc-row">
-          <Button variant="secondary" onClick={() => setConfirmAll(false)}>
+          <Button variant="secondary" onClick={() => setConfirm(null)}>
             Batal
           </Button>
-          <Button variant="danger" disabled={busy} onClick={() => leave(true)}>
-            Keluar semua
+          <Button variant="danger" disabled={busy} onClick={() => leave(confirm === "all")} data-testid="logout-confirm">
+            {confirm === "all" ? "Keluar semua" : "Keluar"}
           </Button>
         </div>
       </Sheet>

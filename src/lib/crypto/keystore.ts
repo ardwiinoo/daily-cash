@@ -6,7 +6,8 @@ const DB_NAME = "kas-keystore";
 const STORE = "keys";
 const ID = "account";
 
-export type StoredAccount = { userId: string; encKey: CryptoKey };
+/** authLookup (penanda publik akun, bukan rahasia) dipakai untuk memeriksa frasa tanpa menyimpan frasanya. */
+export type StoredAccount = { userId: string; encKey: CryptoKey; authLookup?: string };
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -34,7 +35,7 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 export async function saveAccount(a: StoredAccount): Promise<void> {
   if (a.encKey.extractable) throw new Error("Kunci harus non-extractable");
-  await tx("readwrite", (s) => s.put({ userId: a.userId, encKey: a.encKey }, ID));
+  await tx("readwrite", (s) => s.put({ userId: a.userId, encKey: a.encKey, authLookup: a.authLookup }, ID));
 }
 
 export async function loadAccount(): Promise<StoredAccount | null> {

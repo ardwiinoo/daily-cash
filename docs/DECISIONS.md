@@ -107,3 +107,40 @@ Pemilik belum menjawab, jadi dipakai nilai tebal PRD: D1 enkripsi ujung ke ujung
 
 ### Alat uji
 - `npm run test:unit` (tanpa DB), `npm run test:db` (Postgres sekali pakai), `npm run test:e2e` (Playwright + `next start` + DB sekali pakai; butuh `npm run build`). Playwright memakai `next start` walau `output: standalone` (hanya peringatan).
+
+## Fase 3 (3a sampai 3e)
+
+### Arsitektur data di klien
+- **Semua data dibaca dan dihitung di perangkat.** `DataProvider` (di layout `(app)`) memegang kunci, vault yang sudah didekripsi, cache entri per bulan, dan antrean. Entri diambil per bulan lewat `GET /api/entries?from&to`, didekripsi di peramban, dan baris yang gagal autentikasi (diubah atau dipindah) dilewati, tidak pernah ditampilkan.
+- **Logika murni dipisah** di `src/lib/domain/*` (tanggal, sapaan, uang/numpad, kategori, riwayat, CSV, model vault) dan diuji unit; tanpa efek samping.
+- **Satu operasi per entri di antrean** (kunci `entryId`): operasi baru menggantikan yang lama. Tulis lalu hapus sebelum terkirim berakhir menjadi satu DELETE yang idempoten (404 dianggap berhasil). Operasi yang digantikan selagi permintaan berjalan tidak dihapus dari antrean (dibandingkan lewat `seq`).
+- **Antrean hanya menyimpan ciphertext** (tidak ada teks polos di IndexedDB). Entri tertunda didekripsi saat aplikasi dibuka lagi untuk ditampilkan. Salinan vault juga hanya ciphertext (`kas-cache`), supaya Catat bisa dibuka saat offline.
+- **Kegagalan pengiriman:** 5xx/429/jaringan = diulang dengan jeda bertambah (4 sampai 30 detik) dan saat `online`/tab aktif; 401 = berhenti, antrean disimpan; 4xx permanen (400/409/413/422) = dibuang dengan pemberitahuan agar antrean tidak macet.
+- **Vault memakai kunci optimistis dengan penerapan ulang.** Perubahan ditulis sebagai fungsi (`mutator`). Bila server menjawab 409 (perangkat lain berubah lebih dulu), klien mengambil versi terbaru lalu menerapkan ulang semua perubahan yang belum tersimpan, bukan menimpa. Perubahan vault yang tertunda saat offline hanya hidup di memori (hilang bila halaman ditutup sebelum terkirim); PRD hanya mewajibkan antrean untuk transaksi.
+- **Keluar menghapus data lokal** (kunci, antrean, salinan vault). Karena antrean milik akun A tidak boleh terkirim atas nama akun B, `prepareLocalFor()` membuangnya bila akun yang masuk berbeda; akun yang sama (sesi habis lalu masuk lagi) dipertahankan. Sebelum keluar, aplikasi mencoba mengirim yang tertunda dan memberi peringatan bila masih ada.
+
+### Perilaku produk
+- **Saldo bulan ini** = pemasukan dikurangi pengeluaran bulan berjalan; bawaan tersembunyi; pilihan disimpan di vault. Nominal negatif ditulis `-Rp 25.000`.
+- **Tanggal:** "Hari ini", "Kemarin", dan input tanggal (maks hari ini); setelah simpan tanggal kembali ke hari ini. Masa depan ditolak di klien (server hanya memeriksa kewajaran 2000-2100).
+- **Setelah simpan:** numpad kembali 0, kategori dan jenis terakhir diingat (di vault, hanya ditulis bila berubah).
+- **Catatan** maksimal 200 karakter; batas 4 KB ciphertext tetap berlaku (ditolak klien sebelum dikirim).
+- **Riwayat:** bulan awal dihitung dari jam perangkat saat dibuka (bukan nilai tersimpan), sehingga selalu bulan berjalan (diuji dengan jam palsu di dua bulan berbeda). Bulan berikutnya dikunci di bulan berjalan.
+- **Geser untuk hapus** memakai pointer events (mouse dan sentuh) dengan ambang 96 px; geser pendek tidak menghapus; ketuk tetap membuka sheet. Hapus lewat sheet memakai konfirmasi di dalam sheet yang sama (tanpa `window.confirm`).
+- **Kategori:** menghapus yang dipakai = arsip; kepemilikan "dipakai" hanya bisa diketahui di perangkat, jadi aplikasi mengunduh dan mendekripsi seluruh catatan (`fetchAll`) saat tombol Hapus dikonfirmasi. **Urutan memakai tombol naik/turun, bukan seret** (lebih mudah diakses dan diuji); seret bisa ditambahkan di Fase 6.
+- **Ekspor CSV:** semua catatan diunduh sebagai ciphertext (rentang dari `GET /api/entries/bounds`, dipotong per 366 hari), didekripsi di perangkat, dan dibuat menjadi CSV dengan BOM UTF-8. Sel yang diawali `=`, `+`, `-`, `@` diberi awalan `'` (mencegah CSV injection).
+- **API baru:** `GET /api/entries/bounds`, `DELETE /api/data` (hapus semua catatan, vault, pengingat, langganan; akun tetap), `DELETE /api/account` (hapus akun, cascade). Keduanya mewajibkan `{"confirm":"HAPUS"}` di badan, sesi, dan Origin. Diuji IDOR (pengguna lain utuh) dan daftar rute terkunci di tes pagar.
+
+### Keputusan yang menyangkut bagian 7 (perlu diketahui pemilik)
+- **"Lihat frasa dengan konfirmasi ulang" (PRD 8.7) TIDAK diimplementasikan.** Frasa tidak disimpan di perangkat dan `enc_key` non-extractable (PRD 7.4), jadi aplikasi tidak mampu menampilkannya lagi; menyimpannya (walau terenkripsi) melemahkan 7.4. Gantinya: **"Periksa frasa saya"**: pengguna mengetik 12 kata dan aplikasi memastikan cocok dengan akun ini (membandingkan `auth_lookup` yang disimpan di perangkat, bukan rahasia). Akun yang masuk sebelum Fase 3 perlu masuk ulang sekali agar `auth_lookup` tersimpan di perangkat.
+- **`auth_lookup` kini disimpan di IndexedDB perangkat** (penanda publik; server sudah menyimpannya; bukan rahasia dan tidak membuka `enc_key`).
+
+### Batasan yang diketahui
+- **Offline hanya di layar yang sedang terbuka.** Halaman dirender dinamis (nonce CSP), sehingga berpindah tab saat offline butuh jaringan (peramban menampilkan halaman galat); mencatat di layar Catat yang sudah terbuka berfungsi, dan salinan vault terenkripsi memungkinkan Catat dibuka bila datanya sempat dimuat. Memasang cache halaman lewat service worker ditunda (Fase 6).
+- **`next-pwa` memuat ulang halaman saat kembali daring secara bawaan; dimatikan (`reloadOnOnline: false`)** agar isian form tidak hilang. Antrean mengirim ulang sendiri.
+- **JS awal belum diukur** terhadap anggaran 150 KB gzip (Fase 6b). Total semua chunk statis ±320 KB gzip termasuk polyfill yang tidak dimuat peramban modern.
+- Target bulanan dan peringatan (Fase 4), pengingat (Fase 5): belum ada bagian di Profil.
+
+### Tes
+- Unit: logika domain (sapaan di semua batas jam, tanggal/bulan, numpad, kategori, riwayat, CSV, vault), antrean offline dengan `fake-indexeddb` (offline lalu daring tanpa duplikat, kirim ulang, penggantian operasi, 401/5xx/4xx).
+- Integrasi Postgres: bounds, hapus semua data, hapus akun (cascade, pengguna lain utuh, Origin, konfirmasi).
+- Playwright (`tests/e2e/core.spec.ts`, 12 tes): semua alur 8.2, 8.3, 8.4, 8.7, 8.8, sapaan dengan jam palsu, pagar "tanpa dialog bawaan dan tanpa kesalahan konsol", dan tes properti basis data tanpa teks terbaca.

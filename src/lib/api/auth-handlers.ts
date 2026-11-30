@@ -170,3 +170,20 @@ export async function inviteIsValid(token: string): Promise<boolean> {
     SELECT 1 AS ok FROM invites WHERE token_hash = ${hashToken(token)} AND used_at IS NULL AND expires_at > now()`;
   return rows.length === 1;
 }
+
+/** DELETE /api/account { confirm: "HAPUS" }: menghapus akun beserta semua datanya (cascade) dan sesi. */
+export async function deleteAccount(req: Request): Promise<Response> {
+  if (!originOk(req)) return errors.forbidden();
+  const s = await sessionFromRequest(req);
+  if (!s) return errors.unauthorized();
+  const body = await readJson(req, 1024);
+  if (body?.confirm !== "HAPUS") return errors.badRequest();
+  try {
+    await getPrisma().user.delete({ where: { id: s.userId }, select: { id: true } });
+  } catch (e) {
+    logEvent("error", { where: "delete_account", name: e instanceof Error ? e.name : "unknown" });
+    return errors.server();
+  }
+  logEvent("account_deleted");
+  return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
+}
