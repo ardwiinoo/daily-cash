@@ -11,10 +11,11 @@ import Chip from "@/components/ui/Chip";
 import { useToast } from "@/components/ui/Toast";
 import { useData } from "@/lib/data/store";
 import { activeCategories, type CategoryType } from "@/lib/domain/categories";
-import { currentMonth, todayLocal } from "@/lib/domain/dates";
+import { currentMonth, monthKeyOf, todayLocal } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
 import { totals } from "@/lib/domain/history";
 import { applyKey, formatRupiah } from "@/lib/domain/money";
+import { evaluateAlerts, markAlerts, targetStatus } from "@/lib/domain/summary";
 
 function yesterdayLocal(): string {
   const n = new Date();
@@ -65,10 +66,26 @@ export default function CatatPage() {
       setAmount(0);
       setNote("");
       setDate(today);
+
+      // Peringatan target (PRD 8.6): di dalam aplikasi, tepat setelah simpan; tiap ambang sekali per bulan.
+      let alertText = "";
+      if (type === "out" && monthKeyOf(entry.occurredOn) === month && monthEntries) {
+        const outs = monthEntries.filter((e) => e.type === "out");
+        const spentAfter = outs.reduce((a, e) => a + e.amt, 0) + entry.amt;
+        const catAfter = outs.filter((e) => e.cat === entry.cat).reduce((a, e) => a + e.amt, 0) + entry.amt;
+        const shown = d.vault.alerts[month] ?? [];
+        const now = new Date();
+        const total = evaluateAlerts({ scope: "total", status: targetStatus(d.vault.target, spentAfter, month, now), shown, fmt: formatRupiah });
+        const perCat = evaluateAlerts({ scope: entry.cat, label: selected.nama, status: targetStatus(d.vault.catTargets[entry.cat], catAfter, month, now), shown, fmt: formatRupiah });
+        const marks = [...total.mark, ...perCat.mark];
+        if (marks.length > 0) void d.updateVault((v) => ({ ...v, alerts: markAlerts(v.alerts, month, marks) }));
+        alertText = [...total.messages, ...perCat.messages].join(" ");
+      }
       toast({
-        message: `Tersimpan: ${formatRupiah(entry.amt)}`,
+        message: alertText ? `Tersimpan: ${formatRupiah(entry.amt)}. ${alertText}` : `Tersimpan: ${formatRupiah(entry.amt)}`,
         actionLabel: "Urungkan",
         onAction: () => void d.removeEntry(entry.id),
+        duration: alertText ? 8000 : undefined,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan.");
@@ -102,6 +119,14 @@ export default function CatatPage() {
             {hidden ? "Tampilkan" : "Sembunyikan"}
           </Button>
         </div>
+        {d.vault.target > 0 && (
+          <div className="dc-stack dc-mt" data-testid="home-target">
+            <progress className="dc-progress" max={d.vault.target} value={Math.min(sum.out, d.vault.target)} data-level={sum.out > d.vault.target ? "over" : sum.out >= d.vault.target * 0.8 ? "warn" : "ok"} aria-label="Terpakai dari target bulan ini" />
+            <p className="dc-subtitle">
+              Target: {formatRupiah(sum.out)} dari {formatRupiah(d.vault.target)}
+            </p>
+          </div>
+        )}
       </Card>
 
       <div className="dc-seg" role="group" aria-label="Jenis catatan">

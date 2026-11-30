@@ -2,6 +2,7 @@ import Link from "next/link";
 import DevicesPanel from "@/components/auth/DevicesPanel";
 import DataCard from "@/components/profil/DataCard";
 import NameCard from "@/components/profil/NameCard";
+import TargetSettings from "@/components/profil/TargetSettings";
 import VerifyPhrase from "@/components/profil/VerifyPhrase";
 import Card from "@/components/ui/Card";
 
@@ -12,7 +13,7 @@ export default function Page() {
     <>
       <header>
         <h1 className="dc-title">Profil</h1>
-        <p className="dc-subtitle">Nama, keamanan, kategori, dan data Anda.</p>
+        <p className="dc-subtitle">Nama, kategori, target, keamanan, dan data Anda.</p>
       </header>
 
       <section className="dc-stack" aria-labelledby="sec-nama">
@@ -32,6 +33,13 @@ export default function Page() {
             <span aria-hidden="true">›</span>
           </Link>
         </Card>
+      </section>
+
+      <section className="dc-stack" aria-labelledby="sec-target">
+        <h2 id="sec-target" className="dc-subtitle">
+          Target
+        </h2>
+        <TargetSettings />
       </section>
 
       <section className="dc-stack" aria-labelledby="sec-keamanan">
@@ -56,7 +64,7 @@ export default function Page() {
         <Card>
           <div className="dc-stack" data-testid="about">
             <p>
-              <strong>Kas Harian</strong> · versi 2 (Fase 3)
+              <strong>Kas Harian</strong> · versi 2 (Fase 4)
             </p>
             <p>
               Catatan dan pengaturan Anda dienkripsi di perangkat ini (AES-256-GCM) dengan kunci yang diturunkan dari 12 kata Anda. Server hanya menyimpan data yang tidak terbaca, sehingga pemilik server tidak bisa membaca isinya.

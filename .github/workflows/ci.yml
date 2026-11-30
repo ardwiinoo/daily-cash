@@ -52,6 +52,8 @@ jobs:
       - name: Tes unit dan basis data (RLS, migrasi dari kosong)
         run: npm run test:unit && npm run test:db
       - run: npm run build
+      - name: Anggaran bobot JS chart (<= 30 KB gzip)
+        run: npm run budget
       - name: Playwright (daftar, simpan frasa, keluar, masuk, laju, CSP)
         run: |
           npx playwright install --with-deps chromium

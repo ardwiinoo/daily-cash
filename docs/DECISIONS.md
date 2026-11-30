@@ -144,3 +144,34 @@ Pemilik belum menjawab, jadi dipakai nilai tebal PRD: D1 enkripsi ujung ke ujung
 - Unit: logika domain (sapaan di semua batas jam, tanggal/bulan, numpad, kategori, riwayat, CSV, vault), antrean offline dengan `fake-indexeddb` (offline lalu daring tanpa duplikat, kirim ulang, penggantian operasi, 401/5xx/4xx).
 - Integrasi Postgres: bounds, hapus semua data, hapus akun (cascade, pengguna lain utuh, Origin, konfirmasi).
 - Playwright (`tests/e2e/core.spec.ts`, 12 tes): semua alur 8.2, 8.3, 8.4, 8.7, 8.8, sapaan dengan jam palsu, pagar "tanpa dialog bawaan dan tanpa kesalahan konsol", dan tes properti basis data tanpa teks terbaca.
+
+## Fase 4 (4a Ringkasan dan chart, 4b Target dan peringatan)
+
+Cabang ini ditumpuk di atas `feat/fase-3-fitur-inti` (belum digabung saat dikerjakan); gabungkan Fase 3 lebih dulu.
+
+### Chart (4a)
+- **SVG buatan sendiri, tanpa library** (D5): donat, batang harian, dan batang berpasangan 6 bulan. Seluruh chunk halaman Ringkasan (chart + logika halaman) **5,4 KB gzip**, jauh di bawah anggaran 30 KB; `scripts/check-budget.mjs` memeriksanya di CI setelah build.
+- **Tidak mengandalkan warna saja:** setiap irisan/batang memakai kelas `dc-ch-<warna>` (isi pastel + garis tepi 1,5 px berwarna gelap dari token, PRD 9.1); donat punya daftar teks (nama, nominal, persen); batang harian dan 6 bulan punya tabel tersembunyi (`dc-sr-only`) dan `aria-label` berisi ringkasan; diuji di Playwright (lebar garis tepi terhitung 1,5 px, garis tidak sama dengan isi).
+- **Donat:** 5 teratas + irisan gabungan. **Irisan gabungan diberi nama "Kategori lain", bukan "Lainnya"** (PRD menyebut "Lainnya"), karena "Lainnya" juga nama kategori bawaan dan dua baris bernama sama membingungkan. Persen dibulatkan dengan metode sisa terbesar sehingga jumlahnya selalu tepat 100. Satu kategori = cincin penuh. Ketuk irisan atau baris membuka Riwayat dengan `?bulan=&tipe=out&kategori=` (Riwayat membaca parameter itu; tanpa parameter tetap bulan berjalan).
+- **Kalimat "paling boros"** dihitung dari data (kategori pengeluaran terbesar, nominal, persen) dan hilang bila belum ada pengeluaran; kata-kata tetap lama di kode (Rp 50.000) sudah tidak ada.
+- **Batang harian:** rata-rata harian = total / hari yang sudah berjalan (bulan berjalan: tanggal hari ini; bulan lalu: semua hari; bulan depan: 0). Garis jatah harian = target / jumlah hari dalam bulan, hanya bila ada target total.
+- **Ringkasan memakai navigasi bulan** (seperti Riwayat), tidak hanya bulan ini; 6 bulan perbandingan berakhir di bulan yang dipilih. Saklar sembunyikan menyembunyikan tiga angka kartu (pemasukan, pengeluaran, saldo); angka pada donat tetap tampil.
+- Semua hitungan murni di `src/lib/domain/summary.ts` dan menerima "sekarang" dari pemanggil (mudah diuji dengan jam palsu).
+
+### Target (4b)
+- **Penyimpanan:** vault mendapat `target` (0 = tanpa target; berlaku setiap bulan sampai diubah), `catTargets` (opsional per kategori pengeluaran), dan `alerts` (bulan -> kunci peringatan yang sudah tampil; hanya 4 bulan terakhir disimpan). `normalizeVault` membersihkan nilai rusak. Vault lama tanpa field ini tetap terbaca (bawaan 0).
+- **Kartu target:** terpakai/target, `<progress>` (aksesibel), persen, sisa atau lewat, sisa hari (termasuk hari ini), **jatah harian tersisa = (target - terpakai) / sisa hari** (dibulatkan ke bawah, tidak pernah negatif), dan **perkiraan akhir bulan = terpakai / hari berjalan x hari dalam bulan, mulai hari ke-5 dan hanya bulan berjalan**. Warna lembut: lavender, mentega (80%), persik (lewat); tidak ada merah menyala.
+- **Target per kategori** ditampilkan sebagai progres terpisah dan memperingatkan sendiri (kunci `c:<id>:80|100`, kalimat diberi nama kategori). Bila hanya target kategori yang diisi (total 0), kartu hanya menampilkan baris kategori.
+- **Peringatan** muncul di dalam aplikasi, di toast yang sama dengan "Tersimpan" (supaya Urungkan tetap ada; durasi 8 detik bila ada peringatan), tepat setelah menyimpan pengeluaran di bulan berjalan: 80% "Hampir sampai target: sisa Rp X"; 100% "Target terlewati Rp X" (tepat 100% = "Pengeluaran tepat di target"); satu catatan lembut bila perkiraan akhir bulan melampaui target (hanya bila tidak ada peringatan ambang pada simpan itu, sekali per bulan). **Sekali per ambang per bulan** lewat penanda di vault, jadi muat ulang atau perangkat lain tidak mengulang. Melompati dua ambang sekaligus menampilkan hanya yang tertinggi (keduanya ditandai). Peringatan hanya dari simpan baru, tidak dari mengubah atau menghapus catatan.
+- Pergantian bulan: target tetap, penanda dikunci per bulan sehingga bulan baru memperingatkan lagi (diuji dengan jam palsu lintas bulan).
+- Target diatur di Profil > Target (satu angka + daftar per kategori yang bisa dibuka); progres juga tampil di kartu saldo halaman Catat.
+
+### Tes
+- Unit (`tests/unit/summary.test.ts`, 30 tes): bulan kosong, satu kategori, 5 + gabungan, seri, kategori tak dikenal, Februari kabisat, hari berjalan di sekitar tengah malam (zona waktu lokal), bulan lalu/depan, pergantian tahun pada 6 bulan, target 0/kosong/negatif, hari pertama dan terakhir, terlewati, perkiraan sebelum dan sesudah hari ke-5, ambang tepat 79,99/80/100%, sekali per bulan, melompati ambang, per kategori, pergantian bulan, nada tidak menghakimi, pembersihan vault.
+- Playwright (`tests/e2e/ringkasan.spec.ts`, 4 tes): bulan kosong, angka dan padanan teks chart (donat, harian, 6 bulan, garis tepi, tautan ke Riwayat), kartu target dengan hitungan nyata dan alur peringatan lintas muat ulang dan lintas bulan, tanpa target dan target per kategori. Suite penuh 25 tes, dijalankan berulang tanpa kegagalan.
+- Pagar baru: `npm run budget` (anggaran bobot chart) di CI.
+
+### Batasan
+- Perkiraan akhir bulan memakai rata-rata sederhana (tanpa memperhitungkan pola mingguan atau tagihan di awal bulan); dengan itu catatan lembut bisa muncul lebih awal pada bulan dengan tagihan besar di tanggal-tanggal awal. Itu sebabnya hanya satu kali per bulan dan bernada lembut.
+- Ringkasan memuat 6 bulan sekaligus (6 permintaan GET kecil); ini cukup untuk catatan harian. Pengambilan satu permintaan per rentang bisa dipertimbangkan di Fase 6.
+- Peringatan hanya dihitung dari entri yang sudah termuat di perangkat (bulan berjalan dimuat saat Catat dibuka); jika bulan itu belum termuat (jaringan gagal), peringatan dilewati, bukan salah.
