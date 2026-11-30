@@ -9,6 +9,12 @@ export type VaultData = {
   v: 1;
   name: string;
   categories: Category[];
+  /** target pengeluaran bulanan (rupiah, bilangan bulat); 0 = tidak ada target. Berlaku sampai diubah. */
+  target: number;
+  /** target opsional per kategori pengeluaran (id kategori -> rupiah) */
+  catTargets: Record<string, number>;
+  /** peringatan yang sudah ditampilkan: bulan -> kunci (sekali per ambang per bulan) */
+  alerts: Record<string, string[]>;
   prefs: {
     /** saldo disembunyikan (bawaan: tersembunyi) */
     hideBalance: boolean;
@@ -18,7 +24,7 @@ export type VaultData = {
 };
 
 export function defaultVault(): VaultData {
-  return { v: 1, name: "", categories: defaultCategories(), prefs: { hideBalance: true, lastType: "out", lastCat: {} } };
+  return { v: 1, name: "", categories: defaultCategories(), target: 0, catTargets: {}, alerts: {}, prefs: { hideBalance: true, lastType: "out", lastCat: {} } };
 }
 
 function cleanCategory(c: unknown, i: number): Category | null {
@@ -36,6 +42,30 @@ function cleanCategory(c: unknown, i: number): Category | null {
   };
 }
 
+const MAX_TARGET = 9_999_999_999;
+function cleanAmount(v: unknown): number {
+  return typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? Math.min(v, MAX_TARGET) : 0;
+}
+function cleanTargets(v: unknown, cats: Category[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (v && typeof v === "object") {
+    for (const [id, amt] of Object.entries(v as Record<string, unknown>)) {
+      const n = cleanAmount(amt);
+      if (n > 0 && cats.some((c) => c.id === id && c.tipe === "out")) out[id] = n;
+    }
+  }
+  return out;
+}
+function cleanAlerts(v: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (v && typeof v === "object") {
+    for (const [m, keys] of Object.entries(v as Record<string, unknown>)) {
+      if (/^\d{4}-\d{2}$/.test(m) && Array.isArray(keys)) out[m] = keys.filter((k): k is string => typeof k === "string").slice(0, 60);
+    }
+  }
+  return out;
+}
+
 /** Terima isi vault apa adanya dari hasil dekripsi dan lengkapi yang kurang. Tidak melempar. */
 export function normalizeVault(raw: unknown): VaultData {
   const base = defaultVault();
@@ -51,6 +81,9 @@ export function normalizeVault(raw: unknown): VaultData {
     v: 1,
     name: typeof o.name === "string" ? o.name.trim().slice(0, NAME_MAX_LEN) : "",
     categories: cats,
+    target: cleanAmount(o.target),
+    catTargets: cleanTargets(o.catTargets, cats),
+    alerts: cleanAlerts(o.alerts),
     prefs: {
       hideBalance: typeof p.hideBalance === "boolean" ? p.hideBalance : true,
       lastType: p.lastType === "in" ? "in" : "out",

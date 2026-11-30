@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import EntryEditor from "@/components/app/EntryEditor";
 import { EntryRow, SwipeRow } from "@/components/app/EntryRow";
@@ -15,10 +16,17 @@ import { formatRupiah } from "@/lib/domain/money";
 export default function RiwayatPage() {
   const d = useData();
   const { toast } = useToast();
-  // Bawaan: BULAN BERJALAN (bukan bulan lain; PRD 8.4).
-  const [month, setMonth] = useState(() => currentMonth());
+  // Bawaan: BULAN BERJALAN (bukan bulan lain; PRD 8.4). Tautan dari Ringkasan boleh menentukan bulan/kategori/jenis.
+  const params = useSearchParams();
   const nowMonth = currentMonth();
-  const [filter, setFilter] = useState<Filter>({ query: "", cat: "all", type: "all" });
+  const [month, setMonth] = useState(() => {
+    const b = params.get("bulan");
+    return b && /^d{4}-(0[1-9]|1[0-2])$/.test(b) && b <= nowMonth ? b : nowMonth;
+  });
+  const [filter, setFilter] = useState<Filter>(() => {
+    const t = params.get("tipe");
+    return { query: "", cat: params.get("kategori") ?? "all", type: t === "in" || t === "out" ? t : "all" };
+  });
   const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {

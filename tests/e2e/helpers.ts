@@ -130,3 +130,23 @@ export async function afterVaultSaved(page: Page, action: () => Promise<unknown>
   await action();
   await done;
 }
+
+export async function keys(page: Page, seq: string[]) {
+  for (const k of seq) await page.getByTestId(`key-${k}`).click();
+}
+
+export type Quick = { cat: string; amount: string[]; note?: string; type?: "in" | "out"; date?: string };
+/** Catat satu transaksi lewat UI Catat dan tunggu toast Tersimpan. */
+export async function quickAdd(page: Page, q: Quick) {
+  if (q.type === "in") await page.getByTestId("type-in").click();
+  else await page.getByTestId("type-out").click();
+  await keys(page, q.amount);
+  await page.getByTestId(`cat-${q.cat}`).click();
+  if (q.note) await page.getByTestId("note").fill(q.note);
+  if (q.date) await page.getByTestId("date-input").fill(q.date);
+  await page.getByTestId("save").click();
+  await expect(page.locator(".dc-toast")).toContainText("Tersimpan");
+  await expect(page.getByTestId("amount")).toHaveText("Rp 0");
+}
+
+export const toastAction = (page: Page) => page.locator(".dc-toast-action");

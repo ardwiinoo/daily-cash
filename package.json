@@ -15,7 +15,8 @@
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "migrate:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "test:e2e": "node tests/e2e/run.mjs"
+    "test:e2e": "node tests/e2e/run.mjs",
+    "budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",

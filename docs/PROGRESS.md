@@ -14,14 +14,15 @@
 - [x] 2b. Sesi `__Host-session`, identitas hanya dari cookie, Origin check, pembatasan laju, perangkat aktif.
 - [x] 2c. AES-256-GCM + AAD, `CryptoKey` non-extractable, API `entries` dan `vault`, CSP ber-nonce, SRI (sebagian).
 
-## Fase 3: Fitur inti (cabang `feat/fase-3-fitur-inti`)
+## Fase 3: Fitur inti (selesai, PR terbuka/ditunggu; cabang `feat/fase-3-fitur-inti`)
 
-- [x] 3a. Catat: sapaan menurut jam + nama, saldo bulan ini (bisa disembunyikan, bawaan tersembunyi), numpad, chip tanggal (Hari ini, Kemarin, tanggal lain; masa depan ditolak), kategori dengan tombol "+", Simpan dengan toast Urungkan 5 detik, daftar "Hari ini" yang bisa diubah.
-- [x] 3b. Kategori kustom: nama (maks 20, unik per tipe, tanpa spasi ganda), warna (8 pastel), ikon; urutan, ubah, arsip; hapus yang dipakai = arsip; "Lainnya" terlindungi.
-- [x] 3c. Riwayat: bulan awal = bulan berjalan, per hari dengan total, cari dan filter di perangkat, ubah dan hapus lewat sheet, geser untuk hapus dengan Urungkan.
-- [x] 3d. Profil: nama, kategori, periksa frasa, perangkat aktif, ekspor CSV di perangkat, zona berbahaya (hapus semua data, hapus akun; wajib ketik HAPUS), Tentang (termasuk batas kepercayaan pada pemilik server).
-- [x] 3e. Antrean offline: catat/ubah/hapus saat offline, "menunggu sinkron", kirim otomatis saat daring, idempoten (id dari klien).
+- [x] 3a Catat, 3b kategori kustom, 3c Riwayat, 3d Profil (ekspor CSV, zona berbahaya), 3e antrean offline. Detail di `docs/DECISIONS.md`.
+
+## Fase 4: Ringkasan, chart, target (cabang `feat/fase-4-ringkasan-target`, ditumpuk di atas Fase 3)
+
+- [x] 4a. Ringkasan: kartu pemasukan/pengeluaran/saldo (saklar sembunyikan), donat per kategori (5 teratas + kategori lain, tautan ke Riwayat), kalimat "paling boros" dari data nyata, batang harian (rata-rata dan jatah harian), pemasukan vs pengeluaran 6 bulan. SVG buatan sendiri, 5,4 KB gzip (anggaran 30 KB), bergaris tepi, dengan padanan teks.
+- [x] 4b. Target bulanan (dan per kategori): kartu target, jatah harian tersisa, perkiraan akhir bulan (mulai hari ke-5), peringatan 80% dan 100% sekali per bulan di dalam aplikasi.
 
 Belum bisa dibuktikan oleh agen (butuh GitHub/VPS): CI hijau di GitHub dan uji di produksi.
 
-Berikutnya: Fase 4 (Ringkasan, chart, target), setelah PR Fase 3 digabung.
+Berikutnya: Fase 5 (pengingat Web Push), setelah PR Fase 3 dan 4 digabung.

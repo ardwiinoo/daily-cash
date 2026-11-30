@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
-import { afterVaultSaved, countEntries, dbQuery, freshUser, loginWithPhrase, pastePhrase, userIdOf } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { afterVaultSaved, countEntries, dbQuery, freshUser, keys, loginWithPhrase, pastePhrase, quickAdd, toastAction, userIdOf } from "./helpers";
 
 // Fase 3: alur 8.2 (Catat), 8.3 (kategori), 8.4 (Riwayat), 8.7 (Profil), 8.8 (antrean offline).
 // Hanya data sintetis. Tidak boleh ada kesalahan konsol maupun dialog bawaan peramban.
@@ -9,25 +9,6 @@ test.setTimeout(120_000);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-async function keys(page: Page, seq: string[]) {
-  for (const k of seq) await page.getByTestId(`key-${k}`).click();
-}
-
-type Quick = { cat: string; amount: string[]; note?: string; type?: "in" | "out"; date?: string };
-async function quickAdd(page: Page, q: Quick) {
-  if (q.type === "in") await page.getByTestId("type-in").click();
-  else await page.getByTestId("type-out").click();
-  await keys(page, q.amount);
-  await page.getByTestId(`cat-${q.cat}`).click();
-  if (q.note) await page.getByTestId("note").fill(q.note);
-  if (q.date) await page.getByTestId("date-input").fill(q.date);
-  await page.getByTestId("save").click();
-  await expect(page.locator(".dc-toast")).toContainText("Tersimpan");
-  await expect(page.getByTestId("amount")).toHaveText("Rp 0");
-}
-
-const toastAction = (page: Page) => page.locator(".dc-toast-action");
 
 test.describe("Catat (PRD 8.2)", () => {
   test("sapaan menurut jam perangkat dan nama dari vault", async ({ browser }) => {
@@ -137,9 +118,8 @@ test.describe("Catat (PRD 8.2)", () => {
     await expect.poll(() => countEntries(uid)).toBe(1);
 
     // jenis terakhir diingat setelah muat ulang
-    await page.getByTestId("type-in").click();
+    await afterVaultSaved(page, () => page.getByTestId("type-in").click());
     await expect(page.getByTestId("cat-in-gaji")).toBeVisible();
-    await page.waitForResponse((r) => r.url().endsWith("/api/vault") && r.request().method() === "PUT");
     await page.reload();
     await expect(page.getByTestId("type-in")).toHaveAttribute("aria-pressed", "true");
     expect(problems).toEqual([]);
