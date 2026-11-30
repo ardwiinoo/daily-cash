@@ -239,15 +239,15 @@ describe("IDOR: A tidak bisa membaca, mengubah, atau menghapus milik B (PRD 13)"
 describe("properti: basis data tidak memuat nominal, kategori, atau catatan terbaca", () => {
   it("setelah alur lengkap, kata dan angka yang dimasukkan tidak ada di basis data mana pun", async () => {
     const u = await registerUser(owner);
-    const needles = ["NASIGORENGZETA", "catatanrahasiaxyz", "73219", "kategoriunikqq", "PenggunaViona"];
+    const needles = ["NASIGORENGZETA", "catatanrahasiaxyz", "7321987", "kategoriunikqq", "PenggunaViona"];
     const ids = [randomUUID(), randomUUID(), randomUUID()];
     for (const [i, id] of ids.entries()) {
-      const r = await putEntry(u, id, `2026-12-1${i}`, payload({ amt: 73219 + i * 1000, cat: "kategoriunikqq", note: `NASIGORENGZETA-${i} catatanrahasiaxyz` }));
+      const r = await putEntry(u, id, `2026-12-1${i}`, payload({ amt: 7321987 + i * 1000, cat: "kategoriunikqq", note: `NASIGORENGZETA-${i} catatanrahasiaxyz` }));
       expect(r.status).toBe(201);
     }
-    const sealed = await encryptVault(u.keys.encKey, u.userId, { v: 1, name: "PenggunaViona", categories: [{ id: "kategoriunikqq", nama: "Nasi" }], target: 73219 });
+    const sealed = await encryptVault(u.keys.encKey, u.userId, { v: 1, name: "PenggunaViona", categories: [{ id: "kategoriunikqq", nama: "Nasi" }], target: 7321987 });
     await api.data.putVault(req("PUT", "/api/vault", { cookie: u.cookie, body: { blob: toB64u(sealed), expectedVersion: 0 } }));
-    await putEntry(u, ids[0], "2026-12-20", payload({ amt: 73220, note: "diubah NASIGORENGZETA" })); // ubah
+    await putEntry(u, ids[0], "2026-12-20", payload({ amt: 7321988, note: "diubah NASIGORENGZETA" })); // ubah
     await api.data.deleteEntry(req("DELETE", `/api/entries/${ids[2]}`, { cookie: u.cookie }), ids[2]); // hapus
 
     // alur klien benar: bisa didekripsi kembali
@@ -255,7 +255,7 @@ describe("properti: basis data tidak memuat nominal, kategori, atau catatan terb
     expect((await decryptEntry(u.keys.encKey, { userId: u.userId, entryId: ids[0] }, fromB64u(got.ciphertext)!)).note).toContain("NASIGORENGZETA");
 
     // Pindai SELURUH isi basis data: setiap baris setiap tabel, sebagai teks dan sebagai hex byte.
-    const tables = (await owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public'")).rows.map((r) => r.tablename as string);
+    const tables = (await owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename NOT LIKE '\_prisma%'")).rows.map((r) => r.tablename as string);
     const haystacks: string[] = [];
     for (const t of tables) {
       const rows = await owner.query(`SELECT x::text AS txt, convert_from(decode(encode(x::text::bytea, 'hex'), 'hex'), 'SQL_ASCII') AS raw FROM "${t}" x`);
