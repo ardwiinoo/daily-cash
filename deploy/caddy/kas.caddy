@@ -1,0 +1,15 @@
+# /etc/caddy/sites/kas.caddy  (blok BARU; jangan ubah blok situs lain)
+# Cloudflare: DNS only (awan abu-abu), jadi Caddy mengurus sertifikat sendiri.
+kas.ardwiinoo.my.id {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Tanpa mTLS: teman harus bisa mengakses.
+	reverse_proxy 127.0.0.1:3003
+}

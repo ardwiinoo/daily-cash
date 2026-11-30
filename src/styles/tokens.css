@@ -1,0 +1,94 @@
+/*
+ * Token desain Kas Harian (PRD 9.1). Sumber tunggal untuk warna, tipografi,
+ * jarak, radius, gerak. Komponen dilarang memakai nilai heksa/piksel acak.
+ * Skrip scripts/check-contrast.mjs membaca berkas ini dan gagal bila rasio
+ * kontras di bawah WCAG AA.
+ */
+:root {
+  /* Tipografi */
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --fs-12: 0.75rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-22: 1.375rem;
+  --fs-28: 1.75rem;
+  --fs-40: 2.5rem;
+  --lh-text: 1.4;
+  --lh-number: 1.1;
+
+  /* Jarak (skala 4 px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Radius */
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+  --radius-pill: 999px;
+
+  /* Garis dan fokus */
+  --border-width: 1px;
+  --border-width-strong: 1.5px;
+  --tap-min: 44px;
+
+  /* Gerak */
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 250ms;
+  --ease: ease-out;
+
+  /* Permukaan dan teks */
+  --color-page: #fbf8f3;
+  --color-surface: #ffffff;
+  --color-text: #2b2520;
+  --color-text-muted: #6f675b;
+  --color-border: #e6dfd3;
+  --color-primary: #4c417f;
+  --color-on-primary: #ffffff;
+  --color-scrim: rgb(43 37 32 / 0.4);
+
+  /* 8 warna pastel: isi (--pastel-X-fill) dan teks/garis (--pastel-X-ink) */
+  --pastel-mint-fill: #cdebdd;
+  --pastel-mint-ink: #256651;
+  --pastel-rose-fill: #f8d7d7;
+  --pastel-rose-ink: #9c3f3f;
+  --pastel-lavender-fill: #ddd7f3;
+  --pastel-lavender-ink: #4c417f;
+  --pastel-butter-fill: #faedc4;
+  --pastel-butter-ink: #7a5a12;
+  --pastel-sky-fill: #d5e7f6;
+  --pastel-sky-ink: #2d5f86;
+  --pastel-peach-fill: #faddc9;
+  --pastel-peach-ink: #8a4a22;
+  --pastel-sage-fill: #dee9d0;
+  --pastel-sage-ink: #476128;
+  --pastel-pink-fill: #f6d8e8;
+  --pastel-pink-ink: #8a3f69;
+
+  /* Makna: pemasukan = mint, pengeluaran = mawar (bukan hijau/merah jenuh) */
+  --color-income-fill: var(--pastel-mint-fill);
+  --color-income-ink: var(--pastel-mint-ink);
+  --color-expense-fill: var(--pastel-rose-fill);
+  --color-expense-ink: var(--pastel-rose-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+}
+
+:root {
+  /* Tata letak */
+  --nav-h: 4rem;
+  --content-max: 32rem;
+  --focus-ring: 2px solid var(--color-primary);
+  --shadow-sheet: 0 -4px 24px rgb(43 37 32 / 0.12);
+}
