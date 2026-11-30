@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -9,7 +9,7 @@ import { deriveAccountKeys } from "@/lib/crypto/derive";
 import { toB64u } from "@/lib/crypto/encoding";
 import { saveAccount } from "@/lib/crypto/keystore";
 import { prepareLocalFor } from "@/lib/data/local";
-import { checkRetest, entropyToPhrase, generateEntropy, pickRetestIndices } from "@/lib/crypto/mnemonic";
+import { checkRetest, generateEntropy, pickRetestIndices } from "@/lib/crypto/phrase-lite";
 
 type Step = "intro" | "show" | "retest" | "saving";
 
@@ -22,7 +22,16 @@ export default function RegisterFlow({ invite }: { invite: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("intro");
   const [entropy] = useState(() => generateEntropy());
-  const phrase = useMemo(() => entropyToPhrase(entropy), [entropy]);
+  // 12 kata dihitung setelah daftar kata BIP-39 dimuat (impor dinamis; menjaga JS awal kecil)
+  const [phraseOrNull, setPhrase] = useState<string[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("@/lib/crypto/mnemonic").then((m) => live && setPhrase(m.entropyToPhrase(entropy)));
+    return () => {
+      live = false;
+    };
+  }, [entropy]);
+  const phrase = phraseOrNull ?? [];
   const [indices, setIndices] = useState<number[]>([]);
   const [answers, setAnswers] = useState<string[]>(["", "", ""]);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +94,9 @@ export default function RegisterFlow({ invite }: { invite: string }) {
             <p className="dc-alert" role="note">
               <strong>Penting:</strong> jika frasa hilang, data tidak bisa dipulihkan oleh siapa pun. Tidak ada fitur &ldquo;lupa kata sandi&rdquo;.
             </p>
-            <Button onClick={() => setStep("show")}>Buat 12 kata saya</Button>
+            <Button onClick={() => setStep("show")} disabled={!phraseOrNull}>
+              Buat 12 kata saya
+            </Button>
           </div>
         </Card>
       </>

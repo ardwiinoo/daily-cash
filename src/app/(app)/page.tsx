@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import CategoryChips from "@/components/app/CategoryChips";
-import EntryEditor from "@/components/app/EntryEditor";
 import { EntryRow } from "@/components/app/EntryRow";
 import Numpad from "@/components/app/Numpad";
 import Button from "@/components/ui/Button";
@@ -15,12 +14,14 @@ import { currentMonth, monthKeyOf, todayLocal } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
 import { totals } from "@/lib/domain/history";
 import { applyKey, formatRupiah } from "@/lib/domain/money";
-import { evaluateAlerts, markAlerts, targetStatus } from "@/lib/domain/summary";
 
 function yesterdayLocal(): string {
   const n = new Date();
   return todayLocal(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1));
 }
+
+// Sheet ubah/hapus hanya dimuat saat dibuka (menjaga JS awal kecil).
+const EntryEditor = lazy(() => import("@/components/app/EntryEditor"));
 
 export default function CatatPage() {
   const d = useData();
@@ -69,7 +70,8 @@ export default function CatatPage() {
 
       // Peringatan target (PRD 8.6): di dalam aplikasi, tepat setelah simpan; tiap ambang sekali per bulan.
       let alertText = "";
-      if (type === "out" && monthKeyOf(entry.occurredOn) === month && monthEntries) {
+      if (type === "out" && monthKeyOf(entry.occurredOn) === month && monthEntries && (d.vault.target > 0 || Object.keys(d.vault.catTargets).length > 0)) {
+        const { evaluateAlerts, markAlerts, targetStatus } = await import("@/lib/domain/summary"); // hanya dimuat bila ada target
         const outs = monthEntries.filter((e) => e.type === "out");
         const spentAfter = outs.reduce((a, e) => a + e.amt, 0) + entry.amt;
         const catAfter = outs.filter((e) => e.cat === entry.cat).reduce((a, e) => a + e.amt, 0) + entry.amt;
@@ -196,7 +198,11 @@ export default function CatatPage() {
         )}
       </section>
 
-      <EntryEditor entryId={editing} onClose={() => setEditing(null)} />
+      {editing && (
+        <Suspense fallback={null}>
+          <EntryEditor entryId={editing} onClose={() => setEditing(null)} />
+        </Suspense>
+      )}
     </>
   );
 }

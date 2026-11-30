@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { dbQuery, freshUser, userIdOf } from "./helpers";
+import { ctxDefaults, dbQuery, freshUser, revealLazy, userIdOf } from "./helpers";
 
 // Fase 5: pengingat harian (Web Push). Chromium tanpa kepala tidak punya layanan push, jadi PushManager
 // dipalsukan di sisi peramban; server berjalan dengan PUSH_FAKE=1 (tidak menghubungi layanan push mana pun).
@@ -56,6 +56,7 @@ test.describe("Pengingat (PRD 10)", () => {
     const uid = await userIdOf(page);
 
     await page.goto("/profil");
+    await revealLazy(page, "reminder");
     const about = page.getByTestId("reminder-about");
     await expect(about).toContainText("sudah catat pengeluaran hari ini?");
     await expect(about).toContainText("tanpa nama atau nominal");
@@ -89,10 +90,11 @@ test.describe("Pengingat (PRD 10)", () => {
     await expect(page.locator(".dc-toast")).toContainText("Pengingat disimpan: 07:15");
     row = await db(uid);
     expect(row.reminder).toEqual({ enabled: true, time_local: "07:15", days: 31 });
-    expect((await dbQuery("SELECT tz FROM users WHERE id=$1", [uid]))[0].tz).toMatch(/\//); // zona perangkat tersimpan
+    expect((await dbQuery("SELECT tz FROM users WHERE id=$1", [uid]))[0].tz).toBe(ctxDefaults.timezoneId); // zona perangkat tersimpan
 
     // muat ulang: pengaturan dan status perangkat dipulihkan
     await page.reload();
+    await revealLazy(page, "reminder");
     await expect(page.getByTestId("reminder-time")).toHaveValue("07:15");
     await expect(page.getByTestId("day-6")).toHaveAttribute("aria-pressed", "false");
 
@@ -134,6 +136,7 @@ test.describe("Pengingat (PRD 10)", () => {
       }) as typeof Notification.requestPermission;
     });
     await page.goto("/profil");
+    await revealLazy(page, "reminder");
     await expect(page.getByTestId("reminder-denied")).toContainText("Izin notifikasi ditolak");
     await expect(page.getByTestId("reminder-denied")).toContainText("Izinkan");
     await expect(page.getByTestId("reminder-enable")).toHaveCount(0);
@@ -142,7 +145,7 @@ test.describe("Pengingat (PRD 10)", () => {
   });
 
   test("iPhone yang belum dipasang ke layar utama: penjelasan cara memasang", async ({ browser }) => {
-    const ctx = await browser.newContext({
+    const ctx = await browser.newContext({ ...ctxDefaults,
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
       extraHTTPHeaders: { "x-forwarded-for": "10.30.0.7" },
     });
@@ -156,6 +159,7 @@ test.describe("Pengingat (PRD 10)", () => {
     const { makeInvite, registerFlow } = await import("./helpers");
     await registerFlow(page, await makeInvite());
     await page.goto("/profil");
+    await revealLazy(page, "reminder");
     await expect(page.getByTestId("reminder-ios")).toContainText("Tambah ke Layar Utama");
     await expect(page.getByTestId("reminder-enable")).toHaveCount(0);
     await ctx.close();

@@ -1,11 +1,16 @@
 "use client";
 
-import { useRef } from "react";
-import { PHRASE_WORDS, WORDS } from "@/lib/crypto/mnemonic";
+import { useRef, useState } from "react";
+import { PHRASE_WORDS } from "@/lib/crypto/phrase-lite";
 
 /** 12 kolom kata: saran otomatis, tempel penuh (12 kata sekaligus) didukung. Dipakai di Masuk dan Periksa frasa. */
 export default function PhraseFields({ words, onChange, listId = "bip39-words" }: { words: string[]; onChange: (w: string[]) => void; listId?: string }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
+  // Saran kata: daftar BIP-39 dimuat saat kolom pertama kali difokuskan, bukan di muatan awal halaman.
+  const [suggest, setSuggest] = useState<readonly string[]>([]);
+  const loadSuggest = () => {
+    if (suggest.length === 0) void import("@/lib/crypto/mnemonic").then((m) => setSuggest(m.WORDS));
+  };
 
   function setWord(i: number, v: string) {
     onChange(words.map((x, j) => (j === i ? v.trim().toLowerCase() : x)));
@@ -25,7 +30,7 @@ export default function PhraseFields({ words, onChange, listId = "bip39-words" }
   return (
     <>
       <datalist id={listId}>
-        {WORDS.map((w) => (
+        {suggest.map((w) => (
           <option key={w} value={w} />
         ))}
       </datalist>
@@ -42,6 +47,7 @@ export default function PhraseFields({ words, onChange, listId = "bip39-words" }
               value={w}
               onChange={(e) => setWord(i, e.target.value)}
               onPaste={(e) => onPaste(i, e)}
+              onFocus={loadSuggest}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}

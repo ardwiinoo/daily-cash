@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -91,5 +92,11 @@ describe("pagar PRD (fase 1)", () => {
     const text = readFileSync(path.join(root, 'src/lib/api/data-handlers.ts'), 'utf8');
     expect(text).not.toMatch(/body\??\.(userId|user_id|userCode)/);
     expect(text).not.toMatch(/searchParams\.get\(["'](userId|user_id|userCode)/);
+  });
+
+  it("pemindaian token desain bersih (warna dan ukuran hanya lewat token)", () => {
+    const r = spawnSync(process.execPath, ["scripts/check-tokens.mjs"], { cwd: root, encoding: "utf8" });
+    expect(r.stderr + r.stdout).toMatch(/bersih/);
+    expect(r.status).toBe(0);
   });
 });

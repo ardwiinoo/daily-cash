@@ -11,8 +11,8 @@ import type { Category } from "@/lib/domain/categories";
 import { sortEntries, type Entry } from "@/lib/domain/history";
 import { defaultVault, normalizeVault, type VaultData } from "@/lib/domain/vault-model";
 import { cacheVault, clearCache, readCachedVault } from "./cache";
-import { nextSeq, queueAll, queueClear, queuePut } from "./queue";
-import { flushQueue, type Transport } from "./sync";
+import { loadOffline, queueHint } from "./offline";
+import type { FlushResult, Transport } from "./sync";
 
 export type EntryInput = { id?: string; occurredOn: string; amt: number; type: "in" | "out"; cat: string; note: string; ts?: string };
 export const NOTE_MAX = 200;
@@ -31,6 +31,9 @@ type DataCtx = {
   entriesFor: (month: string) => Entry[] | null;
   findEntry: (id: string) => Entry | undefined;
   loadMonth: (month: string) => Promise<void>;
+  loadMonths: (months: string[]) => Promise<void>;
+  /** true bila pemuatan terakhir bulan itu gagal (jaringan/server) */
+  monthFailed: (month: string) => boolean;
   saveEntry: (input: EntryInput) => Promise<Entry>;
   removeEntry: (id: string) => Promise<Entry | undefined>;
   updateVault: (mutator: (v: VaultData) => VaultData) => Promise<void>;
@@ -63,6 +66,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const persisting = useRef<Promise<void> | null>(null);
 
   const [server, setServer] = useState<Record<string, Entry[]>>({});
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [puts, setPuts] = useState<Record<string, Entry>>({});
   const [deletes, setDeletes] = useState<Record<string, true>>({});
   const putsRef = useRef(puts);
@@ -163,12 +167,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const { from, to } = monthRange(month);
       const rows = await fetchRange(from, to);
       if (rows) setServer((s) => ({ ...s, [month]: rows }));
+      setFailed((f) => (f[month] === !rows ? f : { ...f, [month]: !rows }));
+    },
+    [fetchRange],
+  );
+
+  /** Muat beberapa bulan berurutan dengan SATU permintaan (rentang <= 400 hari) lalu pecah per bulan. */
+  const loadMonths = useCallback(
+    async (months: string[]) => {
+      const sorted = [...months].sort();
+      const from = monthRange(sorted[0]).from;
+      const to = monthRange(sorted[sorted.length - 1]).to;
+      const rows = await fetchRange(from, to);
+      if (rows) {
+        setServer((s) => {
+          const next = { ...s };
+          for (const m of sorted) next[m] = rows.filter((e) => monthKeyOf(e.occurredOn) === m);
+          return next;
+        });
+      }
+      setFailed((f) => {
+        const next = { ...f };
+        for (const m of sorted) next[m] = !rows;
+        return next;
+      });
     },
     [fetchRange],
   );
 
   const applyFlush = useCallback(
-    (r: Awaited<ReturnType<typeof flushQueue>>) => {
+    (r: FlushResult) => {
       if (r.putOk.length || r.deleted.length || r.dropped.length) {
         const doneIds = new Set([...r.putOk, ...r.deleted, ...r.dropped.map((d) => d.entryId)]);
         const donePuts = r.putOk.map((id) => putsRef.current[id]).filter(Boolean);
@@ -206,8 +234,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const flushRef = useRef<() => Promise<void>>(async () => {});
   const flush = useCallback(async () => {
     if (!accountRef.current) return;
-    const r = await flushQueue(transport);
+    if (queueHint.get() === "0") return; // antrean diketahui kosong: modul antrean tidak perlu dimuat
+    const o = await loadOffline();
+    const r = await o.flushQueue(transport);
     applyFlush(r);
+    if (r.blocked === null) {
+      // semua operasi terkirim: tandai antrean kosong (periksa dulu, bisa ada operasi baru selagi mengirim)
+      if ((await o.queueAll()).length === 0) queueHint.set("0");
+    }
     if (r.blocked === "network") {
       // coba lagi dengan jeda bertambah (4 dtk sampai 30 dtk) supaya catatan tertunda cepat terkirim saat sinyal pulih
       if (!retryTimer.current) {
@@ -245,7 +279,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if ([...input.note].length > NOTE_MAX) throw new Error(`Catatan maksimal ${NOTE_MAX} karakter.`);
       const entry: Entry = { id: input.id ?? crypto.randomUUID(), occurredOn: input.occurredOn, amt: input.amt, type: input.type, cat: input.cat, note: input.note.trim(), ts: input.ts ?? localIso() };
       const sealed = await encryptEntry(acc.encKey, { userId: acc.userId, entryId: entry.id }, { v: 1, amt: entry.amt, type: entry.type, cat: entry.cat, note: entry.note, ts: entry.ts });
-      await queuePut({ entryId: entry.id, kind: "put", occurredOn: entry.occurredOn, sealed, seq: nextSeq() });
+      queueHint.set("1");
+      const o = await loadOffline();
+      await o.queuePut({ entryId: entry.id, kind: "put", occurredOn: entry.occurredOn, sealed, seq: o.nextSeq() });
       mergePuts({ ...putsRef.current, [entry.id]: entry });
       const d = { ...deletesRef.current };
       delete d[entry.id];
@@ -284,7 +320,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const removeEntry = useCallback(
     async (id: string): Promise<Entry | undefined> => {
       const cur = findEntry(id);
-      await queuePut({ entryId: id, kind: "delete", seq: nextSeq() });
+      queueHint.set("1");
+      const o = await loadOffline();
+      await o.queuePut({ entryId: id, kind: "delete", seq: o.nextSeq() });
       const p = { ...putsRef.current };
       delete p[id];
       mergePuts(p);
@@ -313,7 +351,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [fetchRange, flush]);
 
   const resetAfterWipe = useCallback(async () => {
-    await queueClear().catch(() => {});
+    if (queueHint.get() !== "0") await loadOffline().then((o) => o.queueClear()).catch(() => {});
+    queueHint.set("0");
     await clearCache().catch(() => {});
     mutators.current = [];
     versionRef.current = 0;
@@ -371,7 +410,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
 
       // antrean yang tertunda dari sesi sebelumnya: dekripsi untuk ditampilkan
-      const ops = await queueAll().catch(() => []);
+      const ops = queueHint.get() === "0" ? [] : await loadOffline().then((o) => o.queueAll()).catch(() => []);
+      queueHint.set(ops.length > 0 ? "1" : "0");
       const p: Record<string, Entry> = {};
       const d: Record<string, true> = {};
       for (const op of ops) {
@@ -426,6 +466,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       entriesFor: view,
       findEntry,
       loadMonth,
+      loadMonths,
+      monthFailed: (m: string) => failed[m] === true,
       saveEntry,
       removeEntry,
       updateVault,
@@ -434,7 +476,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       flush,
       retry: () => setAttempt((n) => n + 1),
     }),
-    [status, account, vault, online, pendingCount, view, findEntry, loadMonth, saveEntry, removeEntry, updateVault, fetchAll, resetAfterWipe, flush],
+    [status, account, vault, online, pendingCount, view, findEntry, loadMonth, loadMonths, failed, saveEntry, removeEntry, updateVault, fetchAll, resetAfterWipe, flush],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

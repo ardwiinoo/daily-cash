@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
-import { pastePhrase, makeInvite, registerFlow, watch } from "./helpers";
+import { ctxDefaults, pastePhrase, makeInvite, registerFlow, watch } from "./helpers";
 
 let sharedPhrase: string[] = [];
 
@@ -91,7 +91,7 @@ test.describe.serial("auth ujung ke ujung", () => {
   });
 
   test("masuk lagi di konteks bersih dengan 12 kata (tempel penuh); tanpa kesalahan konsol", async ({ browser }) => {
-    const ctx: BrowserContext = await browser.newContext();
+    const ctx: BrowserContext = await browser.newContext(ctxDefaults);
     const page = await ctx.newPage();
     const problems = watch(page);
     await page.goto("/masuk");
@@ -108,7 +108,7 @@ test.describe.serial("auth ujung ke ujung", () => {
   });
 
   test("masuk dengan mengetik kata satu per satu juga bisa", async ({ browser }) => {
-    const ctx = await browser.newContext();
+    const ctx = await browser.newContext(ctxDefaults);
     const page = await ctx.newPage();
     await page.goto("/masuk");
     for (let i = 0; i < 12; i++) await page.getByTestId(`word-${i + 1}`).fill(sharedPhrase[i].toUpperCase());
@@ -118,7 +118,7 @@ test.describe.serial("auth ujung ke ujung", () => {
   });
 
   test("frasa salah/rusak: pesan sama 'Frasa tidak cocok'", async ({ browser }) => {
-    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.7.7.7" } });
+    const ctx = await browser.newContext({ ...ctxDefaults, extraHTTPHeaders: { "x-forwarded-for": "10.7.7.7" } });
     const page = await ctx.newPage();
     await page.goto("/masuk");
     await page.getByTestId("word-1").fill("abandon"); // kurang dari 12 kata
@@ -128,7 +128,7 @@ test.describe.serial("auth ujung ke ujung", () => {
   });
 
   test("6 percobaan login gagal diblokir", async ({ browser }) => {
-    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.9.9.9" } });
+    const ctx = await browser.newContext({ ...ctxDefaults, extraHTTPHeaders: { "x-forwarded-for": "10.9.9.9" } });
     const page = await ctx.newPage();
     const wrong = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" ");
     await page.goto("/masuk");

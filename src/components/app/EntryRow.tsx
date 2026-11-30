@@ -45,7 +45,7 @@ export function SwipeRow({ children, onSwipeDelete }: { children: ReactNode; onS
       <div
         className="dc-swipe-inner"
         data-drag={dragging}
-        style={{ transform: `translateX(${dx}px)` }}
+        style={{ transform: `translateX(${dx}px)` }} /* token-ok: offset gestur saat runtime */
         onPointerDown={(e) => {
           startX.current = e.clientX;
           moved.current = false;

@@ -17,7 +17,8 @@
     "postinstall": "prisma generate",
     "test:e2e": "node tests/e2e/run.mjs",
     "budget": "node scripts/check-budget.mjs",
-    "vapid:keys": "node scripts/vapid-keys.mjs"
+    "vapid:keys": "node scripts/vapid-keys.mjs",
+    "tokens": "node scripts/check-tokens.mjs"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",
@@ -32,6 +33,7 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
@@ -44,7 +46,8 @@
     "fake-indexeddb": "^6.2.8",
     "prisma": "7.10.1",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "webpack-bundle-analyzer": "^5.4.3"
   },
   "overrides": {
     "effect": "^3.22.5",

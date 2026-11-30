@@ -7,7 +7,7 @@ import Card from "@/components/ui/Card";
 import Sheet from "@/components/ui/Sheet";
 import { deriveAccountKeys } from "@/lib/crypto/derive";
 import { toB64u } from "@/lib/crypto/encoding";
-import { PHRASE_WORDS, phraseToEntropy } from "@/lib/crypto/mnemonic";
+import { PHRASE_WORDS } from "@/lib/crypto/phrase-lite";
 import { useData } from "@/lib/data/store";
 
 /**
@@ -42,6 +42,7 @@ function VerifyBody({ authLookup, onClose }: { authLookup?: string; onClose: () 
   async function check(e: React.FormEvent) {
     e.preventDefault();
     if (!authLookup) return setResult("ulang");
+    const { phraseToEntropy } = await import("@/lib/crypto/mnemonic");
     const entropy = phraseToEntropy(words);
     if (!entropy) return setResult("salah");
     const keys = await deriveAccountKeys(entropy);

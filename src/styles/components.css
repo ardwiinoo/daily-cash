@@ -93,8 +93,16 @@
   border-radius: var(--radius-card);
   background: linear-gradient(90deg, var(--color-border), var(--color-page), var(--color-border));
   background-size: 200% 100%;
-  animation: dc-shimmer 1.4s var(--ease) infinite;
+  animation: dc-shimmer var(--dur-shimmer) var(--ease) infinite;
 }
+.dc-skel-xs { height: var(--skel-xs); }
+.dc-skel-sm { height: var(--skel-sm); }
+.dc-skel-title { height: var(--skel-title); }
+.dc-skel-md { height: var(--skel-md); }
+.dc-skel-row { height: var(--skel-row); }
+.dc-skel-card { height: var(--skel-card); }
+.dc-skel-block { height: var(--skel-block); }
+.dc-skel-hero { height: var(--skel-hero); }
 @keyframes dc-shimmer {
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }

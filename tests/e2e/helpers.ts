@@ -4,6 +4,11 @@ import pg from "pg";
 
 // Hanya data sintetis. Basis data uji sekali pakai dibuat oleh tests/e2e/run.mjs.
 
+/** Zona waktu dan bahasa tetap untuk semua konteks: hasil tes tidak bergantung pada mesin (CI berjalan di UTC). */
+const TZ = process.env.E2E_TZ === "UTC" ? "UTC" : "Asia/Jakarta"; // UTC hanya untuk memeriksa ketahanan (mis. runner CI)
+const TZ_OFFSET_H = TZ === "UTC" ? 0 : 7;
+export const ctxDefaults = { timezoneId: TZ, locale: "id-ID" } as const;
+
 export const b64u = (b: Buffer) => b.toString("base64url");
 
 export async function dbQuery<T extends pg.QueryResultRow = pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -29,6 +34,8 @@ export function watch(page: Page) {
     if (m.type() === "error") problems.push(`console: ${m.text()}`);
   });
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  // Diagnosis: sebutkan URL respons galat (konsol Chromium hanya menulis "Failed to load resource").
+  if (process.env.DEBUG_HTTP) page.on("response", (r) => r.status() >= 400 && console.log("HTTP", r.status(), r.request().method(), r.url()));
   page.on("dialog", (d) => {
     problems.push(`dialog bawaan peramban: ${d.type()} ${d.message()}`);
     void d.dismiss();
@@ -82,7 +89,7 @@ let ipSeq = 20;
 /** Konteks baru dengan alamat klien unik (pembatas laju per IP tidak saling mengganggu antar tes). */
 export async function newContext(browser: Browser): Promise<BrowserContext> {
   ipSeq++;
-  return browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `10.20.${Math.floor(ipSeq / 250)}.${ipSeq % 250}` } });
+  return browser.newContext({ ...ctxDefaults, extraHTTPHeaders: { "x-forwarded-for": `10.20.${Math.floor(ipSeq / 250)}.${ipSeq % 250}` } });
 }
 
 export type Session = { ctx: BrowserContext; page: Page; phrase: string[]; problems: string[] };
@@ -150,3 +157,14 @@ export async function quickAdd(page: Page, q: Quick) {
 }
 
 export const toastAction = (page: Page) => page.locator(".dc-toast-action");
+
+/** Instan untuk waktu dinding Asia/Jakarta (UTC+7), tidak bergantung pada zona waktu mesin pengujian. */
+export const at = (y: number, m: number, d: number, hour = 12, min = 0) => new Date(Date.UTC(y, m - 1, d, hour - TZ_OFFSET_H, min, 0));
+
+/** Tanggal (YYYY-MM-DD) di Asia/Jakarta, digeser offsetDays hari dari sekarang. */
+export const jktDate = (offsetDays = 0) => new Date(Date.now() + TZ_OFFSET_H * 3600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
+
+/** Bagian di bawah layar dimuat saat mendekati area tampil: gulir ke tempatnya dulu (slot: daily, paired, reminder). */
+export async function revealLazy(page: Page, ...slots: string[]) {
+  for (const s of slots) await page.locator(`[data-lazy-slot="${s}"]`).scrollIntoViewIfNeeded();
+}

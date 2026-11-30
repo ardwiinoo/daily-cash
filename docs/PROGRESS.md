@@ -31,4 +31,13 @@ Penerimaan [PEMILIK]: notifikasi tes di Android dan iPhone (dipasang ke layar ut
 
 Belum bisa dibuktikan oleh agen (butuh GitHub/VPS/perangkat): CI hijau di GitHub, pengiriman push nyata.
 
-Berikutnya: Fase 6 (poles UI dan kinerja), setelah PR Fase 4 dan 5 digabung.
+## Fase 6: Poles UI dan kinerja (cabang `feat/fase-6-poles`, ditumpuk di atas Fase 5)
+
+- [x] 6a. Pemindai token (`npm run tokens`, di CI), gerak halus + `prefers-reduced-motion` (diuji), keadaan kosong dan galat ramah (`error.tsx`, `not-found.tsx`, kartu galat muat).
+- [x] 6b. axe tanpa pelanggaran WCAG A/AA di semua layar dan keadaan; anggaran kinerja lulus di ponsel kelas menengah (LCP <= 2,5 dtk, CLS <= 0,1, JS awal <= 150 KiB gzip); PWA dapat dipasang (installability Chromium); viewport bisa di-zoom.
+- [x] Perbaikan pipeline CI: e2e dikunci ke zona waktu tetap (runner CI berjalan di UTC), diverifikasi di kontainer Linux.
+- [x] Temuan keamanan diperbaiki: service worker tidak lagi men-cache halaman/RSC/API pengguna.
+
+Belum bisa dibuktikan oleh agen (butuh GitHub/VPS/perangkat): CI hijau di GitHub dan uji di produksi.
+
+Berikutnya: Fase 7 (migrasi data dan cutover, dipimpin pemilik), setelah PR Fase 4 sampai 6 digabung.
