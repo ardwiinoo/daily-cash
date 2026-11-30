@@ -1,3 +1,8 @@
+// Skema Kas Harian v2 (PRD bagian 5).
+// Server hanya memegang ciphertext dan metadata minimum: tidak ada kolom
+// nominal, kategori, catatan, nama, atau kunci pihak ketiga.
+// RLS, fungsi SECURITY DEFINER, dan GRANT ada di migrasi SQL (bukan di sini).
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -8,19 +13,98 @@ datasource db {
 }
 
 model User {
-  code            String   @id // Secret Passcode
-  geminiApiKey    String?
-  createdAt       DateTime @default(now())
-  transactions    Transaction[]
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authLookup  Bytes     @unique @map("auth_lookup")
+  authHash    String    @map("auth_hash")
+  tz          String    @default("Asia/Jakarta")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt  DateTime? @map("last_seen_at") @db.Timestamptz(6)
+  disabled    Boolean   @default(false)
+
+  sessions            Session[]
+  vault               Vault?
+  entries             Entry[]
+  reminder            Reminder?
+  pushSubscriptions   PushSubscription[]
+
+  @@map("users")
 }
 
-model Transaction {
-  id        Int      @id @default(autoincrement())
-  userCode  String   // Ties to the user's Passcode
-  user      User     @relation(fields: [userCode], references: [code], onDelete: Cascade)
-  amount    Float
-  category  String
-  type      String   // "income" or "expense"
-  note      String?
-  createdAt DateTime @default(now())
+model Session {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  tokenHash   Bytes    @unique @map("token_hash")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt  DateTime @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(6)
+  deviceLabel String?  @map("device_label")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Vault {
+  userId    String   @id @map("user_id") @db.Uuid
+  blob      Bytes
+  version   Int
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vault")
+}
+
+model Entry {
+  id         String   @id @db.Uuid // dibuat KLIEN (idempoten untuk antrean offline)
+  userId     String   @map("user_id") @db.Uuid
+  occurredOn DateTime @map("occurred_on") @db.Date
+  ciphertext Bytes
+  keyVersion Int      @default(1) @map("key_version") @db.SmallInt
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredOn])
+  @@map("entries")
+}
+
+model Reminder {
+  userId     String    @id @map("user_id") @db.Uuid
+  enabled    Boolean   @default(false)
+  timeLocal  String    @default("20:00") @map("time_local") // 'HH:MM'
+  days       Int       @default(127) @db.SmallInt // bitmask Sen..Min
+  lastSentOn DateTime? @map("last_sent_on") @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reminders")
+}
+
+model PushSubscription {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  endpoint    String    @unique
+  p256dh      String
+  auth        String
+  deviceLabel String?   @map("device_label")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastOkAt    DateTime? @map("last_ok_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model Invite {
+  tokenHash Bytes     @id @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedBy    String?   @map("used_by") @db.Uuid
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  @@map("invites")
 }

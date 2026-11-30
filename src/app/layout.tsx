@@ -1,18 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Mono } from "next/font/google";
 import "./globals.css";
-import TopBar from "@/components/TopBar";
+import BottomNav from "@/components/BottomNav";
+import { ToastProvider } from "@/components/ui/Toast";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const spaceMono = Space_Mono({ 
-  weight: ["400", "700"], 
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const spaceMono = Space_Mono({
+  weight: ["400", "700"],
   subsets: ["latin"],
-  variable: "--font-space-mono" 
+  variable: "--font-space-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Kas Harian",
-  description: "Aplikasi pencatatan keuangan harian yang mudah dan cepat.",
+  description: "Catatan uang harian yang sederhana dan privat.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -21,28 +23,22 @@ export const metadata: Metadata = {
   },
 };
 
+// Pengguna boleh memperbesar layar (PRD 9.2): tanpa pembatas zoom.
 export const viewport: Viewport = {
-  themeColor: "#F3EFE6",
+  themeColor: "#fbf8f3",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
       <body className={`${inter.variable} ${spaceMono.variable}`}>
-        <div className="app-container">
-          <TopBar />
-          <div className="content-area">
-            {children}
-          </div>
-        </div>
+        <ToastProvider>
+          <main className="dc-app">{children}</main>
+          <BottomNav />
+        </ToastProvider>
       </body>
     </html>
   );

@@ -1,0 +1,213 @@
+/* Komponen dasar. Hanya memakai token dari tokens.css. */
+
+/* Kartu */
+.dc-card {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+
+/* Tombol */
+.dc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-card);
+  font: inherit;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background-color var(--dur-base) var(--ease),
+    opacity var(--dur-base) var(--ease);
+}
+.dc-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.dc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dc-btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.dc-btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+.dc-btn-ghost {
+  background: transparent;
+  color: var(--color-primary);
+}
+.dc-btn-danger {
+  background: var(--pastel-rose-fill);
+  color: var(--pastel-rose-ink);
+  border-color: var(--pastel-rose-ink);
+}
+
+/* Chip */
+.dc-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-14);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background-color var(--dur-base) var(--ease);
+}
+.dc-chip:active {
+  transform: scale(0.98);
+}
+.dc-chip-active {
+  border-width: var(--border-width-strong);
+  font-weight: 600;
+}
+.dc-chip[data-color="mint"].dc-chip-active { background: var(--pastel-mint-fill); color: var(--pastel-mint-ink); border-color: var(--pastel-mint-ink); }
+.dc-chip[data-color="rose"].dc-chip-active { background: var(--pastel-rose-fill); color: var(--pastel-rose-ink); border-color: var(--pastel-rose-ink); }
+.dc-chip[data-color="lavender"].dc-chip-active { background: var(--pastel-lavender-fill); color: var(--pastel-lavender-ink); border-color: var(--pastel-lavender-ink); }
+.dc-chip[data-color="butter"].dc-chip-active { background: var(--pastel-butter-fill); color: var(--pastel-butter-ink); border-color: var(--pastel-butter-ink); }
+.dc-chip[data-color="sky"].dc-chip-active { background: var(--pastel-sky-fill); color: var(--pastel-sky-ink); border-color: var(--pastel-sky-ink); }
+.dc-chip[data-color="peach"].dc-chip-active { background: var(--pastel-peach-fill); color: var(--pastel-peach-ink); border-color: var(--pastel-peach-ink); }
+.dc-chip[data-color="sage"].dc-chip-active { background: var(--pastel-sage-fill); color: var(--pastel-sage-ink); border-color: var(--pastel-sage-ink); }
+.dc-chip[data-color="pink"].dc-chip-active { background: var(--pastel-pink-fill); color: var(--pastel-pink-ink); border-color: var(--pastel-pink-ink); }
+
+/* Skeleton */
+.dc-skeleton {
+  min-height: var(--space-4);
+  border-radius: var(--radius-card);
+  background: linear-gradient(90deg, var(--color-border), var(--color-page), var(--color-border));
+  background-size: 200% 100%;
+  animation: dc-shimmer 1.4s var(--ease) infinite;
+}
+@keyframes dc-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Sheet (dialog) */
+.dc-sheet {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sheet);
+}
+.dc-sheet::backdrop {
+  background: var(--color-scrim);
+}
+.dc-sheet[open] {
+  animation: dc-sheet-in var(--dur-slow) var(--ease);
+}
+@keyframes dc-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.dc-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+.dc-sheet-grip {
+  align-self: center;
+  width: var(--space-8);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+.dc-sheet-title {
+  font-size: var(--fs-18);
+  font-weight: 700;
+}
+
+/* Toast */
+.dc-toast-region {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + var(--space-3) + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--space-4);
+  pointer-events: none;
+  z-index: 30;
+}
+.dc-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--content-max);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-text);
+  color: var(--color-page);
+  font-size: var(--fs-14);
+  pointer-events: auto;
+  animation: dc-toast-in var(--dur-base) var(--ease);
+}
+.dc-toast-action {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--pastel-lavender-fill);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@keyframes dc-toast-in {
+  from { opacity: 0; transform: translateY(var(--space-2)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Bilah navigasi bawah */
+.dc-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  background: var(--color-surface);
+  border-top: var(--border-width) solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.dc-nav-item {
+  flex: 1;
+  max-width: calc(var(--content-max) / 4);
+  min-height: var(--nav-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-12);
+  text-decoration: none;
+  transition: color var(--dur-base) var(--ease);
+}
+.dc-nav-item[aria-current="page"] {
+  color: var(--color-primary);
+  font-weight: 700;
+}
