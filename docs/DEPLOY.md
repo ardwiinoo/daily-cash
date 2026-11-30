@@ -214,8 +214,24 @@ docker compose --env-file .env -f repo/deploy/docker-compose.yml up -d app
 
 Migrasi tidak dibatalkan otomatis. Migrasi baseline Fase 1 hanya membuat tabel baru.
 
-## 12. Yang sengaja belum dilakukan
+## 12. [PEMILIK] Undangan pendaftaran (Fase 2)
+
+Pendaftaran hanya dengan undangan. Buat undangan di VPS (sekali pakai, berlaku 7 hari; hanya hash token yang disimpan):
+
+```bash
+PG_CONTAINER=<kontainer-postgres> /srv/kas/repo/scripts/invite.sh
+# mencetak: https://kas.ardwiinoo.my.id/daftar?i=<token>
+```
+
+- Skrip membaca hanya `APP_ORIGIN` dari `/srv/kas/.env` dan menjalankan `psql` lewat `docker exec` sebagai superuser Postgres (ubah dengan `PG_ADMIN_USER`). `--dry-run` mencetak tautan dan SQL tanpa menyimpan.
+- Kirim tautan lewat kanal pribadi. Siapa pun yang memegang tautan sebelum dipakai bisa mendaftar.
+- **`APP_ORIGIN` wajib benar** (`https://kas.ardwiinoo.my.id`): dipakai pemeriksaan Origin (CSRF). Salah = semua permintaan POST/PUT/DELETE ditolak 403.
+- Cookie sesi bernama `__Host-session` dan bersifat `Secure`, jadi aplikasi hanya berfungsi lewat HTTPS (Caddy). Alamat klien diambil dari entri terakhir `X-Forwarded-For` yang ditambahkan Caddy; jangan menaruh proxy lain di depan Caddy tanpa memberi tahu agen.
+- Pembatasan laju (login 5 gagal / 15 menit, daftar 10 / jam) disimpan di memori proses: restart kontainer mengosongkannya.
+- Frasa pemulihan hilang = data pengguna hilang. Tidak ada cara pemulihan dari sisi server.
+
+## 13. Yang sengaja belum dilakukan
 
 - Supabase dan Vercel lama tetap berjalan dan tidak disentuh sampai Fase 7 (cutover) disetujui.
-- Auth, enkripsi, dan fitur aplikasi belum ada (Fase 2 dan seterusnya). Aplikasi di VPS hanya halaman kerangka dan `/api/healthz`.
+- Fitur aplikasi (catat, riwayat, ringkasan, dst.) belum ada (Fase 3 dan seterusnya). Fase 2 menyediakan akun, sesi, enkripsi, dan API data.
 - Kunci Gemini lama harus dicabut saat pembersihan (PRD bagian 11).

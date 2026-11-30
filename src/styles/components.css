@@ -211,3 +211,77 @@
   color: var(--color-primary);
   font-weight: 700;
 }
+
+/* Formulir dan auth */
+.dc-input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-text-muted);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
+.dc-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.dc-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+}
+.dc-check input {
+  width: var(--space-6);
+  height: var(--space-6);
+}
+.dc-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-18);
+}
+.dc-phrase {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+.dc-phrase-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+.dc-alert {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width-strong) solid var(--pastel-butter-ink);
+  border-radius: var(--radius-card);
+  background: var(--pastel-butter-fill);
+  color: var(--pastel-butter-ink);
+}
+.dc-error {
+  color: var(--pastel-rose-ink);
+  font-weight: 600;
+}
+.dc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.dc-tag {
+  color: var(--pastel-mint-ink);
+  font-size: var(--fs-12);
+  font-weight: 700;
+}
+a {
+  color: var(--color-primary);
+}
+.dc-mt {
+  margin-top: var(--space-4);
+}
