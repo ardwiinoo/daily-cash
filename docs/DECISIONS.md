@@ -175,3 +175,41 @@ Cabang ini ditumpuk di atas `feat/fase-3-fitur-inti` (belum digabung saat dikerj
 - Perkiraan akhir bulan memakai rata-rata sederhana (tanpa memperhitungkan pola mingguan atau tagihan di awal bulan); dengan itu catatan lembut bisa muncul lebih awal pada bulan dengan tagihan besar di tanggal-tanggal awal. Itu sebabnya hanya satu kali per bulan dan bernada lembut.
 - Ringkasan memuat 6 bulan sekaligus (6 permintaan GET kecil); ini cukup untuk catatan harian. Pengambilan satu permintaan per rentang bisa dipertimbangkan di Fase 6.
 - Peringatan hanya dihitung dari entri yang sudah termuat di perangkat (bulan berjalan dimuat saat Catat dibuka); jika bulan itu belum termuat (jaringan gagal), peringatan dilewati, bukan salah.
+
+## Fase 5 (5a Web Push dan pengaturan, 5b penjadwal)
+
+Cabang ini ditumpuk di atas Fase 4 (`feat/fase-4-ringkasan-target`, belum digabung saat dikerjakan).
+
+### Teknologi dan keamanan
+- **Pustaka `web-push`** untuk VAPID dan enkripsi muatan (tidak ada kripto buatan sendiri). Kunci VAPID hanya dari `.env` (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`); kunci privat tidak pernah dikirim ke klien atau dicetak di log; `scripts/vapid-keys.mjs` membuatnya.
+- **Anti SSRF:** alamat langganan harus `https`, tanpa kredensial, port 443, dan host layanan push resmi (`fcm.googleapis.com`/`*.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`). Tanpa ini pengguna bisa menyuruh server mengirim POST ke alamat internal. Diuji dengan puluhan alamat berbahaya (metadata cloud, localhost, userinfo, port, host menyerupai).
+- Kunci langganan (`p256dh`, `auth`) divalidasi panjangnya (65 dan 16 byte), tidak pernah dikembalikan oleh API, dan maksimal 10 perangkat per akun.
+- **Alamat push yang sama dari akun lain = 409** (RLS menyembunyikan baris; tanpa kebocoran). Klien yang menerima 409 membatalkan langganan lama dan membuat yang baru (kasus dua akun di satu peramban).
+- **Tombol "Kirim tes"**: 5 per menit per pengguna, hanya ke perangkat milik sendiri, muatan tes konstan.
+
+### Penjadwal (aturan PRD 10)
+- Berjalan di dalam proses lewat `instrumentation.ts` (runtime Node), ticker tiap menit, satu per proses, tick pertama segera setelah mulai. Hanya aktif bila DB dan kunci VAPID ada (log `scheduler_started` atau `scheduler_disabled`).
+- Seluruh akses lintas pengguna lewat fungsi SQL sempit dari Fase 1 (`reminders_due`, `reminder_mark_sent`, `push_subscription_ok`, `push_subscription_delete`); tidak ada akses tabel penuh. Jendela 30 menit, bitmask hari, zona waktu pengguna, dan "lewati bila sudah ada entri hari ini" dipaksa di SQL.
+- **Klaim atomik SEBELUM mengirim** (`last_sent_on`): menjamin paling banyak sekali per hari walau restart atau dua instance (diuji paralel). Konsekuensinya: bila layanan push gagal sementara, pengingat hari itu tidak diulang. Dipilih karena PRD menekankan "sekali per hari" dan "restart tidak mengirim ganda" di atas keandalan pengiriman.
+- 404/410 = langganan dihapus; 5xx/jaringan = dicatat gagal (langganan dipertahankan); sukses mencatat `last_ok_at`. Satu pengiriman yang gagal tidak menghentikan yang lain. Log hanya nama kejadian dan kode status.
+- **Muatan notifikasi konstan dan umum** (`src/lib/push/payload.ts`): tanpa angka, nama, nominal, atau kategori. Diuji dengan pengguna yang punya entri, vault berisi nama, dan memastikan muatan sama persis dengan konstanta tanpa digit.
+- TTL pesan 30 menit (pengingat basi tidak berguna).
+- Jam dinding palsu diuji lewat parameter `now` (tick menerima waktu); karena klaim di DB dibatasi ±1 hari dari jam DB asli, tes memakai tanggal UTC asli dengan jam dipalsukan, dan tidak bisa mengklaim hari yang jauh (sekaligus pengaman terhadap penyalahgunaan).
+
+### Klien
+- **Izin hanya diminta setelah mengetuk "Aktifkan pengingat"**, setelah penjelasan tampil (diuji: nol panggilan `requestPermission` saat halaman dibuka). Ditolak = instruksi mengaktifkan ulang lewat pengaturan situs, tanpa tombol aktifkan.
+- Pengaturan: nyala/mati, jam (bawaan 20:00), tujuh chip hari (bitmask Sen..Min), zona waktu perangkat (disimpan ke `users.tz`), Kirim tes, Matikan di perangkat ini (hapus langganan; bila itu perangkat terakhir, pengingat dimatikan), daftar perangkat.
+- **Penjelasan batas di UI** (PRD 10): iOS hanya bila dipasang ke layar utama (iOS 16.4+) dengan petunjuk memasang bila belum; lewat layanan push Google/Apple (muatan terenkripsi standar Web Push, isi tetap umum); bisa tertunda atau ditahan hemat daya; bukan jaminan ke menit.
+- **Service worker tambahan** `worker/index.ts` (digabung `next-pwa` lewat `customWorkerSrc`, hasil build `public/worker-*.js` di-ignore git/docker): menampilkan notifikasi (`tag` tetap supaya tidak menumpuk), membuka/fokus aplikasi saat diketuk, hanya mengikuti URL relatif.
+- Kuncinya publik VAPID dikirim lewat `GET /api/reminder` (butuh sesi).
+
+### Batasan dan hal yang perlu diketahui
+- **Uji pengiriman nyata hanya bisa oleh pemilik** (Android dan iPhone, langkah di DEPLOY.md bagian 13). Tes otomatis memalsukan `PushManager` di peramban dan memakai mode `PUSH_FAKE=1` di server (tidak menghubungi layanan push mana pun); mode itu tidak boleh diaktifkan di produksi. Penjadwal, jendela waktu, dan penanganan 404/410 diuji lengkap terhadap Postgres sungguhan dengan pengirim palsu.
+- Chromium tanpa kepala melaporkan izin notifikasi "denied" walau diberi izin; tes memalsukan statusnya.
+- Penjadwal satu instance dalam proses (PRD 4: satu kontainer). Bila nanti ada beberapa instance, klaim atomik tetap mencegah ganda.
+- Jendela yang melewati tengah malam (mis. 23:50) tidak dilanjutkan ke hari berikutnya (keputusan Fase 1).
+- Zona waktu dikirim dari perangkat saat menyimpan pengaturan; bila pengguna pindah zona, buka Profil dan simpan lagi.
+
+### Tes
+- Integrasi Postgres: `tests/db/push.test.ts` (14 tes: otentikasi, Origin, anti SSRF, idempoten, batas, IDOR antar akun, validasi pengaturan, tombol tes dengan 410/404/500, batas laju, 503) dan `tests/db/scheduler.test.ts` (13 tes dengan jam palsu: sekali sehari, restart, dua instance paralel, hari berikutnya, lewati bila ada entri, terlambat >30 menit, batas 29 dan 30 menit, bitmask hari, zona waktu, banyak perangkat, 404/410/5xx, pengirim melempar galat, muatan tanpa data, zona rusak).
+- Playwright `tests/e2e/reminder.spec.ts` (4 tes): penjelasan, izin hanya setelah ketukan, aktifkan, ubah jam dan hari, nyala/mati, tes, matikan; izin ditolak; iPhone belum dipasang; langganan lewat API (alamat tidak resmi 400, akun lain 409).

@@ -80,6 +80,9 @@ describe("pagar PRD (fase 1)", () => {
       'entries/route.ts',
       'healthz/route.ts',
       'me/route.ts',
+      'push/subscribe/route.ts',
+      'push/test/route.ts',
+      'reminder/route.ts',
       'vault/route.ts',
     ]);
   });

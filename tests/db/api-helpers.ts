@@ -6,6 +6,7 @@ import { toB64u } from "@/lib/crypto/encoding";
 import { entropyToPhrase, generateEntropy } from "@/lib/crypto/mnemonic";
 import * as auth from "@/lib/api/auth-handlers";
 import * as data from "@/lib/api/data-handlers";
+import * as push from "@/lib/api/push-handlers";
 
 export const ORIGIN = "http://kas.test";
 
@@ -61,5 +62,5 @@ export async function loginUser(u: TestUser, ip = u.ip) {
   return auth.login(req("POST", "/api/auth/login", { body: { authLookup: u.lookup, authSecret: u.secret }, ip }));
 }
 
-export const api = { auth, data };
+export const api = { auth, data, push };
 export { randomUUID };
