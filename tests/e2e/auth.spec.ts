@@ -1,76 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import pg from "pg";
-
-// Hanya data sintetis. Basis data uji sekali pakai dibuat oleh tests/e2e/run.mjs.
-
-const b64u = (b: Buffer) => b.toString("base64url");
-
-async function makeInvite(): Promise<string> {
-  const token = b64u(randomBytes(32));
-  const c = new pg.Client({ connectionString: process.env.E2E_MIGRATE_URL });
-  await c.connect();
-  await c.query("INSERT INTO invites (token_hash, expires_at) VALUES ($1, now() + interval '7 days')", [
-    createHash("sha256").update(token, "utf8").digest(),
-  ]);
-  await c.end();
-  return token;
-}
-
-/** Mengumpulkan semua kesalahan konsol, galat halaman, dan pelanggaran CSP. */
-function watch(page: Page) {
-  const problems: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") problems.push(`console: ${m.text()}`);
-  });
-  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-  page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => {
-      console.error(`CSP: ${e.violatedDirective} ${e.blockedURI}`);
-    });
-  });
-  return problems;
-}
-
-async function registerFlow(page: Page, invite: string): Promise<string[]> {
-  await page.goto(`/daftar?i=${invite}`);
-  await expect(page.getByRole("heading", { name: "Buat akun" })).toBeVisible();
-  await page.getByRole("button", { name: "Buat 12 kata saya" }).click();
-  await expect(page.getByTestId("phrase")).toBeVisible();
-  const phrase = (await page.locator('[data-testid="phrase"] .dc-mono').allTextContents()).map((s) => s.trim());
-  expect(phrase).toHaveLength(12);
-  // belum dicentang: tombol lanjut mati
-  await expect(page.getByRole("button", { name: "Lanjut ke uji ulang" })).toBeDisabled();
-  await page.getByLabel("Saya sudah menyimpan 12 kata ini").check();
-  await page.getByRole("button", { name: "Lanjut ke uji ulang" }).click();
-  // jawaban salah ditolak
-  const inputs = page.locator('input[data-testid^="retest-"]');
-  await expect(inputs).toHaveCount(3);
-  await inputs.nth(0).fill("salah");
-  await inputs.nth(1).fill("salah");
-  await inputs.nth(2).fill("salah");
-  await page.getByRole("button", { name: "Buat akun" }).click();
-  await expect(page.locator("p.dc-error")).toContainText("belum cocok");
-  for (let i = 0; i < 3; i++) {
-    const tid = await inputs.nth(i).getAttribute("data-testid");
-    const n = Number(tid!.split("-")[1]);
-    await inputs.nth(i).fill(phrase[n - 1]);
-  }
-  await page.getByRole("button", { name: "Buat akun" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Catat" })).toBeVisible();
-  return phrase;
-}
-
-async function pastePhrase(page: Page, phrase: string[]) {
-  await page.getByTestId("word-1").focus();
-  await page.evaluate((text) => {
-    const el = document.querySelector('[data-testid="word-1"]')!;
-    const dt = new DataTransfer();
-    dt.setData("text/plain", text);
-    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
-  }, phrase.join(" "));
-}
+import { expect, test, type BrowserContext } from "@playwright/test";
+import { pastePhrase, makeInvite, registerFlow, watch } from "./helpers";
 
 let sharedPhrase: string[] = [];
 
@@ -143,6 +72,7 @@ test.describe.serial("auth ujung ke ujung", () => {
     await expect(page).toHaveURL(/\/profil$/);
     await expect(page.getByTestId("devices").getByText("perangkat ini")).toBeVisible();
     await page.getByRole("button", { name: "Keluar dari perangkat ini" }).click();
+    await page.getByTestId("logout-confirm").click();
     await expect(page).toHaveURL(/\/masuk$/);
     const hasKey = await page.evaluate(
       () =>
@@ -169,7 +99,7 @@ test.describe.serial("auth ujung ke ujung", () => {
     for (let i = 0; i < 12; i++) await expect(page.getByTestId(`word-${i + 1}`)).toHaveValue(sharedPhrase[i]);
     await page.getByRole("button", { name: "Masuk" }).click();
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "Catat" })).toBeVisible();
+    await expect(page.getByTestId("greeting")).toBeVisible();
     // tab lain berfungsi dan sesi dipakai ulang
     await page.getByRole("link", { name: "Ringkasan" }).click();
     await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();

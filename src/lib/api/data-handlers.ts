@@ -152,3 +152,37 @@ export function putVault(req: Request): Promise<Response> {
     return json({ error: "Versi tidak cocok", version: cur?.version ?? 0, blob: cur ? toB64u(cur.blob) : null }, 409);
   });
 }
+
+// ---------------- batas tanggal, hapus data, hapus akun ----------------
+
+/** GET /api/entries/bounds -> { min, max } occurred_on milik sendiri (null bila kosong). Untuk ekspor dan pemindaian. */
+export function entryBounds(req: Request): Promise<Response> {
+  return guarded(req, async (s) => {
+    const rows = await withUser(s.userId, (tx) =>
+      tx.$queryRaw<{ min: Date | null; max: Date | null }[]>`SELECT min(occurred_on) AS min, max(occurred_on) AS max FROM entries`,
+    );
+    const r = rows[0];
+    return json({ min: r?.min ? new Date(r.min).toISOString().slice(0, 10) : null, max: r?.max ? new Date(r.max).toISOString().slice(0, 10) : null });
+  });
+}
+
+async function confirmed(req: Request): Promise<boolean> {
+  const body = await readJson(req, 1024);
+  return body?.confirm === "HAPUS";
+}
+
+/** DELETE /api/data { confirm: "HAPUS" }: menghapus SEMUA data milik sendiri (catatan, vault, pengingat, langganan); akun tetap. */
+export function deleteAllData(req: Request): Promise<Response> {
+  return guarded(req, async (s) => {
+    if (!(await confirmed(req))) return errors.badRequest();
+    const counts = await withUser(s.userId, async (tx) => {
+      const entries = (await tx.entry.deleteMany({})).count;
+      const vault = (await tx.vault.deleteMany({})).count;
+      await tx.reminder.deleteMany({});
+      await tx.pushSubscription.deleteMany({});
+      return { entries, vault };
+    });
+    logEvent("data_deleted");
+    return json({ ok: true, ...counts });
+  });
+}

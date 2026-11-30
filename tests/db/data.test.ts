@@ -5,7 +5,7 @@ import { MAX_ENTRIES_PER_USER } from "@/lib/api/data-handlers";
 import { decryptEntry, decryptVault, encryptEntry, encryptVault, type EntryPayload } from "@/lib/crypto/aead";
 import { fromB64u, toB64u } from "@/lib/crypto/encoding";
 import { ownerPool } from "./helpers";
-import { api, jsonOf, ORIGIN, randomUUID, registerUser, req, type TestUser } from "./api-helpers";
+import { api, cookieFrom, jsonOf, loginUser, ORIGIN, randomUUID, registerUser, req, type TestUser } from "./api-helpers";
 
 let owner: pg.Pool;
 let A: TestUser;
@@ -280,5 +280,69 @@ describe("properti: basis data tidak memuat nominal, kategori, atau catatan terb
       `SELECT column_name FROM information_schema.columns WHERE table_name='entries' AND table_schema='public' ORDER BY ordinal_position`,
     );
     expect(cols.rows.map((r) => r.column_name)).toEqual(["id", "user_id", "occurred_on", "ciphertext", "key_version", "created_at", "updated_at"]);
+  });
+});
+
+describe("batas tanggal, hapus semua data, hapus akun (Fase 3)", () => {
+  const del = (path: string, h: (r: Request) => Promise<Response>, u: TestUser | null, body: unknown = { confirm: "HAPUS" }, origin?: string | null) =>
+    h(req("DELETE", path, { cookie: u?.cookie, body, origin }));
+
+  it("bounds: hanya milik sendiri; kosong = null; anonim 401", async () => {
+    const u = await registerUser(owner);
+    expect(await jsonOf(await api.data.entryBounds(req("GET", "/api/entries/bounds", { cookie: u.cookie })))).toEqual({ min: null, max: null });
+    await putEntry(u, randomUUID(), "2026-03-05");
+    await putEntry(u, randomUUID(), "2026-11-20");
+    expect(await jsonOf(await api.data.entryBounds(req("GET", "/api/entries/bounds", { cookie: u.cookie })))).toEqual({ min: "2026-03-05", max: "2026-11-20" });
+    const other = await registerUser(owner);
+    await putEntry(other, randomUUID(), "2020-01-01");
+    expect((await jsonOf(await api.data.entryBounds(req("GET", "/api/entries/bounds", { cookie: u.cookie })))).min).toBe("2026-03-05");
+    expect((await api.data.entryBounds(req("GET", "/api/entries/bounds"))).status).toBe(401);
+  });
+
+  it("hapus semua data: butuh kata HAPUS, Origin, dan sesi; hanya data pemilik cookie yang hilang", async () => {
+    const a = await registerUser(owner);
+    const b = await registerUser(owner);
+    for (const u of [a, b]) {
+      await putEntry(u, randomUUID(), "2026-12-01");
+      const sealed = await encryptVault(u.keys.encKey, u.userId, { v: 1, name: "x" });
+      await api.data.putVault(req("PUT", "/api/vault", { cookie: u.cookie, body: { blob: toB64u(sealed), expectedVersion: 0 } }));
+    }
+    expect((await del("/api/data", api.data.deleteAllData, null)).status).toBe(401);
+    expect((await del("/api/data", api.data.deleteAllData, a, { confirm: "hapus" })).status).toBe(400);
+    expect((await del("/api/data", api.data.deleteAllData, a, {})).status).toBe(400);
+    expect((await del("/api/data", api.data.deleteAllData, a, { confirm: "HAPUS" }, null)).status).toBe(403);
+    expect((await del("/api/data", api.data.deleteAllData, a, { confirm: "HAPUS" }, "https://jahat.example")).status).toBe(403);
+    const count = async (t: string, u: TestUser) => (await owner.query(`SELECT count(*)::int n FROM ${t} WHERE user_id=$1`, [u.userId])).rows[0].n as number;
+    expect([await count("entries", a), await count("vault", a)]).toEqual([1, 1]); // semua penolakan di atas tidak menghapus apa pun
+
+    const ok = await del("/api/data", api.data.deleteAllData, a);
+    expect(ok.status).toBe(200);
+    expect([await count("entries", a), await count("vault", a)]).toEqual([0, 0]);
+    expect([await count("entries", b), await count("vault", b)]).toEqual([1, 1]); // B utuh
+    expect((await api.auth.me(req("GET", "/api/me", { cookie: a.cookie }))).status).toBe(200); // akun dan sesi tetap
+  });
+
+  it("hapus akun: cascade ke semua data dan sesi pemilik; pengguna lain utuh; cookie dihapus", async () => {
+    const a = await registerUser(owner);
+    const b = await registerUser(owner);
+    await putEntry(a, randomUUID(), "2026-12-01");
+    await putEntry(b, randomUUID(), "2026-12-01");
+    const a2 = await loginUser(a);
+    expect(a2.status).toBe(200);
+    expect((await del("/api/account", api.auth.deleteAccount, null)).status).toBe(401);
+    expect((await del("/api/account", api.auth.deleteAccount, a, { confirm: "ya" })).status).toBe(400);
+    expect((await del("/api/account", api.auth.deleteAccount, a, { confirm: "HAPUS" }, null)).status).toBe(403);
+    expect((await owner.query("SELECT count(*)::int n FROM users WHERE id=$1", [a.userId])).rows[0].n).toBe(1);
+
+    const res = await del("/api/account", api.auth.deleteAccount, a);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
+    for (const t of ["users WHERE id", "entries WHERE user_id", "sessions WHERE user_id", "vault WHERE user_id"]) {
+      expect((await owner.query(`SELECT count(*)::int n FROM ${t}=$1`, [a.userId])).rows[0].n).toBe(0);
+    }
+    expect((await api.auth.me(req("GET", "/api/me", { cookie: a.cookie }))).status).toBe(401);
+    expect((await api.auth.me(req("GET", "/api/me", { cookie: cookieFrom(a2)! }))).status).toBe(401);
+    expect((await owner.query("SELECT count(*)::int n FROM entries WHERE user_id=$1", [b.userId])).rows[0].n).toBe(1);
+    expect((await api.auth.me(req("GET", "/api/me", { cookie: b.cookie }))).status).toBe(200);
   });
 });

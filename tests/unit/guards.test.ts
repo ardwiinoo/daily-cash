@@ -68,12 +68,15 @@ describe("pagar PRD (fase 1)", () => {
       .map((f) => path.relative(path.join(root, 'src/app/api'), f).split(path.sep).join('/'))
       .sort();
     expect(routes).toEqual([
+      'account/route.ts',
       'auth/login/route.ts',
       'auth/logout-all/route.ts',
       'auth/logout/route.ts',
       'auth/register/route.ts',
       'auth/sessions/route.ts',
+      'data/route.ts',
       'entries/[id]/route.ts',
+      'entries/bounds/route.ts',
       'entries/route.ts',
       'healthz/route.ts',
       'me/route.ts',

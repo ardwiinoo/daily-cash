@@ -1,28 +1,146 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import EntryEditor from "@/components/app/EntryEditor";
+import { EntryRow, SwipeRow } from "@/components/app/EntryRow";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/Toast";
+import { useData } from "@/lib/data/store";
+import { addMonths, currentMonth, formatDayLabel, formatMonthLabel } from "@/lib/domain/dates";
+import { filterEntries, groupByDay, totals, type Entry, type Filter } from "@/lib/domain/history";
+import { formatRupiah } from "@/lib/domain/money";
 
-export const metadata = { title: "Riwayat · Kas Harian" };
+export default function RiwayatPage() {
+  const d = useData();
+  const { toast } = useToast();
+  // Bawaan: BULAN BERJALAN (bukan bulan lain; PRD 8.4).
+  const [month, setMonth] = useState(() => currentMonth());
+  const nowMonth = currentMonth();
+  const [filter, setFilter] = useState<Filter>({ query: "", cat: "all", type: "all" });
+  const [editing, setEditing] = useState<string | null>(null);
 
-export default function Page() {
+  useEffect(() => {
+    void d.loadMonth(month);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month]);
+
+  const all = d.entriesFor(month);
+  const shown = useMemo(() => (all ? filterEntries(all, filter, d.categories) : []), [all, filter, d.categories]);
+  const groups = useMemo(() => groupByDay(shown), [shown]);
+  const sum = useMemo(() => totals(shown), [shown]);
+  const filtering = filter.query.trim() !== "" || filter.cat !== "all" || filter.type !== "all";
+
+  function swipeDelete(e: Entry) {
+    void d.removeEntry(e.id).then((gone) => {
+      toast({
+        message: `Dihapus: ${formatRupiah(e.amt)}`,
+        actionLabel: "Urungkan",
+        onAction: () => {
+          if (gone) void d.saveEntry({ id: gone.id, occurredOn: gone.occurredOn, amt: gone.amt, type: gone.type, cat: gone.cat, note: gone.note, ts: gone.ts });
+        },
+      });
+    });
+  }
+
   return (
     <>
       <header>
         <h1 className="dc-title">Riwayat</h1>
-        <p className="dc-subtitle">Halaman kerangka. Riwayat hadir di fase berikutnya.</p>
+        <p className="dc-subtitle">Geser catatan ke kiri untuk menghapus, atau ketuk untuk mengubah.</p>
       </header>
-      <Card aria-busy="true">
+
+      <div className="dc-month-nav">
+        <Button variant="ghost" aria-label="Bulan sebelumnya" onClick={() => setMonth((m) => addMonths(m, -1))} data-testid="month-prev">
+          ‹
+        </Button>
+        <h2 data-testid="month-label" data-month={month}>
+          {formatMonthLabel(month)}
+        </h2>
+        <Button variant="ghost" aria-label="Bulan berikutnya" disabled={month >= nowMonth} onClick={() => setMonth((m) => addMonths(m, 1))} data-testid="month-next">
+          ›
+        </Button>
+      </div>
+
+      <Card>
         <div className="dc-stack">
-          <Skeleton width="40%" height="1rem" />
-          <Skeleton width="70%" height="2.5rem" />
-          <Skeleton height="1rem" />
+          <label className="dc-field">
+            <span className="dc-label">Cari catatan, kategori, atau nominal</span>
+            <input
+              className="dc-input dc-input-plain"
+              type="search"
+              value={filter.query}
+              onChange={(e) => setFilter((f) => ({ ...f, query: e.target.value }))}
+              data-testid="search"
+              autoComplete="off"
+            />
+          </label>
+          <div className="dc-seg" role="group" aria-label="Filter jenis">
+            {(
+              [
+                ["all", "Semua"],
+                ["out", "Pengeluaran"],
+                ["in", "Pemasukan"],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" data-kind={k === "all" ? undefined : k} aria-pressed={filter.type === k} onClick={() => setFilter((f) => ({ ...f, type: k }))} data-testid={`filter-${k}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="dc-field">
+            <span className="dc-label">Kategori</span>
+            <select className="dc-input" value={filter.cat} onChange={(e) => setFilter((f) => ({ ...f, cat: e.target.value }))} data-testid="filter-cat">
+              <option value="all">Semua kategori</option>
+              {d.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.ikon} {c.nama} ({c.tipe === "out" ? "keluar" : "masuk"}
+                  {c.arsip ? ", arsip" : ""})
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </Card>
-      <Card aria-busy="true">
-        <div className="dc-stack">
-          <Skeleton height="1rem" />
-          <Skeleton width="60%" height="1rem" />
+
+      {all === null ? (
+        <div className="dc-stack" aria-busy="true" data-testid="history-loading">
+          <Skeleton height="3.5rem" />
+          <Skeleton height="3.5rem" />
+          <Skeleton height="3.5rem" />
         </div>
-      </Card>
+      ) : groups.length === 0 ? (
+        <Card>
+          <p data-testid="history-empty">{filtering ? "Tidak ada catatan yang cocok dengan pencarian." : "Belum ada catatan bulan ini."}</p>
+        </Card>
+      ) : (
+        <>
+          <p className="dc-subtitle" data-testid="month-total">
+            Masuk {formatRupiah(sum.in)} · Keluar {formatRupiah(sum.out)}
+          </p>
+          {groups.map((g) => (
+            <section key={g.date} aria-label={formatDayLabel(g.date)} data-testid="day-group" data-date={g.date}>
+              <div className="dc-day">
+                <span>{formatDayLabel(g.date)}</span>
+                <span data-testid="day-total">
+                  {g.totalIn > 0 ? `+${formatRupiah(g.totalIn)} ` : ""}
+                  {g.totalOut > 0 ? `-${formatRupiah(g.totalOut)}` : ""}
+                </span>
+              </div>
+              <div className="dc-rows">
+                {g.entries.map((e) => (
+                  <SwipeRow key={e.id} onSwipeDelete={() => swipeDelete(e)}>
+                    <EntryRow entry={e} categories={d.categories} onOpen={setEditing} />
+                  </SwipeRow>
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
+      )}
+
+      <EntryEditor entryId={editing} onClose={() => setEditing(null)} />
     </>
   );
 }

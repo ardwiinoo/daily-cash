@@ -8,6 +8,7 @@ import { api } from "@/lib/client-api";
 import { deriveAccountKeys } from "@/lib/crypto/derive";
 import { toB64u } from "@/lib/crypto/encoding";
 import { saveAccount } from "@/lib/crypto/keystore";
+import { prepareLocalFor } from "@/lib/data/local";
 import { checkRetest, entropyToPhrase, generateEntropy, pickRetestIndices } from "@/lib/crypto/mnemonic";
 
 type Step = "intro" | "show" | "retest" | "saving";
@@ -63,7 +64,8 @@ export default function RegisterFlow({ invite }: { invite: string }) {
       setStep("retest");
       return;
     }
-    await saveAccount({ userId: res.data.userId, encKey: keys.encKey });
+    await prepareLocalFor(res.data.userId);
+    await saveAccount({ userId: res.data.userId, encKey: keys.encKey, authLookup: toB64u(keys.authLookup) });
     router.replace("/");
     router.refresh();
   }
