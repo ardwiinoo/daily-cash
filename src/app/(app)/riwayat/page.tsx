@@ -1,8 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import EntryEditor from "@/components/app/EntryEditor";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { EntryRow, SwipeRow } from "@/components/app/EntryRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -12,6 +11,10 @@ import { useData } from "@/lib/data/store";
 import { addMonths, currentMonth, formatDayLabel, formatMonthLabel } from "@/lib/domain/dates";
 import { filterEntries, groupByDay, totals, type Entry, type Filter } from "@/lib/domain/history";
 import { formatRupiah } from "@/lib/domain/money";
+
+// Sheet ubah/hapus hanya dimuat saat dibuka (menjaga JS awal kecil).
+const LoadError = lazy(() => import("@/components/app/LoadError"));
+const EntryEditor = lazy(() => import("@/components/app/EntryEditor"));
 
 export default function RiwayatPage() {
   const d = useData();
@@ -112,11 +115,15 @@ export default function RiwayatPage() {
         </div>
       </Card>
 
-      {all === null ? (
+      {all === null && d.monthFailed(month) ? (
+        <Suspense fallback={null}>
+          <LoadError onRetry={() => void d.loadMonth(month)} />
+        </Suspense>
+      ) : all === null ? (
         <div className="dc-stack" aria-busy="true" data-testid="history-loading">
-          <Skeleton height="3.5rem" />
-          <Skeleton height="3.5rem" />
-          <Skeleton height="3.5rem" />
+          <Skeleton size="row" />
+          <Skeleton size="row" />
+          <Skeleton size="row" />
         </div>
       ) : groups.length === 0 ? (
         <Card>
@@ -148,7 +155,11 @@ export default function RiwayatPage() {
         </>
       )}
 
-      <EntryEditor entryId={editing} onClose={() => setEditing(null)} />
+      {editing && (
+        <Suspense fallback={null}>
+          <EntryEditor entryId={editing} onClose={() => setEditing(null)} />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -13,14 +13,14 @@ export default function DataGate({ children }: { children: ReactNode }) {
   if (d.status === "loading") {
     return (
       <div aria-busy="true" className="dc-stack">
-        <Skeleton width="60%" height="1.75rem" />
+        <Skeleton width="60%" size="title" />
         <Card>
           <div className="dc-stack">
-            <Skeleton width="40%" height="1rem" />
-            <Skeleton height="2.5rem" />
+            <Skeleton width="40%" size="xs" />
+            <Skeleton size="md" />
           </div>
         </Card>
-        <Skeleton height="12rem" />
+        <Skeleton size="hero" />
       </div>
     );
   }

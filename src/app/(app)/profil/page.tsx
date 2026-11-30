@@ -1,8 +1,8 @@
 import Link from "next/link";
 import DevicesPanel from "@/components/auth/DevicesPanel";
-import DataCard from "@/components/profil/DataCard";
+import LazyData from "@/components/profil/LazyData";
 import NameCard from "@/components/profil/NameCard";
-import ReminderSettings from "@/components/profil/ReminderSettings";
+import LazyReminder from "@/components/profil/LazyReminder";
 import TargetSettings from "@/components/profil/TargetSettings";
 import VerifyPhrase from "@/components/profil/VerifyPhrase";
 import Card from "@/components/ui/Card";
@@ -47,7 +47,7 @@ export default function Page() {
         <h2 id="sec-pengingat" className="dc-subtitle">
           Pengingat
         </h2>
-        <ReminderSettings />
+        <LazyReminder />
       </section>
 
       <section className="dc-stack" aria-labelledby="sec-keamanan">
@@ -62,7 +62,7 @@ export default function Page() {
         <h2 id="sec-data" className="dc-subtitle">
           Data
         </h2>
-        <DataCard />
+        <LazyData />
       </section>
 
       <section className="dc-stack" aria-labelledby="sec-tentang">

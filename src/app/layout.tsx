@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Mono } from "next/font/google";
 import { connection } from "next/server";
 import "./globals.css";
+import PwaRegister from "@/components/PwaRegister";
 import { ToastProvider } from "@/components/ui/Toast";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -25,10 +26,12 @@ export const metadata: Metadata = {
 
 // Pengguna boleh memperbesar layar (PRD 9.2): tanpa pembatas zoom.
 export const viewport: Viewport = {
-  themeColor: "#fbf8f3",
+  themeColor: "#fbf8f3", // token-ok: metadata tidak bisa memakai var(); sama dengan --color-page
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Papan ketik mengecilkan area tampilan (bukan menutupi isian di bagian bawah).
+  interactiveWidget: "resizes-content",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -38,6 +41,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="id">
       <body className={`${inter.variable} ${spaceMono.variable}`}>
         <ToastProvider>{children}</ToastProvider>
+        <PwaRegister />
       </body>
     </html>
   );

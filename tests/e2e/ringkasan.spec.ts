@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { afterVaultSaved, freshUser, quickAdd } from "./helpers";
+import { at, afterVaultSaved, freshUser, quickAdd } from "./helpers";
 
 // Fase 4: Ringkasan, chart SVG, target bulanan dan peringatan (PRD 8.5, 8.6).
 // Hanya data sintetis. Jam dipalsukan (setFixedTime) agar hari/bulan tetap dan hitungan bisa dipastikan.
@@ -34,7 +34,7 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
 
   test("donat, batang harian, 6 bulan: angka nyata, padanan teks, garis tepi, tautan ke Riwayat", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
-    await page.clock.setFixedTime(new Date(2026, 11, 15, 12, 0, 0)); // 15 Des 2026
+    await page.clock.setFixedTime(at(2026, 12, 15, 12, 0)); // 15 Des 2026
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
 
@@ -89,6 +89,8 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
       expect(css.stroke).not.toBe(css.fill); // garis tepi lebih gelap daripada isi pastel
     }
 
+    // chart di bawah layar dimuat saat mendekati area tampil: gulir ke sana dulu
+    await page.locator('[data-lazy-slot="daily"]').scrollIntoViewIfNeeded();
     // batang harian: rata-rata = total / hari berjalan (100.000 / 15), padanan tabel untuk pembaca layar
     const daily = page.locator('[data-chart="daily"]');
     await expect(daily.locator("svg")).toHaveAttribute("aria-label", /total Rp 100\.000.*Rata-rata Rp 6\.667 per hari/);
@@ -99,6 +101,7 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
     await expect(daily.locator("rect").first()).toHaveCSS("stroke-width", "1.5px");
     await expect(daily.locator('[data-line="allow"]')).toHaveCount(0); // tanpa target tidak ada garis jatah
 
+    await page.locator('[data-lazy-slot="paired"]').scrollIntoViewIfNeeded();
     // 6 bulan: November punya pengeluaran 1.000, Desember 100.000 / 1.000.000
     const paired = page.locator('[data-chart="paired"]');
     await expect(paired.locator("table tbody tr")).toHaveCount(6);
@@ -107,7 +110,11 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
     await expect(paired.locator("g[data-month='2026-12'] rect")).toHaveCount(2);
     await expect(paired.locator("g[data-month='2026-07'] rect")).toHaveCount(0);
 
-    // ketuk irisan/baris = Riwayat terfilter
+    // ketuk irisan pada donat = Riwayat terfilter (juga lewat daftar di bawah)
+    await donut.locator("[data-testid=arc-out-makan]").dispatchEvent("click"); // pusat kotak irisan cincin ada di lubang donat
+    await expect(page).toHaveURL(/riwayat\?bulan=2026-12&tipe=out&kategori=out-makan/);
+    await page.goto("/ringkasan"); // (bukan goBack: pemulihan riwayat peramban melewati jam palsu dan meminta bulan 1970)
+    await expect(page.getByTestId("month-label")).toHaveAttribute("data-month", "2026-12");
     await page.getByTestId("slice-out-makan").click();
     await expect(page).toHaveURL(/riwayat\?bulan=2026-12&tipe=out&kategori=out-makan/);
     await expect(page.getByTestId("month-label")).toHaveAttribute("data-month", "2026-12");
@@ -123,6 +130,7 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
     await expect(page.getByTestId("donut-legend").locator("li")).toHaveCount(1);
     await expect(page.getByTestId("donut-legend").locator("li").first()).toHaveText(/Makan\s*Rp 1\.000\s*100%/); // satu kategori = 100%
     await expect(page.getByTestId("paling-boros")).toContainText("(100% dari pengeluaran)");
+    await page.locator('[data-lazy-slot="daily"]').scrollIntoViewIfNeeded();
     await expect(page.getByTestId("daily-summary")).toContainText("Rata-rata harian Rp 33"); // 1.000 / 30
     expect(problems).toEqual([]);
   });
@@ -131,7 +139,7 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
 test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
   test("kartu target, jatah harian, perkiraan; peringatan 80% dan 100% sekali per bulan; bertahan setelah muat ulang", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
-    await page.clock.setFixedTime(new Date(2026, 11, 10, 12, 0, 0)); // 10 Des 2026: sisa 22 hari
+    await page.clock.setFixedTime(at(2026, 12, 10, 12, 0)); // 10 Des 2026: sisa 22 hari
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
     await setTarget(page, "100000");
@@ -148,6 +156,7 @@ test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
     await expect(page.getByTestId("target-allowance")).toContainText("Sisa 22 hari");
     await expect(page.getByTestId("target-allowance")).toContainText("Rp 1.363"); // 30.000 / 22
     await expect(page.getByTestId("target-forecast")).toHaveText("Perkiraan akhir bulan: Rp 217.000 (di atas target)");
+    await page.locator('[data-lazy-slot="daily"]').scrollIntoViewIfNeeded();
     await expect(page.locator('[data-chart="daily"] [data-line="allow"]')).toHaveCount(1); // garis jatah harian muncul
     await expect(page.getByTestId("daily-summary")).toContainText("Jatah harian Rp 3.225"); // 100.000 / 31
     await expect(page.locator("progress.dc-progress").first()).toHaveAttribute("data-level", "ok");
@@ -186,7 +195,7 @@ test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
     expect(color).not.toBe("rgb(255, 0, 0)");
 
     // ganti bulan: target tetap berlaku, peringatan dihitung ulang untuk bulan baru
-    await page.clock.setFixedTime(new Date(2027, 0, 10, 12, 0, 0));
+    await page.clock.setFixedTime(at(2027, 1, 10, 12, 0));
     await page.reload();
     await expect(page.getByTestId("month-label")).toHaveAttribute("data-month", "2027-01");
     await expect(page.getByTestId("target-used")).toHaveText("Rp 0 dari Rp 100.000"); // target tetap, pemakaian baru
@@ -198,7 +207,7 @@ test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
 
   test("tanpa target (0): tanpa kartu progres dan tanpa peringatan; target per kategori memperingatkan sendiri", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
-    await page.clock.setFixedTime(new Date(2026, 11, 3, 12, 0, 0));
+    await page.clock.setFixedTime(at(2026, 12, 3, 12, 0));
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
     await expect(page.getByTestId("home-target")).toHaveCount(0);

@@ -41,6 +41,8 @@
   --dur-base: 200ms;
   --dur-slow: 250ms;
   --ease: ease-out;
+  --dur-shimmer: 1.4s;
+  --dur-reduced: 0.01ms;
 
   /* Permukaan dan teks */
   --color-page: #fbf8f3;
@@ -90,5 +92,26 @@
   --nav-h: 4rem;
   --content-max: 32rem;
   --focus-ring: 2px solid var(--color-primary);
+  --focus-offset: 2px;
+  --hairline: 1px;
   --shadow-sheet: 0 -4px 24px rgb(43 37 32 / 0.12);
+}
+
+:root {
+  /* Tinggi penanda tempat (skeleton) */
+  --skel-xs: 1rem;
+  --skel-sm: 1.5rem;
+  --skel-title: 1.75rem;
+  --skel-md: 2.5rem;
+  --skel-row: 3.5rem;
+  --skel-card: 5rem;
+  --skel-block: 10rem;
+  --skel-hero: 12rem;
+}
+
+:root {
+  /* Tinggi tempat chart yang dimuat saat mendekati layar (mencegah pergeseran tata letak) */
+  --chart-daily-h: 17rem;
+  --chart-paired-h: 17.5rem;
+  --lazy-section-h: 34rem;
 }

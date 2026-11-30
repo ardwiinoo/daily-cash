@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import TargetCard from "@/components/app/TargetCard";
-import DailyBars from "@/components/charts/DailyBars";
 import DonutChart from "@/components/charts/DonutChart";
-import PairedBars from "@/components/charts/PairedBars";
+import LazyOnView from "@/components/charts/LazyOnView";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
 import { useData } from "@/lib/data/store";
 import { addMonths, currentMonth, formatMonthLabel } from "@/lib/domain/dates";
 import { formatRupiah } from "@/lib/domain/money";
-import { biggestSpend, dailyExpenses, expenseByCategory, monthlyComparison, targetStatus, totalsByType } from "@/lib/domain/summary";
+import { biggestSpend, expenseByCategory, totalsByType } from "@/lib/domain/summary";
 import type { Entry } from "@/lib/domain/history";
+
+// Chart di bawah layar dimuat saat mendekati area tampil (menjaga JS awal kecil).
+const LoadError = lazy(() => import("@/components/app/LoadError"));
+const DailyPanel = lazy(() => import("@/components/charts/DailyPanel"));
+const PairedPanel = lazy(() => import("@/components/charts/PairedPanel"));
 
 function EmptyState({ children }: { children: string }) {
   return (
@@ -34,7 +38,7 @@ export default function RingkasanPage() {
   // 6 bulan terakhir (untuk perbandingan) dimuat sekaligus
   const window6 = useMemo(() => Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)), [month]);
   useEffect(() => {
-    for (const m of window6) void d.loadMonth(m);
+    void d.loadMonths(window6); // satu permintaan untuk 6 bulan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [window6]);
 
@@ -51,11 +55,7 @@ export default function RingkasanPage() {
   const sum = totalsByType(list);
   const donut = useMemo(() => expenseByCategory(list, d.categories), [list, d.categories]);
   const boros = useMemo(() => biggestSpend(list, d.categories), [list, d.categories]);
-  const daily = useMemo(() => dailyExpenses(list, month, new Date()), [list, month]);
-  const pairs = useMemo(() => monthlyComparison(byMonth, month), [byMonth, month]);
-  const st = targetStatus(d.vault.target, sum.out, month, now);
   const money = (n: number) => (hidden ? "Rp •••••" : formatRupiah(n));
-  const hasPairs = pairs.some((p) => p.in > 0 || p.out > 0);
 
   return (
     <>
@@ -76,11 +76,15 @@ export default function RingkasanPage() {
         </Button>
       </div>
 
-      {entries === null ? (
+      {entries === null && d.monthFailed(month) ? (
+        <Suspense fallback={null}>
+          <LoadError onRetry={() => void d.loadMonth(month)} />
+        </Suspense>
+      ) : entries === null ? (
         <div className="dc-stack" aria-busy="true" data-testid="summary-loading">
-          <Skeleton height="5rem" />
-          <Skeleton height="10rem" />
-          <Skeleton height="10rem" />
+          <Skeleton size="card" />
+          <Skeleton size="block" />
+          <Skeleton size="block" />
         </div>
       ) : (
         <>
@@ -140,14 +144,22 @@ export default function RingkasanPage() {
           <Card>
             <div className="dc-stack">
               <h2 className="dc-subtitle">Pengeluaran harian</h2>
-              {daily.total === 0 ? <EmptyState>Belum ada pengeluaran bulan ini.</EmptyState> : <DailyBars days={daily.days} average={daily.average} allowance={st ? Math.floor(st.target / daily.days.length) : null} total={daily.total} />}
+              {sum.out === 0 ? <EmptyState>Belum ada pengeluaran bulan ini.</EmptyState> : (
+                <LazyOnView slot="daily" size="daily">
+                  <DailyPanel entries={list} month={month} target={d.vault.target} />
+                </LazyOnView>
+              )}
             </div>
           </Card>
 
           <Card>
             <div className="dc-stack">
               <h2 className="dc-subtitle">Pemasukan vs pengeluaran, 6 bulan</h2>
-              {!allLoaded ? <Skeleton height="10rem" /> : hasPairs ? <PairedBars pairs={pairs} /> : <EmptyState>Belum ada catatan dalam 6 bulan ini.</EmptyState>}
+              {!allLoaded ? <Skeleton size="block" /> : (
+                <LazyOnView slot="paired" size="paired">
+                  <PairedPanel byMonth={byMonth} month={month} />
+                </LazyOnView>
+              )}
             </div>
           </Card>
         </>

@@ -9,7 +9,7 @@ import { deriveAccountKeys } from "@/lib/crypto/derive";
 import { toB64u } from "@/lib/crypto/encoding";
 import { saveAccount } from "@/lib/crypto/keystore";
 import { prepareLocalFor } from "@/lib/data/local";
-import { PHRASE_WORDS, phraseToEntropy } from "@/lib/crypto/mnemonic";
+import { PHRASE_WORDS } from "@/lib/crypto/phrase-lite";
 import PhraseFields from "./PhraseFields";
 
 const GENERIC = "Frasa tidak cocok";
@@ -24,6 +24,8 @@ export default function LoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    // daftar kata BIP-39 dimuat hanya saat dibutuhkan (menjaga JS awal kecil)
+    const { phraseToEntropy } = await import("@/lib/crypto/mnemonic");
     const entropy = phraseToEntropy(words);
     if (!entropy) {
       setError(GENERIC); // kata asing, checksum salah, atau kurang: pesan sama

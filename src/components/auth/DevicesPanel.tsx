@@ -61,8 +61,8 @@ export default function DevicesPanel() {
       <Card>
         {devices === null ? (
           <div className="dc-stack" aria-busy="true">
-            <Skeleton height="1.5rem" />
-            <Skeleton width="60%" height="1.5rem" />
+            <Skeleton size="sm" />
+            <Skeleton width="60%" size="sm" />
           </div>
         ) : (
           <ul className="dc-list" data-testid="devices">

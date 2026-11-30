@@ -1,20 +1,18 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { afterVaultSaved, countEntries, dbQuery, freshUser, keys, loginWithPhrase, pastePhrase, quickAdd, toastAction, userIdOf } from "./helpers";
+import { afterVaultSaved, at, jktDate, revealLazy, countEntries, dbQuery, freshUser, keys, loginWithPhrase, pastePhrase, quickAdd, toastAction, userIdOf } from "./helpers";
 
 // Fase 3: alur 8.2 (Catat), 8.3 (kategori), 8.4 (Riwayat), 8.7 (Profil), 8.8 (antrean offline).
 // Hanya data sintetis. Tidak boleh ada kesalahan konsol maupun dialog bawaan peramban.
 
 test.setTimeout(120_000);
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 test.describe("Catat (PRD 8.2)", () => {
   test("sapaan menurut jam perangkat dan nama dari vault", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
     for (const [h, part] of [[5, "pagi"], [12, "siang"], [16, "sore"], [20, "malam"], [2, "malam"], [4, "pagi"], [10, "pagi"], [11, "siang"], [18, "malam"]] as const) {
-      await page.clock.setFixedTime(new Date(2026, 11, 1, h, 0, 0));
+      await page.clock.setFixedTime(at(2026, 12, 1, h, 0));
       await page.reload();
       await expect(page.getByTestId("greeting")).toHaveText(`Selamat ${part}`);
     }
@@ -101,8 +99,7 @@ test.describe("Catat (PRD 8.2)", () => {
   test("chip tanggal: kemarin tersimpan di tanggal itu; masa depan ditolak; jenis diingat", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
     const uid = await userIdOf(page);
-    const now = new Date();
-    const yesterday = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const yesterday = jktDate(-1); // tanggal "kemarin" di zona waktu uji (bukan zona mesin)
 
     await keys(page, ["7", "000"]);
     await page.getByTestId("date-yesterday").click();
@@ -165,7 +162,7 @@ test.describe("Riwayat (PRD 8.4)", () => {
   test("bulan awal = bulan berjalan, per hari dengan total, cari, filter, bulan lalu, ubah, geser hapus dengan Urungkan", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
     const uid = await userIdOf(page);
-    await page.clock.setFixedTime(new Date(2026, 11, 15, 12, 0, 0)); // 15 Des 2026
+    await page.clock.setFixedTime(at(2026, 12, 15, 12, 0)); // 15 Des 2026
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
 
@@ -244,7 +241,7 @@ test.describe("Riwayat (PRD 8.4)", () => {
     await expect(page.getByTestId("entry-row").filter({ hasText: "gaji bulanan" })).toHaveCount(1);
 
     // gerbang: bulan awal selalu bulan berjalan, juga di bulan lain
-    await page.clock.setFixedTime(new Date(2027, 2, 10, 9, 0, 0));
+    await page.clock.setFixedTime(at(2027, 3, 10, 9, 0));
     await page.reload();
     await expect(page.getByTestId("month-label")).toHaveAttribute("data-month", "2027-03");
     expect(problems).toEqual([]);
@@ -322,6 +319,7 @@ test.describe("Profil (PRD 8.7)", () => {
     await expect(page.getByTestId("verify-ok")).toBeVisible();
     await page.keyboard.press("Escape");
 
+    await revealLazy(page, "data");
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     expect(dl.suggestedFilename()).toMatch(/^kas-harian-\d{4}-\d{2}-\d{2}\.csv$/);
     const csv = readFileSync(await dl.path(), "utf8");
@@ -342,6 +340,7 @@ test.describe("Profil (PRD 8.7)", () => {
     await expect.poll(() => countEntries(uid)).toBe(1);
 
     await page.goto("/profil");
+    await revealLazy(page, "data");
     await page.getByTestId("wipe-open").click();
     await expect(page.getByTestId("danger-confirm")).toBeDisabled();
     await page.getByTestId("danger-input").fill("hapus");
@@ -358,6 +357,7 @@ test.describe("Profil (PRD 8.7)", () => {
     await expect(page.getByTestId("cat-out-makan")).toBeVisible(); // pengaturan kembali ke bawaan
 
     await page.goto("/profil");
+    await revealLazy(page, "data");
     await page.getByTestId("account-open").click();
     await page.getByTestId("danger-input").fill("HAPUS");
     await page.getByTestId("danger-confirm").click();

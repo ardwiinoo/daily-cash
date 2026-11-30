@@ -213,3 +213,52 @@ Cabang ini ditumpuk di atas Fase 4 (`feat/fase-4-ringkasan-target`, belum digabu
 ### Tes
 - Integrasi Postgres: `tests/db/push.test.ts` (14 tes: otentikasi, Origin, anti SSRF, idempoten, batas, IDOR antar akun, validasi pengaturan, tombol tes dengan 410/404/500, batas laju, 503) dan `tests/db/scheduler.test.ts` (13 tes dengan jam palsu: sekali sehari, restart, dua instance paralel, hari berikutnya, lewati bila ada entri, terlambat >30 menit, batas 29 dan 30 menit, bitmask hari, zona waktu, banyak perangkat, 404/410/5xx, pengirim melempar galat, muatan tanpa data, zona rusak).
 - Playwright `tests/e2e/reminder.spec.ts` (4 tes): penjelasan, izin hanya setelah ketukan, aktifkan, ubah jam dan hari, nyala/mati, tes, matikan; izin ditolak; iPhone belum dipasang; langganan lewat API (alamat tidak resmi 400, akun lain 409).
+
+## Fase 6 (6a konsistensi dan gerak, 6b aksesibilitas dan kinerja) + perbaikan pipeline
+
+Cabang ditumpuk di atas Fase 5 (`feat/fase-5-pengingat`).
+
+### Perbaikan pipeline CI (e2e gagal di runner Linux/UTC)
+- Tiga tes e2e gagal di CI tetapi lulus di mesin pemilik (zona waktu WIB): **sapaan menurut jam**, **pengingat**, dan **target**. Penyebab sebenarnya: tes memakai zona waktu mesin. Runner CI berjalan di UTC, jadi (1) tes pengingat memeriksa zona perangkat berformat `Benua/Kota` padahal peramban melaporkan `UTC`; (2) tanggal "kemarin", jam palsu, dan batas hari dihitung di Node dengan zona mesin sementara peramban memakai zona lain.
+- Perbaikan: semua konteks Playwright dikunci ke `Asia/Jakarta` dan `id-ID` (`ctxDefaults`), dan instan jam palsu dibuat lewat `at(tahun, bulan, tanggal, jam)` (waktu dinding Jakarta, tidak bergantung zona mesin). Hasilnya diverifikasi dengan **menjalankan seluruh e2e di kontainer Linux resmi Playwright dengan `TZ=UTC`** (mereplikasi runner CI): termasuk variasi `E2E_TZ=UTC` (zona peramban UTC), semuanya hijau kecuali dua temuan nyata di bawah yang sudah diperbaiki.
+- Temuan nyata yang terungkap saat mereplikasi: tombol irisan donat tertutup elemen teks di tengah (`pointer-events: none` pada teks chart).
+
+### 6a Konsistensi, gerak, keadaan kosong dan galat
+- **Pemindai token** `scripts/check-tokens.mjs` (`npm run tokens`, di CI dan tes pagar): CSS/TSX di luar `tokens.css` tidak boleh memuat warna heksa/`rgb()`/nama warna, angka berunit (px, rem, ms, s), atau `font-size` selain `var(--fs-*)`; pengecualian eksplisit lewat komentar `token-ok` (mis. `themeColor` metadata dan offset gestur saat runtime). Pelanggaran yang ditemukan dan diperbaiki: tinggi skeleton (kini token `--skel-*` lewat prop `size`), `outline-offset`, ukuran sr-only, durasi shimmer, durasi gerak-berkurang. Pemindai diuji dengan pelanggaran sengaja (gagal sebagaimana mestinya).
+- **Gerak**: transisi 150-250 ms `ease-out` dari token; `prefers-reduced-motion` mematikan transisi dan animasi (diuji dengan dua konteks Playwright, durasi terhitung dibaca dari browser). **Animasi memudar di seluruh halaman sempat saya tambahkan lalu dibuang**: animasi opasitas dari 0 membuat Chromium tidak melaporkan FCP/LCP sama sekali (LCP terbaca 0) dan membuat axe membaca kontras palsu saat memudar.
+- **Keadaan galat ramah**: `error.tsx` (tampilan dimuat malas), `not-found.tsx`, dan kartu "Catatan belum bisa dimuat... data Anda aman" dengan tombol Coba lagi saat pemuatan bulan gagal (Riwayat dan Ringkasan). Keadaan kosong yang sudah ada tetap (Catat, Riwayat, Ringkasan).
+- `viewport.interactiveWidget = "resizes-content"` (papan ketik mengecilkan area tampil, tidak menutupi isian); zoom tetap diizinkan.
+
+### 6b Aksesibilitas (axe)
+- `tests/e2e/a11y.spec.ts` memindai dengan `@axe-core/playwright` (WCAG 2.0/2.1/2.2 A dan AA): halaman masuk dan daftar (semua langkah), 404, Catat (kosong, dengan toast, dengan daftar), sheet (kategori baru, ubah catatan, konfirmasi hapus, periksa frasa, zona berbahaya, ubah kategori), Riwayat (dengan data dan tanpa hasil), Ringkasan (semua chart dan target, bulan kosong), Profil (termasuk pengingat), Kategori, dan keadaan galat muat. Hasil: **nol pelanggaran WCAG A/AA** (lebih ketat dari gerbang PRD "tanpa pelanggaran serius"), ditambah tidak ada pelanggaran serius/kritis pada aturan praktik baik.
+- Temuan axe yang diperbaiki: **donat memuat tautan di dalam `role="img"`** (`nested-interactive`, serius). Irisan kini bisa diketuk tetapi bukan kontrol fokus; pengguna papan ketik dan pembaca layar memakai daftar tautan di bawah chart.
+
+### 6b Kinerja (PRD 9.2)
+Diukur di Playwright pada **ponsel kelas menengah** (profil Pixel 5, 393x727), jaringan "4G lambat" (1,6 Mbps, RTT 150 ms), CPU 4x lebih lambat, tanpa cache dan tanpa service worker (muat pertama pengunjung baru). Berat JS = byte isi terkompresi dari server (tanpa header HTTP), diukur sebelum menggulir; CLS diukur sampai halaman digulir habis. Anggaran: LCP <= 2,5 dtk, CLS <= 0,1, JS awal <= 150 KiB gzip.
+
+| Halaman | LCP | CLS | JS awal (gzip) |
+| --- | --- | --- | --- |
+| /masuk | ±0,55 dtk | 0 | 139 KiB |
+| Catat (/) | ±1,8 dtk | 0 | 148,7 KiB |
+| Ringkasan | ±2,1 dtk | 0 | 149,6 KiB |
+| Riwayat | ±1,8 dtk | 0 | 147,7 KiB |
+| Profil | ±1,9 dtk | 0 | 149,4 KiB |
+
+Kerangka (React + router Next) sudah ±128 KiB; sisa anggaran untuk kode aplikasi hanya ±20 KiB, jadi margin tipis. Yang dilakukan untuk masuk anggaran:
+- Daftar kata BIP-39 (±12 KiB) dimuat malas (saat kolom frasa difokuskan atau saat daftar/periksa frasa), dipisah ke `phrase-lite.ts`.
+- Pendaftaran service worker sendiri (`PwaRegister`, setelah `load`) dan **entri `sw-entry.js` bawaan next-pwa dibuang dari bundel utama** (workbox-window ±2 KiB, ikut walau `register: false`); pembangunan `sw.js` tidak terpengaruh.
+- Kode yang tidak dibutuhkan di muatan awal dimuat malas: sheet ubah catatan, form kategori, antrean offline dan pengirimnya (hanya dimuat bila ada operasi tertunda, dengan petunjuk di `localStorage`), perhitungan peringatan target (hanya bila ada target), tampilan galat, kartu galat muat.
+- Chart harian dan 6 bulan, serta pengaturan Pengingat dan kartu Data di Profil, dimuat saat **masuk area tampil** (IntersectionObserver) dengan tempat bertinggi token agar tata letak tidak bergeser (CLS tetap 0 saat digulir). Ringkasan memuat 6 bulan dengan **satu** permintaan (bukan enam).
+- Halaman Ringkasan/Profil: deret harian dan perbandingan bulan dipindah ke `summary-series.ts` yang dimuat bersama chartnya.
+- Dua catatan jujur: (1) pengukuran memakai profil ponsel; di layar desktop lebar bagian di bawah layar lebih dulu masuk tampilan dan berat awal sedikit lebih besar. (2) Anggaran ini rapuh terhadap penambahan fitur: tiap tambahan beberapa KiB di route Catat/Ringkasan/Profil akan melanggarnya; `npm run test:e2e -- pwa` menjaganya.
+
+### PWA dan Lighthouse
+- **Lighthouse versi 12 ke atas tidak lagi punya kategori PWA** (dihapus), jadi gerbang "Lighthouse PWA dapat dipasang" dipenuhi dengan pemeriksaan kelayakan pasang langsung dari Chromium (`Page.getInstallabilityErrors` lewat CDP, hasil harus kosong) plus verifikasi manifest (nama, `id`, `scope`, `lang`, `display: standalone`, ikon 192 dan 512 benar-benar ada, tema = latar, viewport bisa di-zoom). Manifest dirapikan (`id`, `scope`, `lang`, `description`, `categories`, warna sesuai token).
+
+### Temuan keamanan: service worker menyimpan data pengguna (diperbaiki)
+- Konfigurasi bawaan `next-pwa` men-cache **semua** GET `/api/*` (24 jam), halaman, payload RSC, dan URL awal. Itu berisi data khusus pengguna (ciphertext, id pengguna, daftar perangkat, endpoint push) yang akan tertinggal di perangkat setelah keluar dan bisa terbaca akun lain di peramban yang sama atau disajikan basi.
+- Perbaikan: `runtimeCaching` diganti total (`extendDefaultRuntimeCaching: false`, `cacheStartUrl: false`, `dynamicStartUrl: false`) hanya untuk aset statis (`/_next/static/` dan gambar/font); jaring pengaman `wipeLocal()` menghapus semua cache selain aset statis saat keluar. Diuji: isi `sw.js` tidak memuat aturan `apis`/`pages`/`start-url`, dan setelah menjelajah dan keluar, Cache Storage hanya berisi aset statis (tidak ada URL `/api/` maupun halaman).
+- Konsekuensi: tidak ada cache halaman offline. Batasan offline Fase 3 tetap: mencatat di layar yang sedang terbuka berfungsi; memuat halaman baru saat offline butuh jaringan. Cache halaman lewat service worker sengaja **tidak** dibuat karena risikonya di atas (halaman dinamis berisi sesi dan nonce CSP).
+
+### Tes baru
+`tests/e2e/a11y.spec.ts` (3), `tests/e2e/pwa.spec.ts` (6: installability, cache SW, gerak, 3 pengukuran kinerja), pemindai token di tes pagar. Total e2e 38, unit 109, db 115.

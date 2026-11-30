@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CategoryForm } from "@/components/app/CategoryChips";
+import CategoryForm from "@/components/app/CategoryForm";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Sheet from "@/components/ui/Sheet";

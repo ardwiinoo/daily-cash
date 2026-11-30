@@ -49,6 +49,8 @@ jobs:
       - run: npm run typecheck
       - name: Kontras warna (WCAG AA)
         run: npm run contrast
+      - name: Token desain (tidak ada warna/ukuran di luar token)
+        run: npm run tokens
       - name: Tes unit dan basis data (RLS, migrasi dari kosong)
         run: npm run test:unit && npm run test:db
       - run: npm run build

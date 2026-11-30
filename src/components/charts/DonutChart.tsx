@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatRupiah } from "@/lib/domain/money";
 import { OTHER_ID, type Slice } from "@/lib/domain/summary";
 
@@ -25,6 +28,7 @@ const href = (month: string, s: Slice) => `/riwayat?bulan=${month}&tipe=out${s.i
  * dan daftar di bawahnya memuat nama, nominal, dan persen sebagai teks. Ketuk irisan/baris = buka Riwayat terfilter.
  */
 export default function DonutChart({ slices, total, month }: { slices: Slice[]; total: number; month: string }) {
+  const router = useRouter();
   const arcs = slices.map((s, i) => {
     const before = slices.slice(0, i).reduce((a, x) => a + x.amt, 0);
     const a0 = (before / total) * TAU - Math.PI / 2;
@@ -36,9 +40,9 @@ export default function DonutChart({ slices, total, month }: { slices: Slice[]; 
     <div className="dc-stack" data-chart="donut">
       <svg className="dc-chart" viewBox="0 0 120 120" role="img" aria-label={`Donat pengeluaran per kategori: ${summary}`}>
         {arcs.map(({ s, d }) => (
-          <Link key={s.id} href={href(month, s)} aria-label={`${s.nama}: ${s.pct} persen. Buka riwayat`}>
-            <path d={d} className={`dc-ch-slice dc-ch-${s.warna}`} fillRule="evenodd" />
-          </Link>
+          // Irisan bisa diketuk/diklik, tetapi tidak menjadi kontrol fokus (tidak boleh ada kontrol di dalam role="img");
+          // pengguna papan ketik dan pembaca layar memakai daftar tautan di bawah chart.
+          <path key={s.id} d={d} className={`dc-ch-slice dc-ch-${s.warna}`} fillRule="evenodd" onClick={() => router.push(href(month, s))} data-testid={`arc-${s.id}`} />
         ))}
         <text x={C} y={C - 2} textAnchor="middle" className="dc-chart-text">
           Pengeluaran

@@ -75,43 +75,9 @@ export function biggestSpend(entries: Entry[], categories: Category[]): { nama: 
   return { nama: categories.find((c) => c.id === id)?.nama ?? "Tanpa kategori", amt, pct: Math.round((amt / total) * 100) };
 }
 
-export type DayBar = { day: number; date: string; amt: number; future: boolean };
-
-/** Pengeluaran per hari dalam satu bulan. Hari setelah "sekarang" di bulan berjalan ditandai future. */
-export function dailyExpenses(entries: Entry[], month: string, now: Date): { days: DayBar[]; total: number; average: number; elapsed: number } {
-  const n = daysInMonth(month);
-  const today = todayLocal(now);
-  const sums = new Array<number>(n).fill(0);
-  for (const e of entries) {
-    if (e.type === "out" && monthKeyOf(e.occurredOn) === month) sums[Number(e.occurredOn.slice(8, 10)) - 1] += e.amt;
-  }
-  const days: DayBar[] = sums.map((amt, i) => {
-    const date = `${month}-${String(i + 1).padStart(2, "0")}`;
-    return { day: i + 1, date, amt, future: date > today };
-  });
-  const elapsed = elapsedDays(month, now);
-  const total = sums.reduce((a, b) => a + b, 0);
-  return { days, total, elapsed, average: elapsed > 0 ? Math.round(total / elapsed) : 0 };
-}
-
-/** Jumlah hari yang sudah berjalan di bulan itu (termasuk hari ini). Bulan lalu = semua hari; bulan depan = 0. */
-export function elapsedDays(month: string, now: Date): number {
-  const cur = monthKeyOf(todayLocal(now));
-  if (month < cur) return daysInMonth(month);
-  if (month > cur) return 0;
-  return now.getDate();
-}
-
-export type MonthPair = { month: string; in: number; out: number };
-
-/** Pemasukan vs pengeluaran untuk N bulan terakhir (bulan terakhir = `endMonth`), urut dari terlama. */
-export function monthlyComparison(byMonth: Record<string, Entry[]>, endMonth: string, count = 6): MonthPair[] {
-  return Array.from({ length: count }, (_, i) => {
-    const month = addMonths(endMonth, i - (count - 1));
-    const t = totalsByType(byMonth[month] ?? []);
-    return { month, in: t.in, out: t.out };
-  });
-}
+// Deret harian dan perbandingan bulanan ada di ./summary-series (dimuat bersama chart di bawah layar saja).
+export { dailyExpenses, elapsedDays, monthlyComparison } from "./summary-series";
+export type { DayBar, MonthPair } from "./summary-series";
 
 // ---------------------------------------------------------------------------
 // Target bulanan, jatah harian, perkiraan akhir bulan, peringatan (PRD 8.6)
