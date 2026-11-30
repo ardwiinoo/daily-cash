@@ -53,4 +53,37 @@ describe("pagar PRD (fase 1)", () => {
       expect(text, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     }
   });
+
+  it('tidak ada jalur lama: tanpa server action, tanpa userCode/userId dari klien', () => {
+    for (const f of appFiles.filter((x) => /\.tsx?$/.test(x))) {
+      const text = readFileSync(f, 'utf8');
+      expect(text, f).not.toMatch(/['"]use server['"]/);
+      expect(text, f).not.toMatch(/userCode/);
+    }
+  });
+
+  it('daftar rute API terkunci: rute baru harus ditambahkan ke tes IDOR dulu', () => {
+    const routes = walk(path.join(root, 'src/app/api'))
+      .filter((f) => f.endsWith('route.ts'))
+      .map((f) => path.relative(path.join(root, 'src/app/api'), f).split(path.sep).join('/'))
+      .sort();
+    expect(routes).toEqual([
+      'auth/login/route.ts',
+      'auth/logout-all/route.ts',
+      'auth/logout/route.ts',
+      'auth/register/route.ts',
+      'auth/sessions/route.ts',
+      'entries/[id]/route.ts',
+      'entries/route.ts',
+      'healthz/route.ts',
+      'me/route.ts',
+      'vault/route.ts',
+    ]);
+  });
+
+  it('rute data hanya mengambil identitas dari sesi (handler tidak membaca userId dari body/query)', () => {
+    const text = readFileSync(path.join(root, 'src/lib/api/data-handlers.ts'), 'utf8');
+    expect(text).not.toMatch(/body\??\.(userId|user_id|userCode)/);
+    expect(text).not.toMatch(/searchParams\.get\(["'](userId|user_id|userCode)/);
+  });
 });

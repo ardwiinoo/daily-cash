@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Mono } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
-import BottomNav from "@/components/BottomNav";
 import { ToastProvider } from "@/components/ui/Toast";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -31,14 +31,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Render dinamis di setiap permintaan: nonce CSP dari proxy.ts hanya bisa dipasang di sini.
+  await connection();
   return (
     <html lang="id">
       <body className={`${inter.variable} ${spaceMono.variable}`}>
-        <ToastProvider>
-          <main className="dc-app">{children}</main>
-          <BottomNav />
-        </ToastProvider>
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

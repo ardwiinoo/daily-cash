@@ -51,3 +51,7 @@ next-env.d.ts
 /public/workbox-*.js.map
 /public/swe-worker-*.js
 /public/swe-worker-*.js.map
+
+# Playwright
+/test-results/
+/playwright-report/

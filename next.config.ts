@@ -9,6 +9,8 @@ const withPWAConfig = withPWA({
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Subresource Integrity untuk berkas JS statis (PRD 13).
+  experimental: { sri: { algorithm: "sha256" } },
   poweredByHeader: false,
   async headers() {
     return [

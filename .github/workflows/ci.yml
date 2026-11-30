@@ -50,8 +50,12 @@ jobs:
       - name: Kontras warna (WCAG AA)
         run: npm run contrast
       - name: Tes unit dan basis data (RLS, migrasi dari kosong)
-        run: npm test
+        run: npm run test:unit && npm run test:db
       - run: npm run build
+      - name: Playwright (daftar, simpan frasa, keluar, masuk, laju, CSP)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
 
   image:
     name: Image, smoke test, GHCR

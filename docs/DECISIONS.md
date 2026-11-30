@@ -62,3 +62,48 @@ Pemilik belum menjawab, jadi dipakai nilai tebal PRD: D1 enkripsi ujung ke ujung
 ### Catatan alat
 
 - Vitest di Windows gagal ("failed to find the runner") bila direktori kerja memakai huruf drive kecil (`c:\...`) seperti pada shell bawaan sesi ini; jalankan dari `C:\...` (huruf besar). Tidak berpengaruh di CI (Linux).
+
+## Perbaikan sisa Fase 1
+
+- `.env.example` kini terlacak (`!.env.example` di `.gitignore`); isinya hanya kunci tanpa nilai. Menggantikan contoh Supabase lama.
+- Semua `/opt/kas-harian` menjadi `/srv/kas` (docs, skrip, komentar). `deploy/caddy/kas.caddy` menjadi `kas.conf` (pola `import sites/*.conf`), ditambah peringatan di `docs/DEPLOY.md` untuk memeriksa pola `import` dulu.
+- `script_stop: true` dihapus dari `ci.yml` (input tidak dikenal `appleboy/ssh-action@v1.2.5`); `set -euo pipefail` di `remote-deploy.sh` menangani kegagalan.
+
+## Fase 2 (2a, 2b, 2c; 2d passkey dilewati sesuai arahan)
+
+### Pustaka dan kripto
+- **BIP-39:** `@scure/bip39` (daftar kata Inggris), 16 byte dari `crypto.getRandomValues`. Tes memakai vektor BIP-39 resmi.
+- **HKDF:** WebCrypto HKDF-SHA-256, garam tetap `kas-harian/v1`, `info` = `dc/id`, `dc/auth`, `dc/enc`. `enc_key` diturunkan langsung ke `CryptoKey` AES-GCM **non-extractable** (`deriveKey`), jadi byte kuncinya tidak pernah ada di JavaScript. Tes memakai vektor RFC 5869 (kasus 1 dan 3) dan pembanding independen `node:crypto`.
+- **argon2id:** `@noble/hashes` (murni JS, teraudit, tanpa modul native yang merepotkan di image Alpine). Parameter m=19 MiB, t=2, p=1 (baseline OWASP), ±250 ms; paling banyak 2 hash bersamaan agar memori mesin bersama aman. Format string PHC dibuat sendiri (hanya serialisasi, bukan kripto). `auth_secret` sudah 128 bit, jadi parameter ini lebih dari cukup.
+- **AAD** persis `user_id ‖ entry_id ‖ key_version ‖ v` (16+16+2+1 = 35 byte, UUID sebagai byte mentah). Untuk dokumen `vault`, `entry_id` = konstanta `00000000-0000-4000-8000-000000000001`; id entri dibuat acak oleh klien, jadi server tidak bisa menyuruh klien menerima blob vault sebagai entri (diuji).
+- Entri: ciphertext = `nonce(12) ‖ ciphertext ‖ tag(16)`; batas 4096 byte dipaksa klien, API, dan CHECK basis data. Isi entri divalidasi saat enkripsi dan dekripsi (`amt` bilangan bulat > 0). Isi `vault` baru diwajibkan `{ v: 1, ... }`; skema isinya ditentukan di Fase 3.
+- `SESSION_PEPPER` ada di `.env.example` sesuai PRD tetapi **belum dipakai**: token sesi 256 bit di-hash SHA-256 polos seperti PRD 6.2 (token acak penuh tidak butuh pepper).
+
+### Sesi, auth, laju
+- Rute API ditulis sebagai fungsi murni `Request -> Response` (`src/lib/api/*`) dan `route.ts` hanya membungkusnya. Alasan: dapat diuji langsung dengan Postgres sungguhan tanpa menjalankan Next, dan tidak memakai `next/headers` di rute data.
+- **Satu sumber identitas:** `sessionFromRequest()` (cookie `__Host-session` -> SHA-256 -> `session_lookup`). Tidak ada parameter `userId`/`userCode` dari klien; tes pagar memeriksa kode sumber dan daftar rute terkunci (rute baru harus ditambahkan ke tes IDOR dulu).
+- Perpanjangan sesi menulis ke DB paling sering sekali per jam; batas mutlak 90 hari menghapus sesi. Label perangkat hanya "Browser di OS" (tanpa IP).
+- **Login:** pembatasan 5 gagal / 15 menit per `auth_lookup` **dan** per IP; blokir pertama 15 menit, berlipat dua per pelanggaran (maks 24 jam, riwayat pelanggaran dilupakan setelah 24 jam tenang). Respons terblokir 429 dengan pesan "Terlalu banyak percobaan"; ini tidak membocorkan keberadaan akun karena kunci pembatas dihitung juga untuk akun yang tidak ada. Pesan gagal selalu "Frasa tidak cocok"; akun tak ada tetap menjalankan argon2 (hash tiruan); waktu respons minimal 500 ms (`AUTH_MIN_RESPONSE_MS`).
+- **Daftar:** 10 per jam per IP (dihitung semua percobaan). Pembuatan user dan pemakaian undangan satu transaksi (undangan tak valid = tidak ada akun). Frasa yang sudah terdaftar = 409 tanpa membakar undangan.
+- **IP klien:** entri **terakhir** `X-Forwarded-For` (ditambahkan Caddy); aplikasi hanya terikat ke 127.0.0.1.
+- **Origin:** semua metode selain GET/HEAD/OPTIONS wajib `Origin` sama dengan `APP_ORIGIN` (atau origin permintaan bila env kosong, hanya untuk dev/tes).
+- Pembatas laju hidup di memori proses (satu instance); restart mengosongkannya (dicatat di DEPLOY).
+- Log hanya nama kejadian (`login_failed`, `register_ok`, ...), tanpa frasa, rahasia, token, atau isi data.
+
+### API data
+- `PUT /api/entries/:id` idempoten via `INSERT ... ON CONFLICT (id) DO UPDATE`; id milik pengguna lain ditolak basis data (RLS) dan dipetakan ke 409; `DELETE` milik orang lain sama dengan tidak ada (404). `GET /api/entries?from&to` (maks 400 hari, 20.000 baris). Batas 50.000 entri per akun (422) diperiksa di API.
+- `vault`: kunci optimistis `expectedVersion`; 409 mengembalikan versi dan blob terkini agar klien menggabungkan.
+- Rentang tanggal `occurred_on` hanya divalidasi bentuk dan kewajaran (2000-2100); "tanggal masa depan ditolak" tetap aturan UI (Fase 3) karena zona waktu klien.
+
+### CSP dan SRI
+- `src/proxy.ts` membuat nonce per permintaan: `script-src 'self' 'nonce-…' 'strict-dynamic'` (tanpa `unsafe-inline`/`unsafe-eval` di produksi), `style-src 'self' 'nonce-…'` dan `style-src-attr 'unsafe-inline'` (hanya atribut `style=""` untuk ukuran skeleton), `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `connect-src 'self'`. Agar nonce terpasang, semua halaman dirender dinamis (`connection()` di layout root); halaman kini dinamis, bukan statis.
+- **SRI hanya sebagian.** `experimental.sri` Next memberi `integrity` pada runtime/framework/main, tetapi tidak pada chunk halaman dan layout (`/_next/static/chunks/app/**`) pada render dinamis ber-nonce (diukur di e2e: 5 dari 8 skrip). Chunk itu tetap dibatasi nonce + `strict-dynamic` + `'self'`. Ini batasan fitur eksperimental Next; **PRD menyebut SRI untuk berkas statis, jadi ini kekurangan yang perlu diketahui pemilik.** Alternatif: hapus nonce dan pakai CSP berbasis hash/SRI saja (halaman statis), dengan kompromi yang menyentuh bagian 7 (tidak diambil tanpa persetujuan).
+- `'strict-dynamic'` mengizinkan skrip yang dibuat oleh skrip tepercaya; tes e2e menguji vektor XSS nyata (handler inline `onerror`, URL `javascript:`) yang harus diblokir.
+
+### Klien
+- Kunci: `CryptoKey` non-extractable di IndexedDB (`kas-keystore`); "keluar" menghapusnya. Bila sesi sah tetapi kunci tidak ada (data situs dihapus), `KeyGuard` memanggil logout dan mengarahkan ke `/masuk` (tanpa ini terjadi putaran redirect karena halaman masuk mengalihkan yang bersesi).
+- Frasa hanya hidup di state komponen; tidak ditulis ke storage mana pun (diperiksa e2e). Tombol Salin memakai `navigator.clipboard` dan menampilkan peringatan untuk menghapus dari papan klip.
+- Struktur halaman: grup rute `(app)` (butuh sesi, ada bilah navigasi) dan `(auth)` (`/masuk`, `/daftar`).
+
+### Alat uji
+- `npm run test:unit` (tanpa DB), `npm run test:db` (Postgres sekali pakai), `npm run test:e2e` (Playwright + `next start` + DB sekali pakai; butuh `npm run build`). Playwright memakai `next start` walau `output: standalone` (hanya peringatan).
