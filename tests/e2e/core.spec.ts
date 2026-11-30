@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { afterVaultSaved, at, jktDate, revealLazy, countEntries, dbQuery, freshUser, keys, loginWithPhrase, pastePhrase, quickAdd, toastAction, userIdOf } from "./helpers";
+import { afterVaultSaved, at, fixClock, jktDate, revealLazy, countEntries, dbQuery, freshUser, keys, loginWithPhrase, pastePhrase, quickAdd, toastAction, userIdOf } from "./helpers";
 
 // Fase 3: alur 8.2 (Catat), 8.3 (kategori), 8.4 (Riwayat), 8.7 (Profil), 8.8 (antrean offline).
 // Hanya data sintetis. Tidak boleh ada kesalahan konsol maupun dialog bawaan peramban.
@@ -12,7 +12,7 @@ test.describe("Catat (PRD 8.2)", () => {
   test("sapaan menurut jam perangkat dan nama dari vault", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
     for (const [h, part] of [[5, "pagi"], [12, "siang"], [16, "sore"], [20, "malam"], [2, "malam"], [4, "pagi"], [10, "pagi"], [11, "siang"], [18, "malam"]] as const) {
-      await page.clock.setFixedTime(at(2026, 12, 1, h, 0));
+      await fixClock(page, at(2026, 12, 1, h, 0));
       await page.reload();
       await expect(page.getByTestId("greeting")).toHaveText(`Selamat ${part}`);
     }
@@ -162,7 +162,7 @@ test.describe("Riwayat (PRD 8.4)", () => {
   test("bulan awal = bulan berjalan, per hari dengan total, cari, filter, bulan lalu, ubah, geser hapus dengan Urungkan", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
     const uid = await userIdOf(page);
-    await page.clock.setFixedTime(at(2026, 12, 15, 12, 0)); // 15 Des 2026
+    await fixClock(page, at(2026, 12, 15, 12, 0)); // 15 Des 2026
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
 
@@ -241,7 +241,7 @@ test.describe("Riwayat (PRD 8.4)", () => {
     await expect(page.getByTestId("entry-row").filter({ hasText: "gaji bulanan" })).toHaveCount(1);
 
     // gerbang: bulan awal selalu bulan berjalan, juga di bulan lain
-    await page.clock.setFixedTime(at(2027, 3, 10, 9, 0));
+    await fixClock(page, at(2027, 3, 10, 9, 0));
     await page.reload();
     await expect(page.getByTestId("month-label")).toHaveAttribute("data-month", "2027-03");
     expect(problems).toEqual([]);

@@ -1,4 +1,8 @@
-import webpush from "web-push";
+import * as webpushNs from "web-push";
+
+// web-push 4.x hanya ESM dengan ekspor bernama dan TANPA default export: `import webpush from` bernilai
+// undefined di build produksi. Namespace + interop menutup kedua bentuk (ESM bernama atau CJS default).
+const webpush = ((webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs) as typeof webpushNs;
 
 // Pengirim Web Push (VAPID) lewat pustaka `web-push` (teraudit; tidak ada kripto buatan sendiri).
 // Kunci VAPID hanya dibaca dari lingkungan (.env), tidak pernah ditulis ke kode atau log.
