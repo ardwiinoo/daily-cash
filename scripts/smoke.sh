@@ -49,12 +49,25 @@ docker run --rm --network "$NET" \
   -e MIGRATE_DATABASE_URL="postgres://dailycash_migrate:mig_smoke_pw@$PG:5432/dailycash" \
   "$MIGRATE_IMAGE"
 
+# Pasangan VAPID sintetis yang VALID (bukan PUSH_FAKE): memaksa jalur pengirim nyata (web-push) di build
+# produksi. Regresi Fase 5: impor web-push bernilai undefined dan server mati saat penjadwal dimulai.
+# (dibuat dengan node:crypto saja: job image tidak menjalankan npm ci)
+VAPID=$(node -e '
+const c = require("node:crypto");
+const k = c.generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ format: "jwk" });
+const b = (x) => Buffer.from(x, "base64url");
+console.log(Buffer.concat([Buffer.from([4]), b(k.x), b(k.y)]).toString("base64url") + " " + k.d);
+')
+VAPID_PUB="${VAPID%% *}"
+VAPID_PRIV="${VAPID##* }"
+
 echo "== jalankan aplikasi (non-root, read-only, tanpa capability)"
 docker run -d --name "$APP" --network "$NET" \
   --read-only --tmpfs /tmp --tmpfs /app/.next/cache \
   --cap-drop ALL --security-opt no-new-privileges:true --memory 320m \
   -e DATABASE_URL="postgres://dailycash_app:app_smoke_pw@$PG:5432/dailycash" \
   -e NODE_OPTIONS=--max-old-space-size=224 \
+  -e VAPID_PUBLIC_KEY="$VAPID_PUB" -e VAPID_PRIVATE_KEY="$VAPID_PRIV" -e VAPID_SUBJECT="mailto:smoke@example.test" \
   "$APP_IMAGE" >/dev/null
 
 echo "== pemeriksaan"
@@ -74,6 +87,15 @@ if [ "$ok" != "1" ]; then
   exit 1
 fi
 echo "/api/healthz => 200"
+
+# Penjadwal pengingat harus naik dengan pengirim push NYATA (bukan PUSH_FAKE).
+LOGS=$(docker logs "$APP" 2>&1)
+if ! echo "$LOGS" | grep -q '"scheduler_started"' || echo "$LOGS" | grep -q 'scheduler_start"'; then
+  echo "GAGAL: penjadwal pengingat tidak mulai dengan benar"
+  echo "$LOGS" | tail -30
+  exit 1
+fi
+echo "penjadwal pengingat aktif (pengirim web-push nyata)"
 
 # Role aplikasi: DB turun harus menghasilkan 503, bukan 200 palsu
 docker stop "$PG" >/dev/null

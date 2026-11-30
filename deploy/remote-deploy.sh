@@ -57,6 +57,11 @@ for _ in $(seq 1 40); do
 done
 
 echo "Aplikasi tidak healthy dalam 2 menit." >&2
+# Cetak log kontainer yang gagal SEBELUM rollback (setelah rollback kontainer ini hilang). Log aplikasi
+# berisi kejadian terstruktur, bukan isi .env atau data pengguna.
+echo "== docker logs --tail 80 (versi $SHA yang gagal)" >&2
+docker logs --tail 80 "$CID" >&2 2>&1 || echo "(log tidak tersedia)" >&2
+echo "== akhir log" >&2
 if [ -f "$LAST" ]; then
   PREV="$(cat "$LAST")"
   echo "Kembali ke versi sebelumnya: $PREV" >&2

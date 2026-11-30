@@ -13,7 +13,13 @@ export function startTicker(intervalMs = 60_000) {
     logEvent("scheduler_disabled", { reason: "vapid_not_configured" });
     return;
   }
-  const deps = prismaDeps();
+  let deps: ReturnType<typeof prismaDeps>;
+  try {
+    deps = prismaDeps();
+  } catch (e) {
+    logEvent("error", { where: "scheduler_start", name: e instanceof Error ? e.name : "unknown" });
+    return;
+  }
   const tick = async () => {
     if (running) return; // jangan menumpuk bila tick sebelumnya masih berjalan
     running = true;
