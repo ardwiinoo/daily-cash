@@ -60,7 +60,7 @@ export default function DataCard() {
   }
 
   return (
-    <>
+    <div className="dc-data-stack">
       <Card>
         <div className="dc-stack">
           <p>Unduh semua catatan sebagai berkas CSV. Data diambil dalam bentuk terenkripsi lalu dibuka di perangkat ini; server tidak pernah memegang teks polosnya.</p>
@@ -99,7 +99,7 @@ export default function DataCard() {
           onConfirm={danger === "akun" ? deleteAccount : wipeData}
         />
       </Sheet>
-    </>
+    </div>
   );
 }
 

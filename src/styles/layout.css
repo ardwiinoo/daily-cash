@@ -150,3 +150,10 @@
   justify-content: flex-start;
   width: 100%;
 }
+
+/* Kartu Data: Ekspor dan Zona berbahaya terpisah jelas (tindakan merusak tidak boleh menempel) */
+.dc-data-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-page);
+}
