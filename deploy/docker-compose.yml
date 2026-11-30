@@ -1,4 +1,4 @@
-# Kas Harian di VPS. Dijalankan lewat deploy/remote-deploy.sh (atau manual, lihat DEPLOY.md).
+# Kas Harian di VPS. Dijalankan lewat deploy/remote-deploy.sh (atau manual, lihat docs/DEPLOY.md).
 # Nilai rahasia dibaca dari .env lewat --env-file; tidak ada nilai di berkas ini.
 name: kas-harian
 

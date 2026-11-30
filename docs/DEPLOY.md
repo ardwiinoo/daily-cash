@@ -3,7 +3,7 @@
 Langkah bertanda **[PEMILIK]** dikerjakan oleh pemilik VPS. Agen tidak punya akses ke VPS, Supabase, atau Vercel.
 Kerjakan berurutan. Setiap langkah punya cara cek singkat.
 
-> Belum ada contoh `DEPLOY.md` proyek Tunas di repo ini, jadi gaya mengikuti PRD bagian 4 dan 12. Bila gayanya perlu disamakan, kirim contohnya.
+> Pola CI/deploy mengikuti proyek Tunas (`ardwiinoo/tunas`, `.github/workflows/deploy.yml`).
 
 **Aturan:** jangan tempel kata sandi, `.env`, atau kunci ke obrolan, PR, atau log. Versi Vercel/Supabase yang sedang berjalan **tidak disentuh** di fase ini.
 
@@ -106,26 +106,25 @@ Pilih salah satu:
 - **Paket publik** (paling mudah, image tidak berisi rahasia): di GitHub, Packages → `daily-cash` dan `daily-cash-migrate` → Package settings → Change visibility → Public. Muncul setelah deploy/CI pertama di `main` mendorong image.
 - **Paket privat**: buat token (classic) dengan hanya `read:packages`, lalu di VPS `docker login ghcr.io -u <user>` (ketik token saat diminta).
 
-## 6. [PEMILIK] Kunci SSH khusus deploy
+## 6. [PEMILIK] Kunci SSH deploy dan secrets GitHub
 
-Kunci ini hanya boleh menjalankan satu skrip.
+Pola mengikuti `deploy.yml` proyek Tunas: secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, variabel (vars) `APP_DIR`, dan `appleboy/ssh-action@v1.2.5`. Nama lain tidak dipakai.
 
-1. Di laptop: `ssh-keygen -t ed25519 -f kas-deploy -C "kas-deploy ci" -N ""` (jangan dipakai untuk hal lain).
-2. Di VPS, salin skrip dan pasang kunci publik dengan perintah paksa:
+1. Di laptop: `ssh-keygen -t ed25519 -f kas-deploy -C "kas-deploy ci" -N ""` (kunci khusus deploy, jangan dipakai untuk hal lain).
+2. Di VPS: tambahkan kunci **publik** ke `~/.ssh/authorized_keys` user deploy. User itu harus boleh menjalankan `docker` dan menulis `APP_DIR` (mis. `/opt/kas-harian`, lihat langkah 4).
+3. Salin skrip deploy ke `APP_DIR` (di luar checkout git, supaya perubahan di repo tidak otomatis mengubah apa yang dijalankan CI dengan kunci ini; salin ulang manual bila skrip berubah):
 
    ```bash
    cp /opt/kas-harian/repo/deploy/remote-deploy.sh /opt/kas-harian/remote-deploy.sh
    chmod 755 /opt/kas-harian/remote-deploy.sh
-   # tambahkan SATU baris ke ~/.ssh/authorized_keys milik user deploy:
-   command="/opt/kas-harian/remote-deploy.sh",restrict ssh-ed25519 AAAA...isi-kunci-publik... kas-deploy ci
    ```
 
-   User yang dipakai harus boleh menjalankan `docker` dan menulis `/opt/kas-harian`. Skrip disalin keluar dari checkout agar perubahan di repo tidak otomatis mengubah apa yang boleh dijalankan kunci ini; salin ulang manual bila skrip berubah.
-3. Di GitHub: Settings → Environments → buat `production`, lalu Secrets (di environment itu):
-   - `DEPLOY_SSH_KEY`: isi **kunci privat** `kas-deploy` (lalu hapus berkas di laptop atau simpan di pengelola kata sandi).
-   - `DEPLOY_HOST`, `DEPLOY_USER`.
-   - `DEPLOY_KNOWN_HOSTS`: keluaran `ssh-keyscan -t ed25519 <host>`; cocokkan sidik jarinya dengan yang kamu kenal sebelum disimpan.
-4. Opsional tapi disarankan: batasi `production` agar hanya cabang `main` yang boleh deploy.
+4. Di GitHub repo `daily-cash` → Settings → Secrets and variables → Actions:
+   - Secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (isi **kunci privat** `kas-deploy`; setelah itu hapus berkas di laptop atau simpan di pengelola kata sandi).
+   - Variables: `APP_DIR` = `/opt/kas-harian`.
+5. Tanpa `VPS_HOST`, job deploy hanya memberi peringatan dan melewati deploy (image tetap didorong ke GHCR), seperti di Tunas.
+
+Catatan: `appleboy/ssh-action` mengirim skrip lewat SSH, jadi kunci ini **tidak** bisa dibatasi dengan `command=` di `authorized_keys`. Tindakan yang masuk akal: kunci khusus, user non-root yang hanya punya akses docker, dan jangan dipakai di tempat lain. Aksi ini juga tidak memverifikasi sidik jari host kecuali input `fingerprint` diisi; Tunas tidak memakainya, jadi di sini juga tidak.
 
 ## 7. [PEMILIK] Blok Caddy baru (tanpa menyentuh blok lain)
 

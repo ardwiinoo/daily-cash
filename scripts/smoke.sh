@@ -35,7 +35,7 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
-echo "== buat role dan database (seperti DEPLOY.md)"
+echo "== buat role dan database (seperti docs/DEPLOY.md)"
 docker exec -i "$PG" psql -U postgres -v ON_ERROR_STOP=1 >/dev/null <<SQL
 CREATE ROLE dailycash_migrate LOGIN PASSWORD 'mig_smoke_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE dailycash_app LOGIN PASSWORD 'app_smoke_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;

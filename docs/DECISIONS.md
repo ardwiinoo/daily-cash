@@ -22,7 +22,7 @@ Pemilik belum menjawab, jadi dipakai nilai tebal PRD: D1 enkripsi ujung ke ujung
 - `public/sw.js` dan `public/workbox-*.js` dikeluarkan dari git; pola `swe-worker-*.js` dan `.map` ikut di `.gitignore`.
 - Aset bawaan create-next-app di `public/` (file.svg, globe.svg, next.svg, vercel.svg, window.svg) dihapus: tidak dipakai.
 - `.windsurf/`, `.agents/`, `.claude/` **tidak disentuh** (butuh persetujuan pemilik, PRD 8.9).
-- `.gitignore` sudah berisi `/docs` (perubahan lokal pemilik sebelum sesi ini), sehingga `docs/PRD.md` tidak ikut commit. Dibiarkan.
+- `/docs` di `.gitignore` (perubahan lokal pemilik) diganti `/docs/PRD.md`; lihat catatan di bawah.
 - Halaman lama (Catat, Ringkasan, Riwayat, Profil, `actions.ts`, `BottomBalance`, `TopBar`, `lib/prisma.ts`) dihapus karena bergantung pada model auth dan skema lama yang harus dibuang (PRD bagian 2). Kode numpad lama tetap ada di riwayat git (`85bbe02`) untuk dirujuk di Fase 3a. Rute `/profile` menjadi `/profil` (sesuai label tab).
 - Halaman Fase 1 hanya kerangka (judul + skeleton), tanpa data.
 
@@ -48,10 +48,10 @@ Pemilik belum menjawab, jadi dipakai nilai tebal PRD: D1 enkripsi ujung ke ujung
 - Node 24 alpine. Server standalone mendengarkan `0.0.0.0` **di dalam** kontainer (wajib agar port Docker bisa diteruskan); keterikatan ke host dibatasi lewat `ports: 127.0.0.1:3003:3003`.
 - Pengerasan tambahan di compose: `read_only`, `tmpfs` untuk `/tmp` dan `.next/cache`, `cap_drop: ALL`, `no-new-privileges`. Heap Node dibatasi 224 MB di bawah `mem_limit` 320m. Angka harus diukur di VPS (DEPLOY.md langkah 9).
 - Healthcheck memakai `node -e fetch(...)` (tanpa curl di image). `/api/healthz`: 200 bila `SELECT 1` berhasil, 503 bila tidak; tanpa detail galat.
-- Deploy: kunci SSH dibatasi *forced command* ke satu skrip; skrip disalin pemilik ke luar checkout. Skrip memvalidasi SHA, menjalankan migrasi sebelum mengganti aplikasi, menunggu `healthy`, dan memulihkan ke SHA sehat terakhir bila gagal. Compose dibaca dari checkout git publik pada SHA itu.
+- Deploy mengikuti pola Tunas (`deploy.yml`): secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, vars `APP_DIR`, `appleboy/ssh-action@v1.2.5`; versi aksi lain disamakan dengan Tunas (checkout v7, buildx v4, login v4, build-push v7); tanpa `VPS_HOST` deploy dilewati dengan peringatan. Karena ssh-action tidak memakai forced command, skrip `remote-deploy.sh` (disalin pemilik ke `APP_DIR`, di luar checkout) dipanggil dari `script:`. Skrip memvalidasi SHA, menjalankan migrasi sebelum mengganti aplikasi, menunggu `healthy`, dan memulihkan ke SHA sehat terakhir bila gagal. Kompromi: kunci tidak bisa dibatasi ke satu perintah dan host key tidak diverifikasi (sama dengan Tunas).
 - Header keamanan dasar (`nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `X-Frame-Options: DENY`) di `next.config.ts`; HSTS di blok Caddy. **CSP dengan nonce ditunda ke 2c** sesuai rencana fase PRD.
 - Pemindaian rahasia memakai skrip sendiri (`scripts/scan-secrets.mjs`, tanpa dependensi, juga memindai riwayat git) agar CI tidak bergantung pada aksi pihak ketiga. Nilai yang cocok tidak pernah dicetak.
-- Tidak ada contoh `DEPLOY.md` Tunas di repo; gaya mengikuti PRD.
+- Dokumen operasional dipindah ke `docs/` (permintaan pemilik). `.gitignore` kini hanya mengabaikan `/docs/PRD.md` (sebelumnya `/docs`), supaya ketiga dokumen terlacak sedang PRD tetap lokal.
 
 ### UI (1d)
 

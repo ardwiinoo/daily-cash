@@ -119,9 +119,9 @@ ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_fkey
 
 -- =====================================================================
 -- Bagian tangan (bukan hasil Prisma): batasan, RLS, fungsi sempit, GRANT.
--- Lihat PRD bagian 5 dan DECISIONS.md.
+-- Lihat PRD bagian 5 dan docs/DECISIONS.md.
 -- Prasyarat: role aplikasi `dailycash_app` sudah dibuat oleh pemilik
--- (DEPLOY.md). Migrasi dijalankan oleh role lain yang memiliki tabel.
+-- (docs/DEPLOY.md). Migrasi dijalankan oleh role lain yang memiliki tabel.
 -- =====================================================================
 
 -- Pagar: role aplikasi harus ada, bukan superuser, tanpa BYPASSRLS,
@@ -131,7 +131,7 @@ DECLARE r pg_roles%ROWTYPE;
 BEGIN
   SELECT * INTO r FROM pg_roles WHERE rolname = 'dailycash_app';
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Role dailycash_app belum dibuat. Lihat DEPLOY.md langkah database dan role.';
+    RAISE EXCEPTION 'Role dailycash_app belum dibuat. Lihat docs/DEPLOY.md langkah database dan role.';
   END IF;
   IF r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb THEN
     RAISE EXCEPTION 'Role dailycash_app terlalu berhak (superuser/BYPASSRLS/CREATEROLE/CREATEDB).';

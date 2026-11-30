@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Dijalankan DI VPS oleh kunci SSH khusus deploy (forced command di authorized_keys).
-# CI mengirim satu argumen lewat SSH: SHA commit (40 heksa). Skrip ini:
+# Dijalankan DI VPS oleh appleboy/ssh-action (kunci SSH khusus deploy, secret VPS_SSH_KEY).
+# CI memanggil: bash ./remote-deploy.sh <sha> dari folder APP_DIR. Skrip ini:
 #   1. memvalidasi SHA,
 #   2. mengambil kode deploy/ pada SHA itu,
 #   3. menarik image,
 #   4. menjalankan MIGRASI lebih dulu; bila gagal => berhenti, versi lama tetap jalan,
 #   5. mengganti aplikasi, menunggu healthy; bila tidak healthy => kembali ke versi lama.
 #
-# Salin berkas ini ke /opt/kas-harian/remote-deploy.sh (di luar checkout git, supaya
-# perubahan di repo tidak otomatis mengubah apa yang boleh dijalankan kunci deploy).
+# Salin berkas ini ke APP_DIR/remote-deploy.sh (di luar checkout git, supaya
+# perubahan di repo tidak otomatis mengubah apa yang dijalankan CI).
 # Tidak mencetak isi .env.
 set -euo pipefail
 
-BASE="${KAS_BASE:-/opt/kas-harian}"
+BASE="${KAS_BASE:-$(cd "$(dirname "$0")" && pwd)}"
 REPO="$BASE/repo"
 ENV_FILE="$BASE/.env"
 LAST="$BASE/.last_good_tag"
 
-SHA="${SSH_ORIGINAL_COMMAND:-${1:-}}"
+SHA="${1:-${SSH_ORIGINAL_COMMAND:-}}"
 if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "SHA tidak valid" >&2
   exit 2
