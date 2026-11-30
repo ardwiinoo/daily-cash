@@ -8,7 +8,7 @@ export default function NotFound() {
       <h1 className="dc-title">Halaman tidak ditemukan</h1>
       <div className="dc-card dc-empty">
         <p>Alamat ini tidak ada atau sudah dipindahkan.</p>
-        <Link href="/">Ke beranda</Link>
+        <Link href="/" className="dc-link">Ke beranda</Link>
       </div>
     </main>
   );

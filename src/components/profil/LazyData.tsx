@@ -8,7 +8,7 @@ const DataCard = lazy(() => import("./DataCard"));
 
 export default function LazyData() {
   return (
-    <LazyOnView slot="data" size="section">
+    <LazyOnView slot="data" size="data">
       <DataCard />
     </LazyOnView>
   );

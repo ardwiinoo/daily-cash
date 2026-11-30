@@ -120,6 +120,8 @@ test.describe("Aksesibilitas (axe)", () => {
     await page.getByTestId("to-categories").click();
     await expect(page.getByTestId("catrow-out-makan")).toBeVisible();
     await scan(page, "profil kategori");
+    await page.getByTestId("more-out-makan").click();
+    await scan(page, "menu aksi kategori");
     await page.getByTestId("edit-out-makan").click();
     await scan(page, "sheet ubah kategori");
     await page.keyboard.press("Escape");

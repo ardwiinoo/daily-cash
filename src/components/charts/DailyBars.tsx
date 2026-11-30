@@ -20,7 +20,8 @@ export default function DailyBars({ days, average, allowance, total }: { days: D
   const slot = plotW / n;
   const bw = Math.max(2, slot * 0.7);
   const y = (v: number) => PAD_T + plotH - (v / max) * plotH;
-  const ticks = days.filter((d) => d.day === 1 || d.day % 5 === 0 || d.day === n);
+  // label tiap 5 hari + hari terakhir; label kelipatan 5 yang terlalu dekat dengan hari terakhir dibuang (tidak bertumpuk)
+  const ticks = days.filter((d) => d.day === 1 || d.day === n || (d.day % 5 === 0 && n - d.day >= 3));
   const withData = days.filter((d) => d.amt > 0);
   const label = `Pengeluaran harian, total ${formatRupiah(total)}. Rata-rata ${formatRupiah(average)} per hari${allowance !== null ? `. Jatah harian ${formatRupiah(allowance)}` : ""}.`;
 
@@ -48,7 +49,8 @@ export default function DailyBars({ days, average, allowance, total }: { days: D
           </>
         )}
       </p>
-      <table className="dc-sr-only">
+      <div className="dc-sr-only">
+        <table>
         <caption>Pengeluaran per hari (hanya hari yang ada pengeluaran)</caption>
         <thead>
           <tr>
@@ -65,6 +67,7 @@ export default function DailyBars({ days, average, allowance, total }: { days: D
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

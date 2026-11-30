@@ -8,7 +8,7 @@ const ReminderSettings = lazy(() => import("./ReminderSettings"));
 
 export default function LazyReminder() {
   return (
-    <LazyOnView slot="reminder" size="section">
+    <LazyOnView slot="reminder" size="reminder">
       <ReminderSettings />
     </LazyOnView>
   );

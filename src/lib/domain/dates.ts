@@ -72,3 +72,10 @@ export function chunkRange(from: string, to: string, maxDays = 366): Array<{ fro
   }
   return out;
 }
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+/** "2026-11-30" -> "30 Nov 2026" (singkatan bulan tetap, tidak bergantung ICU peramban). */
+export function formatShortDate(date: string): string {
+  const [y, m, day] = date.split("-").map(Number);
+  return `${day} ${MONTHS_SHORT[m - 1]} ${y}`;
+}

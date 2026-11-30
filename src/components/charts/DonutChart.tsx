@@ -6,8 +6,8 @@ import { formatRupiah } from "@/lib/domain/money";
 import { OTHER_ID, type Slice } from "@/lib/domain/summary";
 
 const C = 60; // pusat
-const R_OUT = 54;
-const R_IN = 32;
+const R_OUT = 56;
+const R_IN = 41; // lubang cukup lebar untuk nominal besar (mis. 99.200.000)
 const TAU = Math.PI * 2;
 
 const pt = (r: number, a: number) => `${(C + r * Math.cos(a)).toFixed(3)} ${(C + r * Math.sin(a)).toFixed(3)}`;
@@ -38,7 +38,7 @@ export default function DonutChart({ slices, total, month }: { slices: Slice[]; 
   const summary = slices.map((s) => `${s.nama} ${s.pct} persen`).join(", ");
   return (
     <div className="dc-stack" data-chart="donut">
-      <svg className="dc-chart" viewBox="0 0 120 120" role="img" aria-label={`Donat pengeluaran per kategori: ${summary}`}>
+      <svg className="dc-chart dc-donut" viewBox="0 0 120 120" role="img" aria-label={`Donat pengeluaran per kategori: ${summary}`}>
         {arcs.map(({ s, d }) => (
           // Irisan bisa diketuk/diklik, tetapi tidak menjadi kontrol fokus (tidak boleh ada kontrol di dalam role="img");
           // pengguna papan ketik dan pembaca layar memakai daftar tautan di bawah chart.
@@ -47,7 +47,7 @@ export default function DonutChart({ slices, total, month }: { slices: Slice[]; 
         <text x={C} y={C - 2} textAnchor="middle" className="dc-chart-text">
           Pengeluaran
         </text>
-        <text x={C} y={C + 14} textAnchor="middle" className="dc-chart-strong">
+        <text x={C} y={C + 12} textAnchor="middle" className="dc-chart-strong">
           {formatRupiah(total).replace("Rp ", "")}
         </text>
       </svg>

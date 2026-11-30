@@ -220,6 +220,7 @@ test.describe("Riwayat (PRD 8.4)", () => {
     // geser untuk hapus, lalu Urungkan (tunggu sheet benar-benar tertutup agar tidak menghalangi penunjuk)
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     const row = page.getByTestId("swipe-row").filter({ hasText: "nasi zeta" });
+    await row.evaluate((el) => el.scrollIntoView({ block: "center" })); // mouse mentah tidak menggulir; jangan sampai tertutup bilah navigasi
     const box = (await row.boundingBox())!;
     await page.mouse.move(box.x + box.width - 30, box.y + box.height / 2);
     await page.mouse.down();
@@ -256,9 +257,14 @@ test.describe("Profil (PRD 8.7)", () => {
 
     await page.goto("/profil/kategori");
     await expect(page.getByTestId("catrow-out-lainnya")).toBeVisible();
-    await expect(page.getByTestId("archive-out-lainnya")).toHaveCount(0);
-    await expect(page.getByTestId("delete-out-lainnya")).toHaveCount(0);
-    await expect(page.getByTestId("delete-in-lainnya")).toHaveCount(0);
+    // kategori bawaan: menu aksi hanya menawarkan Ubah (tanpa Arsipkan/Hapus)
+    for (const id of ["out-lainnya", "in-lainnya"]) {
+      await page.getByTestId(`more-${id}`).click();
+      await expect(page.getByTestId(`edit-${id}`)).toBeVisible();
+      await expect(page.getByTestId(`archive-${id}`)).toHaveCount(0);
+      await expect(page.getByTestId(`delete-${id}`)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+    }
 
     // urutan: turunkan Makan di bawah Transport
     const firstOut = () => page.locator('[data-testid^="catrow-out-"]').first();
@@ -267,6 +273,7 @@ test.describe("Profil (PRD 8.7)", () => {
     await expect(firstOut()).toContainText("Transport");
 
     // ubah nama
+    await page.getByTestId("more-out-makan").click();
     await page.getByTestId("edit-out-makan").click();
     await page.getByTestId("cat-name").fill("Makan siang");
     await page.getByRole("button", { name: "Lavender" }).click();
@@ -274,16 +281,19 @@ test.describe("Profil (PRD 8.7)", () => {
     await expect(page.getByTestId("catrow-out-makan")).toContainText("Makan siang");
 
     // arsip kategori yang dipakai: catatan lama tetap menampilkan nama
+    await page.getByTestId("more-out-hiburan").click();
     await afterVaultSaved(page, () => page.getByTestId("archive-out-hiburan").click());
     await expect(page.getByTestId("catrow-out-hiburan")).toContainText("(arsip)");
 
     // hapus kategori yang dipakai = diarsipkan
+    await page.getByTestId("more-out-makan").click();
     await page.getByTestId("delete-out-makan").click();
     await page.getByTestId("cat-delete-yes").click();
     await expect(page.locator(".dc-toast")).toContainText("diarsipkan");
     await expect(page.getByTestId("catrow-out-makan")).toContainText("(arsip)");
 
     // hapus kategori yang belum dipakai = benar-benar dihapus
+    await page.getByTestId("more-out-tagihan").click();
     await page.getByTestId("delete-out-tagihan").click();
     await page.getByTestId("cat-delete-yes").click();
     await expect(page.locator(".dc-toast")).toContainText("dihapus");

@@ -6,7 +6,7 @@
  */
 :root {
   /* Tipografi */
-  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --fs-12: 0.75rem;
   --fs-14: 0.875rem;
@@ -15,7 +15,12 @@
   --fs-22: 1.375rem;
   --fs-28: 1.75rem;
   --fs-40: 2.5rem;
-  --lh-text: 1.4;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-text: 1.5;
+  --lh-heading: 1.25;
   --lh-number: 1.1;
 
   /* Jarak (skala 4 px) */
@@ -111,7 +116,19 @@
 
 :root {
   /* Tinggi tempat chart yang dimuat saat mendekati layar (mencegah pergeseran tata letak) */
-  --chart-daily-h: 17rem;
-  --chart-paired-h: 17.5rem;
-  --lazy-section-h: 34rem;
+  /* Mendekati tinggi isi sebenarnya (diukur di 360 px): tempat kosong berlebih tampak seperti ruang mati */
+  --chart-daily-h: 11rem;
+  --chart-paired-h: 11.5rem;
+  --lazy-reminder-h: 42rem;
+  --lazy-data-h: 25.5rem;
+}
+
+:root {
+  /* Ritme halaman: jarak antarblok, antarbagian, dan isi bagian (skala 4/8/12/16/24/32) */
+  --gap-page: var(--space-6);
+  --gap-section: var(--space-3);
+  --gap-section-before: var(--space-2);
+  --gap-header: var(--space-1);
+  --chart-donut-max: 17.5rem;
+  --fade-w: calc(var(--space-8) * 1.5);
 }

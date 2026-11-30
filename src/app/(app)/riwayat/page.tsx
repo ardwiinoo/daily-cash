@@ -57,7 +57,7 @@ export default function RiwayatPage() {
 
   return (
     <>
-      <header>
+      <header className="dc-page-header">
         <h1 className="dc-title">Riwayat</h1>
         <p className="dc-subtitle">Geser catatan ke kiri untuk menghapus, atau ketuk untuk mengubah.</p>
       </header>

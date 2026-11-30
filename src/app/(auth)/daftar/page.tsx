@@ -15,7 +15,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
           <p>Minta tautan undangan kepada pemilik aplikasi. Setiap undangan berlaku 7 hari dan hanya bisa dipakai sekali.</p>
         </Card>
         <p className="dc-subtitle">
-          Sudah punya akun? <a href="/masuk">Masuk dengan 12 kata</a>
+          Sudah punya akun? <a href="/masuk" className="dc-link">Masuk dengan 12 kata</a>
         </p>
       </>
     );

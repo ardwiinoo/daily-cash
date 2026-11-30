@@ -13,7 +13,7 @@ export default function ErrorView({ reset }: { reset: () => void }) {
           <button type="button" className="dc-btn dc-btn-primary" onClick={reset}>
             Coba lagi
           </button>
-          <Link href="/">Ke beranda</Link>
+          <Link href="/" className="dc-link">Ke beranda</Link>
         </div>
       </div>
     </main>

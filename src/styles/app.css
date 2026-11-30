@@ -31,7 +31,7 @@
 }
 .dc-seg button[aria-pressed="true"] {
   border-width: var(--border-width-strong);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   background: var(--pastel-lavender-fill);
   color: var(--pastel-lavender-ink);
   border-color: var(--pastel-lavender-ink);
@@ -50,7 +50,7 @@
 .dc-amount {
   text-align: center;
   font-size: var(--fs-40);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: var(--lh-number);
   padding: var(--space-2) 0;
 }
@@ -67,7 +67,7 @@
   color: var(--color-text);
   font: inherit;
   font-size: var(--fs-22);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   cursor: pointer;
   transition: transform var(--dur-fast) var(--ease);
 }
@@ -102,7 +102,7 @@
 }
 .dc-swatch[aria-pressed="true"] {
   border-width: var(--border-width-strong);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .dc-icons {
   display: grid;
@@ -151,7 +151,7 @@
   display: flex;
   align-items: center;
   color: var(--color-expense-ink);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-14);
 }
 .dc-row-btn {
@@ -177,7 +177,7 @@
   flex-direction: column;
 }
 .dc-row-title {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .dc-row-sub {
   font-size: var(--fs-12);
@@ -188,11 +188,11 @@
 }
 .dc-money-in {
   color: var(--color-income-ink);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .dc-money-out {
   color: var(--color-expense-ink);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 .dc-dot {
@@ -274,6 +274,6 @@ select.dc-input {
 }
 .dc-balance {
   font-size: var(--fs-28);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: var(--lh-number);
 }
