@@ -164,6 +164,15 @@ export default function ReminderSettings() {
     }
   }
 
+  // Server tanpa VAPID: bukan galat. Sembunyikan semua kontrol jadwal dan cukup satu kalimat netral.
+  if (s && !s.vapidPublicKey) {
+    return (
+      <p className="dc-muted" data-testid="reminder-unconfigured">
+        Pengingat harian belum tersedia di server ini.
+      </p>
+    );
+  }
+
   return (
     <div className="dc-stack" data-testid="reminder">
       <Card>
@@ -189,11 +198,6 @@ export default function ReminderSettings() {
       {support === "unsupported" && (
         <p className="dc-alert" role="note" data-testid="reminder-unsupported">
           Peramban atau perangkat ini tidak mendukung notifikasi push.
-        </p>
-      )}
-      {s && !s.vapidPublicKey && (
-        <p className="dc-alert" role="note" data-testid="reminder-unconfigured">
-          Pengingat belum dikonfigurasi di server ini.
         </p>
       )}
       {support === "ok" && perm === "denied" && (

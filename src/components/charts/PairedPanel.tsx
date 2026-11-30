@@ -13,7 +13,7 @@ export default function PairedPanel({ byMonth, month }: { byMonth: Record<string
     return (
       <div className="dc-empty" data-testid="empty-state">
         <p>Belum ada catatan dalam 6 bulan ini.</p>
-        <Link href="/">Catat pengeluaran</Link>
+        <Link href="/" className="dc-link">Catat pengeluaran</Link>
       </div>
     );
   }

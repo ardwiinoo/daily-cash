@@ -23,7 +23,7 @@ function EmptyState({ children }: { children: string }) {
   return (
     <div className="dc-empty" data-testid="empty-state">
       <p>{children}</p>
-      <Link href="/">Catat pengeluaran</Link>
+      <Link href="/" className="dc-link">Catat pengeluaran</Link>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export default function RingkasanPage() {
 
   return (
     <>
-      <header>
+      <header className="dc-page-header">
         <h1 className="dc-title">Ringkasan</h1>
         <p className="dc-subtitle">Hitungan dibuat di perangkat Anda dari catatan yang sudah dibuka.</p>
       </header>
@@ -125,7 +125,7 @@ export default function RingkasanPage() {
 
           <Card>
             <div className="dc-stack">
-              <h2 className="dc-subtitle">Pengeluaran per kategori</h2>
+              <h2 className="dc-section-title">Pengeluaran per kategori</h2>
               {donut.total === 0 ? (
                 <EmptyState>Belum ada pengeluaran bulan ini.</EmptyState>
               ) : (
@@ -143,7 +143,7 @@ export default function RingkasanPage() {
 
           <Card>
             <div className="dc-stack">
-              <h2 className="dc-subtitle">Pengeluaran harian</h2>
+              <h2 className="dc-section-title">Pengeluaran harian</h2>
               {sum.out === 0 ? <EmptyState>Belum ada pengeluaran bulan ini.</EmptyState> : (
                 <LazyOnView slot="daily" size="daily">
                   <DailyPanel entries={list} month={month} target={d.vault.target} />
@@ -154,7 +154,7 @@ export default function RingkasanPage() {
 
           <Card>
             <div className="dc-stack">
-              <h2 className="dc-subtitle">Pemasukan vs pengeluaran, 6 bulan</h2>
+              <h2 className="dc-section-title">Pemasukan vs pengeluaran, 6 bulan</h2>
               {!allLoaded ? <Skeleton size="block" /> : (
                 <LazyOnView slot="paired" size="paired">
                   <PairedPanel byMonth={byMonth} month={month} />

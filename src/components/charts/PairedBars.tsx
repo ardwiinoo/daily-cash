@@ -41,7 +41,8 @@ export default function PairedBars({ pairs }: { pairs: MonthPair[] }) {
         <span className="dc-swatch-box" data-color="mint" aria-hidden="true" /> Pemasukan {"  "}
         <span className="dc-swatch-box" data-color="rose" aria-hidden="true" /> Pengeluaran
       </p>
-      <table className="dc-sr-only" data-testid="paired-table">
+      <div className="dc-sr-only">
+        <table data-testid="paired-table">
         <caption>Pemasukan dan pengeluaran per bulan</caption>
         <thead>
           <tr>
@@ -60,6 +61,7 @@ export default function PairedBars({ pairs }: { pairs: MonthPair[] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

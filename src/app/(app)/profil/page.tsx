@@ -6,69 +6,49 @@ import LazyReminder from "@/components/profil/LazyReminder";
 import TargetSettings from "@/components/profil/TargetSettings";
 import VerifyPhrase from "@/components/profil/VerifyPhrase";
 import Card from "@/components/ui/Card";
+import Section from "@/components/ui/Section";
 
 export const metadata = { title: "Profil · Kas Harian" };
 
 export default function Page() {
   return (
     <>
-      <header>
+      <header className="dc-page-header">
         <h1 className="dc-title">Profil</h1>
         <p className="dc-subtitle">Nama, kategori, target, pengingat, keamanan, dan data Anda.</p>
       </header>
 
-      <section className="dc-stack" aria-labelledby="sec-nama">
-        <h2 id="sec-nama" className="dc-subtitle">
-          Nama
-        </h2>
+      <Section id="sec-nama" title="Nama">
         <NameCard />
-      </section>
+      </Section>
 
-      <section className="dc-stack" aria-labelledby="sec-kategori">
-        <h2 id="sec-kategori" className="dc-subtitle">
-          Kategori
-        </h2>
+      <Section id="sec-kategori" title="Kategori">
         <Card>
           <Link href="/profil/kategori" className="dc-link-card" data-testid="to-categories">
             <span>Atur kategori (urutan, nama, arsip)</span>
             <span aria-hidden="true">›</span>
           </Link>
         </Card>
-      </section>
+      </Section>
 
-      <section className="dc-stack" aria-labelledby="sec-target">
-        <h2 id="sec-target" className="dc-subtitle">
-          Target
-        </h2>
+      <Section id="sec-target" title="Target">
         <TargetSettings />
-      </section>
+      </Section>
 
-      <section className="dc-stack" aria-labelledby="sec-pengingat">
-        <h2 id="sec-pengingat" className="dc-subtitle">
-          Pengingat
-        </h2>
+      <Section id="sec-pengingat" title="Pengingat">
         <LazyReminder />
-      </section>
+      </Section>
 
-      <section className="dc-stack" aria-labelledby="sec-keamanan">
-        <h2 id="sec-keamanan" className="dc-subtitle">
-          Keamanan
-        </h2>
+      <Section id="sec-keamanan" title="Keamanan">
         <VerifyPhrase />
         <DevicesPanel />
-      </section>
+      </Section>
 
-      <section className="dc-stack" aria-labelledby="sec-data">
-        <h2 id="sec-data" className="dc-subtitle">
-          Data
-        </h2>
+      <Section id="sec-data" title="Data">
         <LazyData />
-      </section>
+      </Section>
 
-      <section className="dc-stack" aria-labelledby="sec-tentang">
-        <h2 id="sec-tentang" className="dc-subtitle">
-          Tentang
-        </h2>
+      <Section id="sec-tentang" title="Tentang">
         <Card>
           <div className="dc-stack" data-testid="about">
             <p>
@@ -85,7 +65,7 @@ export default function Page() {
             </p>
           </div>
         </Card>
-      </section>
+      </Section>
     </>
   );
 }

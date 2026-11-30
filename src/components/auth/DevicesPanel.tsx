@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import Section from "@/components/ui/Section";
 import Sheet from "@/components/ui/Sheet";
 import Skeleton from "@/components/ui/Skeleton";
 import { api } from "@/lib/client-api";
@@ -54,10 +55,7 @@ export default function DevicesPanel() {
   }
 
   return (
-    <section className="dc-stack" aria-labelledby="keamanan">
-      <h2 id="keamanan" className="dc-subtitle">
-        Perangkat aktif
-      </h2>
+    <Section id="keamanan" title="Perangkat aktif">
       <Card>
         {devices === null ? (
           <div className="dc-stack" aria-busy="true">
@@ -105,6 +103,6 @@ export default function DevicesPanel() {
           </Button>
         </div>
       </Sheet>
-    </section>
+    </Section>
   );
 }

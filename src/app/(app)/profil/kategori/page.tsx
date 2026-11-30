@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import CategoryForm from "@/components/app/CategoryForm";
+import BackButton from "@/components/ui/BackButton";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { MoreIcon } from "@/components/ui/Icons";
+import Section from "@/components/ui/Section";
 import Sheet from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { useData } from "@/lib/data/store";
@@ -15,6 +17,7 @@ export default function KategoriPage() {
   const { toast } = useToast();
   const [editing, setEditing] = useState<Category | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
+  const [menu, setMenu] = useState<Category | null>(null); // menu aksi ("…") per kategori
   const [busy, setBusy] = useState(false);
 
   async function confirmDelete(c: Category) {
@@ -36,61 +39,90 @@ export default function KategoriPage() {
   const section = (tipe: CategoryType, title: string) => {
     const list = categoriesOfType(d.categories, tipe);
     return (
-      <section className="dc-stack" aria-label={title}>
-        <h2 className="dc-subtitle">{title}</h2>
+      <Section id={`sec-${tipe}`} title={title}>
         <div className="dc-rows">
           {list.map((c, i) => (
             <Card key={c.id}>
-              <div className="dc-stack" data-testid={`catrow-${c.id}`}>
-                <div className="dc-between">
-                  <span className="dc-row">
-                    <span className="dc-dot" data-color={c.warna} aria-hidden="true">
-                      {c.ikon}
-                    </span>
-                    <strong>{c.nama}</strong>
-                    {c.arsip && <span className="dc-label">(arsip)</span>}
+              <div className="dc-cat-row" data-testid={`catrow-${c.id}`}>
+                <span className="dc-cat-name">
+                  <span className="dc-dot" data-color={c.warna} aria-hidden="true">
+                    {c.ikon}
                   </span>
-                </div>
-                <div className="dc-row">
-                  <Button variant="secondary" disabled={i === 0} aria-label={`Naikkan ${c.nama}`} onClick={() => void d.updateVault((v) => ({ ...v, categories: moveCategory(v.categories, c.id, -1) }))}>
+                  <strong>{c.nama}</strong>
+                  {c.arsip && <span className="dc-label">(arsip)</span>}
+                </span>
+                <span className="dc-cat-actions">
+                  <Button variant="ghost" className="dc-icon-only" disabled={i === 0} aria-label={`Naikkan ${c.nama}`} onClick={() => void d.updateVault((v) => ({ ...v, categories: moveCategory(v.categories, c.id, -1) }))}>
                     ↑
                   </Button>
-                  <Button variant="secondary" disabled={i === list.length - 1} aria-label={`Turunkan ${c.nama}`} onClick={() => void d.updateVault((v) => ({ ...v, categories: moveCategory(v.categories, c.id, 1) }))}>
+                  <Button variant="ghost" className="dc-icon-only" disabled={i === list.length - 1} aria-label={`Turunkan ${c.nama}`} onClick={() => void d.updateVault((v) => ({ ...v, categories: moveCategory(v.categories, c.id, 1) }))}>
                     ↓
                   </Button>
-                  <Button variant="secondary" onClick={() => setEditing(c)} data-testid={`edit-${c.id}`}>
-                    Ubah
+                  <Button variant="ghost" className="dc-icon-only" aria-label={`Aksi untuk ${c.nama}`} aria-haspopup="dialog" onClick={() => setMenu(c)} data-testid={`more-${c.id}`}>
+                    <MoreIcon />
                   </Button>
-                  {!isProtected(c.id) && (
-                    <>
-                      <Button variant="secondary" onClick={() => void d.updateVault((v) => ({ ...v, categories: setArchived(v.categories, c.id, !c.arsip) }))} data-testid={`archive-${c.id}`}>
-                        {c.arsip ? "Aktifkan" : "Arsipkan"}
-                      </Button>
-                      <Button variant="danger" onClick={() => setDeleting(c)} data-testid={`delete-${c.id}`}>
-                        Hapus
-                      </Button>
-                    </>
-                  )}
-                </div>
-                {isProtected(c.id) && <p className="dc-label">Kategori bawaan, tidak bisa dihapus atau diarsipkan.</p>}
+                </span>
               </div>
             </Card>
           ))}
         </div>
-      </section>
+      </Section>
     );
   };
 
   return (
     <>
-      <header>
-        <Link href="/profil">‹ Profil</Link>
+      <header className="dc-page-header">
+        <BackButton href="/profil">Profil</BackButton>
         <h1 className="dc-title">Kategori</h1>
         <p className="dc-subtitle">Menghapus kategori yang sudah dipakai sama dengan mengarsipkannya: catatan lama tetap menampilkan nama dan warnanya.</p>
       </header>
       {section("out", "Pengeluaran")}
       {section("in", "Pemasukan")}
 
+      <Sheet open={menu !== null} onClose={() => setMenu(null)} title={menu ? menu.nama : "Aksi"}>
+        {menu && (
+          <div className="dc-menu-list" data-testid="cat-menu">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setEditing(menu);
+                setMenu(null);
+              }}
+              data-testid={`edit-${menu.id}`}
+            >
+              Ubah nama, ikon, warna
+            </Button>
+            {!isProtected(menu.id) ? (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    const c = menu;
+                    setMenu(null);
+                    void d.updateVault((v) => ({ ...v, categories: setArchived(v.categories, c.id, !c.arsip) }));
+                  }}
+                  data-testid={`archive-${menu.id}`}
+                >
+                  {menu.arsip ? "Aktifkan kembali" : "Arsipkan"}
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    setDeleting(menu);
+                    setMenu(null);
+                  }}
+                  data-testid={`delete-${menu.id}`}
+                >
+                  Hapus
+                </Button>
+              </>
+            ) : (
+              <p className="dc-label">Kategori bawaan, tidak bisa dihapus atau diarsipkan.</p>
+            )}
+          </div>
+        )}
+      </Sheet>
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title="Ubah kategori">
         {editing && <CategoryForm tipe={editing.tipe} existing={editing} onDone={() => setEditing(null)} />}
       </Sheet>

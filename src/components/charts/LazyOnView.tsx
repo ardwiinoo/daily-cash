@@ -7,7 +7,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
  * pemanggil) terunduh saat itu, bukan di muatan awal (anggaran JS awal, PRD 9.2). Tempat sudah memegang tinggi
  * perkiraan (token) agar tata letak tidak bergeser.
  */
-export default function LazyOnView({ slot, size, children }: { slot: string; size: "daily" | "paired" | "section"; children: ReactNode }) {
+export default function LazyOnView({ slot, size, children }: { slot: string; size: "daily" | "paired" | "reminder" | "data"; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {

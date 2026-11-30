@@ -10,8 +10,8 @@
   fill: var(--color-text-muted);
 }
 .dc-chart-strong {
-  font-size: var(--fs-14);
-  font-weight: 700;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-bold);
   fill: var(--color-text);
 }
 .dc-chart-axis {
@@ -105,7 +105,7 @@
 }
 .dc-stat-num {
   font-size: var(--fs-14);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   overflow-wrap: anywhere;
 }
 
@@ -166,6 +166,9 @@
 .dc-lazy-paired {
   min-height: var(--chart-paired-h);
 }
-.dc-lazy-section {
-  min-height: var(--lazy-section-h);
+.dc-lazy-reminder {
+  min-height: var(--lazy-reminder-h);
+}
+.dc-lazy-data {
+  min-height: var(--lazy-data-h);
 }

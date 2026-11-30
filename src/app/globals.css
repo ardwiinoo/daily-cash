@@ -2,6 +2,7 @@
 @import "../styles/components.css";
 @import "../styles/app.css";
 @import "../styles/charts.css";
+@import "../styles/layout.css";
 
 *,
 *::before,
@@ -48,16 +49,24 @@ textarea {
 .dc-app {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4) calc(var(--nav-h) + var(--space-8) + env(safe-area-inset-bottom));
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) calc(var(--space-4) + env(safe-area-inset-right)) calc(var(--nav-h) + var(--space-8) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--gap-page);
+  /* Pengaman: tidak pernah ada gulir mendatar. Sumbernya tetap diperbaiki (min-width: 0 di bawah). */
+  overflow-x: clip;
+}
+.dc-app > *,
+.dc-stack > *,
+.dc-card,
+.dc-between > * {
+  min-width: 0;
 }
 
 .dc-title {
   font-size: var(--fs-22);
-  font-weight: 700;
-  line-height: var(--lh-text);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
 }
 
 .dc-subtitle {
@@ -72,7 +81,7 @@ textarea {
 
 .dc-number {
   font-size: var(--fs-40);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: var(--lh-number);
 }
 

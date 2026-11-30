@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CategoryChips from "@/components/app/CategoryChips";
 import { EntryRow } from "@/components/app/EntryRow";
 import Numpad from "@/components/app/Numpad";
@@ -10,7 +10,9 @@ import Chip from "@/components/ui/Chip";
 import { useToast } from "@/components/ui/Toast";
 import { useData } from "@/lib/data/store";
 import { activeCategories, type CategoryType } from "@/lib/domain/categories";
-import { currentMonth, monthKeyOf, todayLocal } from "@/lib/domain/dates";
+import { CalendarIcon } from "@/components/ui/Icons";
+import Section from "@/components/ui/Section";
+import { currentMonth, formatShortDate, monthKeyOf, todayLocal } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
 import { totals } from "@/lib/domain/history";
 import { applyKey, formatRupiah } from "@/lib/domain/money";
@@ -36,6 +38,7 @@ export default function CatatPage() {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const pickerRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void d.loadMonth(month);
@@ -96,7 +99,7 @@ export default function CatatPage() {
 
   return (
     <>
-      <header>
+      <header className="dc-page-header">
         <h1 className="dc-title" data-testid="greeting">
           {greeting(new Date().getHours(), d.vault.name)}
         </h1>
@@ -152,17 +155,31 @@ export default function CatatPage() {
         <Chip color="lavender" active={date === yesterdayLocal()} onClick={() => setDate(yesterdayLocal())} data-testid="date-yesterday">
           Kemarin
         </Chip>
-        <label className="dc-field">
-          <span className="dc-sr-only">Tanggal lain</span>
-          <input
-            className="dc-input dc-input-plain"
-            type="date"
-            max={today}
-            value={date}
-            onChange={(e) => setDate(e.target.value || today)}
-            data-testid="date-input"
-          />
-        </label>
+        <Chip
+          color="lavender"
+          active={date !== today && date !== yesterdayLocal()}
+          onClick={() => {
+            const el = pickerRef.current;
+            if (!el) return;
+            if (typeof el.showPicker === "function") el.showPicker();
+            else el.focus();
+          }}
+          data-testid="date-pick"
+        >
+          <CalendarIcon />
+          {date !== today && date !== yesterdayLocal() ? formatShortDate(date) : "Pilih tanggal"}
+        </Chip>
+        <input
+          ref={pickerRef}
+          className="dc-visually-hidden-input"
+          type="date"
+          max={today}
+          value={date}
+          aria-label="Tanggal lain"
+          tabIndex={-1}
+          onChange={(e) => setDate(e.target.value || today)}
+          data-testid="date-input"
+        />
       </div>
 
       <CategoryChips categories={cats} tipe={type} selectedId={selected?.id} onSelect={(c) => setCatId(c.id)} />
@@ -181,10 +198,7 @@ export default function CatatPage() {
         Simpan
       </Button>
 
-      <section className="dc-stack" aria-labelledby="hari-ini">
-        <h2 id="hari-ini" className="dc-subtitle">
-          Hari ini
-        </h2>
+      <Section id="hari-ini" title="Hari ini">
         {todays.length === 0 ? (
           <p className="dc-muted" data-testid="today-empty">
             Belum ada catatan hari ini.
@@ -196,7 +210,7 @@ export default function CatatPage() {
             ))}
           </div>
         )}
-      </section>
+      </Section>
 
       {editing && (
         <Suspense fallback={null}>

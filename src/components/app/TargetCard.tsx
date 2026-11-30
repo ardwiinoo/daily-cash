@@ -59,12 +59,12 @@ export default function TargetCard({
     return (
       <Card>
         <div className="dc-empty" data-testid="target-empty">
-          <h2 className="dc-subtitle">Target bulanan</h2>
+          <h2 className="dc-section-title">Target bulanan</h2>
           <p>
             Belum ada target pengeluaran. Dengan target, Anda melihat sisa jatah
             harian dan diingatkan dengan lembut.
           </p>
-          <Link href="/profil#target" data-testid="target-set-link">
+          <Link href="/profil#target" className="dc-link" data-testid="target-set-link">
             Atur target di Profil
           </Link>
         </div>
@@ -76,7 +76,7 @@ export default function TargetCard({
   return (
     <Card>
       <div className="dc-stack" data-testid="target-card">
-        <h2 className="dc-subtitle">Target bulanan</h2>
+        <h2 className="dc-section-title">Target bulanan</h2>
         {st && (
           <>
             <p data-testid="target-used">
@@ -122,7 +122,7 @@ export default function TargetCard({
         )}
         {catRows.length > 0 && (
           <div className="dc-stack" data-testid="cat-targets">
-            <h3 className="dc-subtitle">Per kategori</h3>
+            <h3 className="dc-section-title">Per kategori</h3>
             {catRows.map(({ c, status }) => (
               <div
                 key={c.id}

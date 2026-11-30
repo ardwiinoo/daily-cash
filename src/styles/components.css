@@ -21,7 +21,7 @@
   border-radius: var(--radius-card);
   font: inherit;
   font-size: var(--fs-16);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   cursor: pointer;
   transition:
     transform var(--dur-fast) var(--ease),
@@ -76,7 +76,7 @@
 }
 .dc-chip-active {
   border-width: var(--border-width-strong);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .dc-chip[data-color="mint"].dc-chip-active { background: var(--pastel-mint-fill); color: var(--pastel-mint-ink); border-color: var(--pastel-mint-ink); }
 .dc-chip[data-color="rose"].dc-chip-active { background: var(--pastel-rose-fill); color: var(--pastel-rose-ink); border-color: var(--pastel-rose-ink); }
@@ -145,7 +145,7 @@
 }
 .dc-sheet-title {
   font-size: var(--fs-18);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 /* Toast */
@@ -180,7 +180,7 @@
   background: transparent;
   color: var(--pastel-lavender-fill);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 @keyframes dc-toast-in {
@@ -217,7 +217,7 @@
 }
 .dc-nav-item[aria-current="page"] {
   color: var(--color-primary);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 /* Formulir dan auth */
@@ -272,7 +272,7 @@
 }
 .dc-error {
   color: var(--pastel-rose-ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 .dc-list {
   list-style: none;
@@ -285,7 +285,7 @@
 .dc-tag {
   color: var(--pastel-mint-ink);
   font-size: var(--fs-12);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 a {
   color: var(--color-primary);

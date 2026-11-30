@@ -1,0 +1,159 @@
+/* Ritme halaman, tombol kembali, tautan, bagian (Section), baris chip, tanggal, menu kategori. Hanya token. */
+
+/* Judul halaman: jarak kecil antara judul dan keterangan */
+.dc-page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-header);
+}
+
+/* Bagian: judul milik kartu di bawahnya (jarak atas lebih besar daripada jarak bawah) */
+.dc-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-section);
+  min-width: 0;
+}
+.dc-section + .dc-section,
+.dc-section > .dc-section {
+  margin-top: var(--gap-section-before);
+}
+.dc-section-title {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  color: var(--color-text-muted);
+}
+
+/* Tombol kembali */
+.dc-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4) 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-pill);
+  color: var(--color-primary);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transition: background-color var(--dur-base) var(--ease);
+}
+.dc-back:hover {
+  background: var(--pastel-lavender-fill);
+}
+.dc-back svg {
+  width: var(--space-6);
+  height: var(--space-6);
+  flex: none;
+}
+
+/* Tautan teks: warna aksen, tanpa garis bawah bawaan, target sentuh cukup */
+.dc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-primary);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+.dc-link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+/* Donat: lebar mengikuti wadah tetapi tidak melebihi batas, di tengah */
+.dc-donut {
+  width: 100%;
+  max-width: var(--chart-donut-max);
+  margin-inline: auto;
+}
+
+/* Baris chip kategori: tanpa bilah gulir bawaan, snap, petunjuk memudar di kanan bila masih bisa digeser */
+.dc-chips-wrap {
+  position: relative;
+  min-width: 0;
+}
+.dc-chips-wrap[data-more="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--fade-w);
+  background: linear-gradient(to right, transparent, var(--color-page) 80%);
+  pointer-events: none;
+}
+.dc-chips {
+  scrollbar-width: none;
+  padding: 0 var(--space-4) 0 0;
+  scroll-padding-inline: var(--space-4);
+}
+.dc-chips::-webkit-scrollbar {
+  display: none;
+}
+.dc-chip svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-right: var(--space-2);
+  flex: none;
+}
+
+/* Tanggal: input bawaan disembunyikan secara visual (tetap ada untuk showPicker dan pembaca layar) */
+.dc-visually-hidden-input {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Daftar kategori: nama di kiri, aksi ringkas di kanan */
+.dc-cat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.dc-cat-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dc-cat-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-cat-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+.dc-icon-only {
+  padding: 0;
+}
+.dc-icon-only svg {
+  width: var(--space-6);
+  height: var(--space-6);
+}
+.dc-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dc-menu-list .dc-btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* Kartu Data: Ekspor dan Zona berbahaya terpisah jelas (tindakan merusak tidak boleh menempel) */
+.dc-data-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-page);
+}
