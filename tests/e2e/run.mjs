@@ -3,7 +3,10 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
+import { createRequire } from "node:module";
 import pg from "pg";
+
+const webpush = createRequire(import.meta.url)("web-push");
 
 const adminUrl = process.env.TEST_ADMIN_DATABASE_URL;
 if (!adminUrl) {
@@ -39,6 +42,8 @@ try {
     stdio: "inherit",
   });
   if (mig.status !== 0) throw new Error("migrasi gagal");
+  // Kunci VAPID sekali pakai (sintetis) dan mode uji push: tidak menghubungi layanan push mana pun.
+  const vapid = webpush.generateVAPIDKeys();
   const r = spawnSync(process.execPath, [path.resolve("node_modules/@playwright/test/cli.js"), "test", ...process.argv.slice(2)], {
     env: {
       ...process.env,
@@ -47,6 +52,10 @@ try {
       APP_ORIGIN: "http://localhost:3100",
       AUTH_MIN_RESPONSE_MS: "100",
       NODE_ENV: "production",
+      PUSH_FAKE: "1",
+      VAPID_PUBLIC_KEY: vapid.publicKey,
+      VAPID_PRIVATE_KEY: vapid.privateKey,
+      VAPID_SUBJECT: "mailto:uji@example.test",
     },
     stdio: "inherit",
   });

@@ -230,8 +230,39 @@ PG_CONTAINER=<kontainer-postgres> /srv/kas/repo/scripts/invite.sh
 - Pembatasan laju (login 5 gagal / 15 menit, daftar 10 / jam) disimpan di memori proses: restart kontainer mengosongkannya.
 - Frasa pemulihan hilang = data pengguna hilang. Tidak ada cara pemulihan dari sisi server.
 
-## 13. Yang sengaja belum dilakukan
+## 13. [PEMILIK] Pengingat harian (Fase 5, Web Push)
+
+Pengingat memakai Web Push (VAPID). Tanpa kunci VAPID aplikasi tetap jalan; halaman Profil hanya menulis "Pengingat belum dikonfigurasi di server ini" dan penjadwal tidak aktif.
+
+1. Buat kunci sekali (di laptop setelah `npm ci`, atau di VPS):
+
+   ```bash
+   npm run vapid:keys
+   ```
+
+   Salin tiga baris keluarannya ke `/srv/kas/.env` (`chmod 600`). Isi `VAPID_SUBJECT` dengan `mailto:` alamat Anda. **Jangan** ditempel ke obrolan, PR, atau commit. Mengganti kunci membatalkan semua langganan yang ada (pengguna harus mengaktifkan ulang pengingat).
+2. Container hanya membaca `.env` saat dibuat ulang. Setelah mengubah `.env`:
+
+   ```bash
+   cd /srv/kas && docker compose --env-file .env -f repo/deploy/docker-compose.yml up -d --force-recreate app
+   ```
+
+3. Cek penjadwal aktif (satu baris per kejadian, tanpa data pengguna):
+
+   ```bash
+   docker logs kas-harian-app-1 2>&1 | grep -E 'scheduler_(started|disabled)'
+   ```
+
+   `scheduler_started` = aktif. `scheduler_disabled` = kunci VAPID belum terbaca.
+4. **Penerimaan [PEMILIK]:** di ponsel Android, buka aplikasi, Profil, Pengingat, ketuk **Aktifkan pengingat** (izin baru diminta setelah ketukan itu), lalu **Kirim tes**: notifikasi harus muncul. Di iPhone, pasang dulu ke layar utama (Bagikan, Tambah ke Layar Utama, iOS 16.4 ke atas), buka dari ikonnya, lalu ulangi langkah yang sama.
+5. Perilaku yang perlu diketahui:
+   - Penjadwal berjalan di dalam proses aplikasi (ticker tiap menit), satu instance. Notifikasi dikirim **paling banyak sekali per hari per pengguna** (klaim atomik di basis data sebelum mengirim), dalam jendela 30 menit sejak jam pilihan, hanya pada hari yang dipilih, dan dilewati bila hari itu sudah ada catatan. Restart kontainer tidak mengirim ganda; jam yang terlewat lebih dari 30 menit (mis. server mati) dilewati untuk hari itu.
+   - Isi notifikasi selalu umum ("Kas Harian: sudah catat pengeluaran hari ini?"), tanpa nama atau nominal.
+   - Respons 404/410 dari layanan push menghapus langganan itu otomatis.
+   - Tujuan push dibatasi ke layanan resmi (Google, Mozilla, Apple, Windows); alamat lain ditolak.
+
+## 14. Yang sengaja belum dilakukan
 
 - Supabase dan Vercel lama tetap berjalan dan tidak disentuh sampai Fase 7 (cutover) disetujui.
-- Fitur aplikasi (catat, riwayat, ringkasan, dst.) belum ada (Fase 3 dan seterusnya). Fase 2 menyediakan akun, sesi, enkripsi, dan API data.
+- Migrasi data lama dan cutover (Fase 7) belum dikerjakan; poles UI, aksesibilitas, dan anggaran kinerja penuh ada di Fase 6.
 - Kunci Gemini lama harus dicabut saat pembersihan (PRD bagian 11).

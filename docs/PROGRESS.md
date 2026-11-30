@@ -18,11 +18,17 @@
 
 - [x] 3a Catat, 3b kategori kustom, 3c Riwayat, 3d Profil (ekspor CSV, zona berbahaya), 3e antrean offline. Detail di `docs/DECISIONS.md`.
 
-## Fase 4: Ringkasan, chart, target (cabang `feat/fase-4-ringkasan-target`, ditumpuk di atas Fase 3)
+## Fase 4: Ringkasan, chart, target (selesai; cabang `feat/fase-4-ringkasan-target`)
 
-- [x] 4a. Ringkasan: kartu pemasukan/pengeluaran/saldo (saklar sembunyikan), donat per kategori (5 teratas + kategori lain, tautan ke Riwayat), kalimat "paling boros" dari data nyata, batang harian (rata-rata dan jatah harian), pemasukan vs pengeluaran 6 bulan. SVG buatan sendiri, 5,4 KB gzip (anggaran 30 KB), bergaris tepi, dengan padanan teks.
-- [x] 4b. Target bulanan (dan per kategori): kartu target, jatah harian tersisa, perkiraan akhir bulan (mulai hari ke-5), peringatan 80% dan 100% sekali per bulan di dalam aplikasi.
+- [x] 4a Ringkasan (donat, batang harian, 6 bulan, paling boros nyata; SVG sendiri 5,4 KB gzip), 4b target bulanan/per kategori dengan peringatan 80% dan 100% sekali per bulan.
 
-Belum bisa dibuktikan oleh agen (butuh GitHub/VPS): CI hijau di GitHub dan uji di produksi.
+## Fase 5: Pengingat (cabang `feat/fase-5-pengingat`, ditumpuk di atas Fase 4)
 
-Berikutnya: Fase 5 (pengingat Web Push), setelah PR Fase 3 dan 4 digabung.
+- [x] 5a. Langganan Web Push (VAPID, `web-push`), UI pengaturan di Profil (jam, hari, nyala/mati, Kirim tes, matikan di perangkat ini), izin hanya diminta setelah ketukan, anti SSRF pada alamat push.
+- [x] 5b. Penjadwal dalam proses (ticker tiap menit): sekali per hari per pengguna (klaim atomik), jendela 30 menit, lewati bila sudah ada catatan, 404/410 menghapus langganan, penjelasan batas iOS. Muatan notifikasi konstan tanpa data.
+
+Penerimaan [PEMILIK]: notifikasi tes di Android dan iPhone (dipasang ke layar utama); langkah di `docs/DEPLOY.md` bagian 13.
+
+Belum bisa dibuktikan oleh agen (butuh GitHub/VPS/perangkat): CI hijau di GitHub, pengiriman push nyata.
+
+Berikutnya: Fase 6 (poles UI dan kinerja), setelah PR Fase 4 dan 5 digabung.

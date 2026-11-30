@@ -8,10 +8,14 @@ const withPWAConfig = withPWA({
   // Jangan muat ulang halaman otomatis saat kembali daring: form yang sedang diisi bisa hilang,
   // dan antrean offline sudah mengirim ulang sendiri.
   reloadOnOnline: false,
+  // Service worker tambahan untuk Web Push (worker/index.ts).
+  customWorkerSrc: "worker",
 });
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // web-push memakai modul bawaan Node; jangan dibundel.
+  serverExternalPackages: ["web-push"],
   // Subresource Integrity untuk berkas JS statis (PRD 13).
   experimental: { sri: { algorithm: "sha256" } },
   poweredByHeader: false,
