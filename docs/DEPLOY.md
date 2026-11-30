@@ -16,7 +16,7 @@ Internet ──► Caddy (host :443) ──► kontainer kas-harian-app-1 (127.0
                                    Postgres (kontainer yang sudah ada), database dailycash
 ```
 
-Isi di tempat: `/opt/kas-harian/` berisi `.env` (chmod 600), `repo/` (checkout publik), `remote-deploy.sh` (salinan skrip), `.last_good_tag`.
+Isi di tempat: `/srv/kas/` berisi `.env` (chmod 600), `repo/` (checkout publik), `remote-deploy.sh` (salinan skrip), `.last_good_tag`.
 
 ---
 
@@ -79,10 +79,10 @@ Nama host Postgres di `DATABASE_URL` = nama kontainer Postgres di jaringan itu.
 ## 4. [PEMILIK] Folder, checkout, dan `.env`
 
 ```bash
-sudo mkdir -p /opt/kas-harian && sudo chown "$USER": /opt/kas-harian
-cd /opt/kas-harian
+sudo mkdir -p /srv/kas && sudo chown "$USER": /srv/kas
+cd /srv/kas
 git clone https://github.com/ardwiinoo/daily-cash.git repo
-cp repo/.env.example .env
+cp repo/.env.example .env      # berkas contoh ada di git (nilai kosong)
 chmod 600 .env
 $EDITOR .env
 ```
@@ -111,25 +111,27 @@ Pilih salah satu:
 Pola mengikuti `deploy.yml` proyek Tunas: secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, variabel (vars) `APP_DIR`, dan `appleboy/ssh-action@v1.2.5`. Nama lain tidak dipakai.
 
 1. Di laptop: `ssh-keygen -t ed25519 -f kas-deploy -C "kas-deploy ci" -N ""` (kunci khusus deploy, jangan dipakai untuk hal lain).
-2. Di VPS: tambahkan kunci **publik** ke `~/.ssh/authorized_keys` user deploy. User itu harus boleh menjalankan `docker` dan menulis `APP_DIR` (mis. `/opt/kas-harian`, lihat langkah 4).
+2. Di VPS: tambahkan kunci **publik** ke `~/.ssh/authorized_keys` user deploy. User itu harus boleh menjalankan `docker` dan menulis `APP_DIR` (mis. `/srv/kas`, lihat langkah 4).
 3. Salin skrip deploy ke `APP_DIR` (di luar checkout git, supaya perubahan di repo tidak otomatis mengubah apa yang dijalankan CI dengan kunci ini; salin ulang manual bila skrip berubah):
 
    ```bash
-   cp /opt/kas-harian/repo/deploy/remote-deploy.sh /opt/kas-harian/remote-deploy.sh
-   chmod 755 /opt/kas-harian/remote-deploy.sh
+   cp /srv/kas/repo/deploy/remote-deploy.sh /srv/kas/remote-deploy.sh
+   chmod 755 /srv/kas/remote-deploy.sh
    ```
 
 4. Di GitHub repo `daily-cash` → Settings → Secrets and variables → Actions:
    - Secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (isi **kunci privat** `kas-deploy`; setelah itu hapus berkas di laptop atau simpan di pengelola kata sandi).
-   - Variables: `APP_DIR` = `/opt/kas-harian`.
+   - Variables: `APP_DIR` = `/srv/kas`.
 5. Tanpa `VPS_HOST`, job deploy hanya memberi peringatan dan melewati deploy (image tetap didorong ke GHCR), seperti di Tunas.
 
 Catatan: `appleboy/ssh-action` mengirim skrip lewat SSH, jadi kunci ini **tidak** bisa dibatasi dengan `command=` di `authorized_keys`. Tindakan yang masuk akal: kunci khusus, user non-root yang hanya punya akses docker, dan jangan dipakai di tempat lain. Aksi ini juga tidak memverifikasi sidik jari host kecuali input `fingerprint` diisi; Tunas tidak memakainya, jadi di sini juga tidak.
 
 ## 7. [PEMILIK] Blok Caddy baru (tanpa menyentuh blok lain)
 
+> **Periksa dulu pola `import` di Caddyfile utama** (mis. `grep -n import /etc/caddy/Caddyfile`). Di VPS ini polanya `sites/*.conf`, jadi berkas **harus** berakhiran `.conf` (bukan `.caddy`), kalau tidak Caddy mengabaikannya tanpa pesan. Bila polanya berbeda, sesuaikan nama berkas.
+
 ```bash
-sudo cp /opt/kas-harian/repo/deploy/caddy/kas.caddy /etc/caddy/sites/kas.caddy
+sudo cp /srv/kas/repo/deploy/caddy/kas.conf /etc/caddy/sites/kas.conf
 sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy      # hanya bila validate lulus
 ```
@@ -141,14 +143,14 @@ curl -sI https://tunas.<domain-tunas-kamu>/ | head -1     # situs lain masih nor
 curl -s https://kas.ardwiinoo.my.id/api/healthz            # setelah deploy pertama: {"status":"ok"}
 ```
 
-Bila `caddy validate` gagal, hapus `/etc/caddy/sites/kas.caddy` dan jangan reload. Pastikan Caddyfile utama memuat `import sites/*` (atau sejenisnya).
+Bila `caddy validate` gagal, hapus `/etc/caddy/sites/kas.conf` dan jangan reload. Pastikan Caddyfile utama memuat `import sites/*.conf`.
 
 ## 8. [PEMILIK] Deploy pertama
 
 Setelah PR Fase 1 digabung ke `main`, CI membangun image, mendorong ke GHCR, lalu menjalankan deploy lewat SSH. Atau manual di VPS (urutan sama dengan skrip: **migrasi dulu**):
 
 ```bash
-cd /opt/kas-harian
+cd /srv/kas
 export IMAGE_TAG=<sha-commit-penuh-40-karakter>
 docker compose --env-file .env -f repo/deploy/docker-compose.yml --profile tools run --rm migrate
 docker compose --env-file .env -f repo/deploy/docker-compose.yml up -d app
@@ -205,7 +207,7 @@ Catat tanggal uji pulih yang berhasil.
 Skrip deploy otomatis kembali ke versi sehat terakhir bila versi baru tidak healthy dalam 2 menit. Manual:
 
 ```bash
-cd /opt/kas-harian && cat .last_good_tag
+cd /srv/kas && cat .last_good_tag
 export IMAGE_TAG=<sha-lama>
 docker compose --env-file .env -f repo/deploy/docker-compose.yml up -d app
 ```
