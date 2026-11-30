@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { at, revealLazy, afterVaultSaved, freshUser, keys, makeInvite, newContext, quickAdd, watch } from "./helpers";
+import { at, fixClock, revealLazy, afterVaultSaved, freshUser, keys, makeInvite, newContext, quickAdd, watch } from "./helpers";
 
 // Fase 6b: aksesibilitas otomatis dengan axe (WCAG 2.0/2.1/2.2 A dan AA + praktik baik).
 // Gerbang PRD: tanpa pelanggaran serius. Di sini lebih ketat: tanpa pelanggaran APA PUN pada aturan WCAG A/AA
@@ -54,7 +54,7 @@ test.describe("Aksesibilitas (axe)", () => {
   test("aplikasi: Catat, Riwayat, Ringkasan, Profil dengan data, sheet, toast, chart, target", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.clock.setFixedTime(at(2026, 12, 15, 12, 0));
+    await fixClock(page, at(2026, 12, 15, 12, 0));
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { at, afterVaultSaved, freshUser, quickAdd } from "./helpers";
+import { at, fixClock, afterVaultSaved, freshUser, quickAdd } from "./helpers";
 
 // Fase 4: Ringkasan, chart SVG, target bulanan dan peringatan (PRD 8.5, 8.6).
 // Hanya data sintetis. Jam dipalsukan (setFixedTime) agar hari/bulan tetap dan hitungan bisa dipastikan.
@@ -34,7 +34,7 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
 
   test("donat, batang harian, 6 bulan: angka nyata, padanan teks, garis tepi, tautan ke Riwayat", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
-    await page.clock.setFixedTime(at(2026, 12, 15, 12, 0)); // 15 Des 2026
+    await fixClock(page, at(2026, 12, 15, 12, 0)); // 15 Des 2026
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
 
@@ -139,7 +139,7 @@ test.describe("Ringkasan dan chart (PRD 8.5)", () => {
 test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
   test("kartu target, jatah harian, perkiraan; peringatan 80% dan 100% sekali per bulan; bertahan setelah muat ulang", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
-    await page.clock.setFixedTime(at(2026, 12, 10, 12, 0)); // 10 Des 2026: sisa 22 hari
+    await fixClock(page, at(2026, 12, 10, 12, 0)); // 10 Des 2026: sisa 22 hari
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
     await setTarget(page, "100000");
@@ -195,7 +195,7 @@ test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
     expect(color).not.toBe("rgb(255, 0, 0)");
 
     // ganti bulan: target tetap berlaku, peringatan dihitung ulang untuk bulan baru
-    await page.clock.setFixedTime(at(2027, 1, 10, 12, 0));
+    await fixClock(page, at(2027, 1, 10, 12, 0));
     await page.reload();
     await expect(page.getByTestId("month-label")).toHaveAttribute("data-month", "2027-01");
     await expect(page.getByTestId("target-used")).toHaveText("Rp 0 dari Rp 100.000"); // target tetap, pemakaian baru
@@ -207,7 +207,7 @@ test.describe("Target bulanan dan peringatan (PRD 8.6)", () => {
 
   test("tanpa target (0): tanpa kartu progres dan tanpa peringatan; target per kategori memperingatkan sendiri", async ({ browser }) => {
     const { page, problems } = await freshUser(browser);
-    await page.clock.setFixedTime(at(2026, 12, 3, 12, 0));
+    await fixClock(page, at(2026, 12, 3, 12, 0));
     await page.reload();
     await expect(page.getByTestId("greeting")).toBeVisible();
     await expect(page.getByTestId("home-target")).toHaveCount(0);

@@ -161,6 +161,31 @@ export const toastAction = (page: Page) => page.locator(".dc-toast-action");
 /** Instan untuk waktu dinding Asia/Jakarta (UTC+7), tidak bergantung pada zona waktu mesin pengujian. */
 export const at = (y: number, m: number, d: number, hour = 12, min = 0) => new Date(Date.UTC(y, m - 1, d, hour - TZ_OFFSET_H, min, 0));
 
+/**
+ * Membekukan jam peramban pada instan tertentu, sejak awal SETIAP dokumen (skrip init) dan juga halaman yang
+ * sedang terbuka. Pengganti page.clock.setFixedTime: di Linux/CI sesekali ada dokumen yang sempat membaca
+ * jam 0 (1970-01-01) sebelum jam palsu aktif, sehingga aplikasi meminta bulan 1970 dan server menjawab 400.
+ */
+export async function fixClock(page: Page, when: Date) {
+  const t = when.getTime();
+  const install = (now: number) => {
+    const Real = Date;
+    class Fixed extends Real {
+      constructor(...a: unknown[]) {
+        if (a.length === 0) super(now);
+        // @ts-expect-error: spread ke konstruktor Date
+        else super(...a);
+      }
+      static now() {
+        return now;
+      }
+    }
+    (globalThis as { Date: DateConstructor }).Date = Fixed as unknown as DateConstructor;
+  };
+  await page.addInitScript(install, t);
+  await page.evaluate(install, t);
+}
+
 /** Tanggal (YYYY-MM-DD) di Asia/Jakarta, digeser offsetDays hari dari sekarang. */
 export const jktDate = (offsetDays = 0) => new Date(Date.now() + TZ_OFFSET_H * 3600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
