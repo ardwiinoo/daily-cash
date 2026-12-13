@@ -10,6 +10,7 @@ const ROUTES = [
   { name: "ringkasan", path: "/ringkasan" },
   { name: "riwayat", path: "/riwayat" },
   { name: "profil", path: "/profil" },
+  { name: "langganan", path: "/langganan" },
   { name: "kategori", path: "/profil/kategori" },
 ] as const;
 

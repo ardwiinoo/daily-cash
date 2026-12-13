@@ -2,13 +2,15 @@
 
 import { useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { EntryRow, SwipeRow } from "@/components/app/EntryRow";
+import { EntryRow } from "@/components/app/EntryRow";
+import { SwipeRow } from "@/components/app/SwipeRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { useData } from "@/lib/data/store";
-import { addMonths, currentMonth, formatDayLabel, formatMonthLabel } from "@/lib/domain/dates";
+import { addMonths, currentMonth, formatMonthLabel } from "@/lib/domain/dates";
+import { formatDayLabel } from "@/lib/domain/dates-day";
 import { filterEntries, groupByDay, totals, type Entry, type Filter } from "@/lib/domain/history";
 import { formatRupiah } from "@/lib/domain/money";
 
@@ -145,9 +147,13 @@ export default function RiwayatPage() {
               </div>
               <div className="dc-rows">
                 {g.entries.map((e) => (
-                  <SwipeRow key={e.id} onSwipeDelete={() => swipeDelete(e)}>
-                    <EntryRow entry={e} categories={d.categories} onOpen={setEditing} />
-                  </SwipeRow>
+                  e.sub ? (
+                    <EntryRow key={e.id} entry={e} categories={d.categories} onOpen={setEditing} />
+                  ) : (
+                    <SwipeRow key={e.id} onSwipeDelete={() => swipeDelete(e)}>
+                      <EntryRow entry={e} categories={d.categories} onOpen={setEditing} />
+                    </SwipeRow>
+                  )
                 ))}
               </div>
             </section>

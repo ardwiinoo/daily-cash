@@ -56,6 +56,7 @@ export default function RingkasanPage() {
   const donut = useMemo(() => expenseByCategory(list, d.categories), [list, d.categories]);
   const boros = useMemo(() => biggestSpend(list, d.categories), [list, d.categories]);
   const money = (n: number) => (hidden ? "Rp •••••" : formatRupiah(n));
+  const subPaid = list.filter((e) => e.sub).reduce((a, e) => a + e.amt, 0);
 
   return (
     <>
@@ -110,6 +111,11 @@ export default function RingkasanPage() {
                   </span>
                 </div>
               </div>
+              {subPaid > 0 && (
+                <p className="dc-subtitle" data-testid="sum-subs">
+                  Termasuk langganan {money(subPaid)}
+                </p>
+              )}
               <Button
                 variant="secondary"
                 aria-pressed={!hidden}

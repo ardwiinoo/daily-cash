@@ -16,6 +16,7 @@ import { currentMonth, formatShortDate, monthKeyOf, todayLocal } from "@/lib/dom
 import { greeting } from "@/lib/domain/greeting";
 import { totals } from "@/lib/domain/history";
 import { applyKey, formatRupiah } from "@/lib/domain/money";
+import { upcomingIn } from "@/lib/domain/subscriptions";
 
 function yesterdayLocal(): string {
   const n = new Date();
@@ -52,6 +53,8 @@ export default function CatatPage() {
   const sum = useMemo(() => totals(monthEntries ?? []), [monthEntries]);
   const todays = (monthEntries ?? []).filter((e) => e.occurredOn === today);
   const hidden = d.vault.prefs.hideBalance;
+  // tagihan langganan yang belum jatuh tempo bulan ini (yang sudah jatuh tempo sudah ada di saldo)
+  const upcomingSubs = upcomingIn(d.vault.subs, month, today).reduce((a, c) => a + c.amt, 0);
 
   function setType(t: CategoryType) {
     setCatId(undefined);
@@ -110,7 +113,7 @@ export default function CatatPage() {
         <div className="dc-between">
           <div>
             <p className="dc-label">Saldo bulan ini</p>
-            <p className="dc-balance" data-testid="balance">
+            <p className={`dc-balance ${sum.saldo < 0 && !hidden ? "dc-neg" : ""}`} data-testid="balance">
               {hidden ? "Rp •••••" : formatRupiah(sum.saldo)}
             </p>
           </div>
@@ -124,6 +127,12 @@ export default function CatatPage() {
             {hidden ? "Tampilkan" : "Sembunyikan"}
           </Button>
         </div>
+        {upcomingSubs > 0 && (
+          <p className="dc-subtitle dc-mt" data-testid="home-subs">
+            Langganan akan datang {hidden ? "Rp •••••" : formatRupiah(upcomingSubs)} · sisa{" "}
+            <strong className={sum.saldo - upcomingSubs < 0 && !hidden ? "dc-neg" : ""}>{hidden ? "Rp •••••" : formatRupiah(sum.saldo - upcomingSubs)}</strong>
+          </p>
+        )}
         {d.vault.target > 0 && (
           <div className="dc-stack dc-mt" data-testid="home-target">
             <progress className="dc-progress" max={d.vault.target} value={Math.min(sum.out, d.vault.target)} data-level={sum.out > d.vault.target ? "over" : sum.out >= d.vault.target * 0.8 ? "warn" : "ok"} aria-label="Terpakai dari target bulan ini" />

@@ -64,6 +64,12 @@
   text-underline-offset: var(--space-1);
 }
 
+.dc-link-inline {
+  color: var(--color-primary);
+  font-weight: var(--fw-semibold);
+  text-underline-offset: var(--space-1);
+}
+
 /* Donat: lebar mengikuti wadah tetapi tidak melebihi batas, di tengah */
 .dc-donut {
   width: 100%;
