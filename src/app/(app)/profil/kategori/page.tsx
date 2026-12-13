@@ -10,7 +10,8 @@ import Section from "@/components/ui/Section";
 import Sheet from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { useData } from "@/lib/data/store";
-import { categoriesOfType, isProtected, moveCategory, removeCategory, setArchived, type Category, type CategoryType } from "@/lib/domain/categories";
+import { isProtected, type Category, type CategoryType } from "@/lib/domain/categories";
+import { categoriesOfType, moveCategory, removeCategory, setArchived } from "@/lib/domain/categories-edit";
 
 export default function KategoriPage() {
   const d = useData();

@@ -6,7 +6,8 @@ import { api } from "@/lib/client-api";
 import { decryptEntry, decryptVault, encryptEntry, encryptVault } from "@/lib/crypto/aead";
 import { fromB64u, toB64u } from "@/lib/crypto/encoding";
 import { loadAccount, type StoredAccount } from "@/lib/crypto/keystore";
-import { chunkRange, isFuture, isValidDate, localIso, monthKeyOf, monthRange } from "@/lib/domain/dates";
+import { chunkRange, isFuture, isValidDate, localIso, monthKeyOf, monthRange, todayLocal } from "@/lib/domain/dates";
+import { dueEntries } from "@/lib/domain/subscriptions";
 import type { Category } from "@/lib/domain/categories";
 import { sortEntries, type Entry } from "@/lib/domain/history";
 import { defaultVault, normalizeVault, type VaultData } from "@/lib/domain/vault-model";
@@ -299,9 +300,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const putsHere = Object.values(puts).filter((p) => monthKeyOf(p.occurredOn) === month);
       const server2 = base.filter((e) => !puts[e.id]); // salinan lama yang sedang ditimpa (termasuk pindah bulan)
       const merged = [...server2.filter((e) => !deletes[e.id]), ...putsHere.filter((p) => !deletes[p.id]).map((p) => ({ ...p, pending: true }))];
-      return sortEntries(merged);
+      // tagihan langganan yang sudah jatuh tempo ikut dihitung sebagai pengeluaran (tidak ada di server)
+      return sortEntries([...merged, ...dueEntries(vault.subs, month, todayLocal())]);
     },
-    [server, puts, deletes],
+    [server, puts, deletes, vault.subs],
   );
 
   const findEntry = useCallback(
