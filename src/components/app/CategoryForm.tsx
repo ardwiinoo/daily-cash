@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Button from "@/components/ui/Button";
-import { ICONS, PASTELS, addCategory, validateName, validateStyle, type Category, type CategoryType, type PastelName } from "@/lib/domain/categories";
+import { ICONS, PASTELS, type Category, type CategoryType, type PastelName } from "@/lib/domain/categories";
+import { addCategory, validateName, validateStyle } from "@/lib/domain/categories-edit";
 import { useData } from "@/lib/data/store";
 
 const COLOR_LABEL: Record<PastelName, string> = {

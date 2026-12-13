@@ -283,3 +283,11 @@ Kerangka (React + router Next) sudah ±128 KiB; sisa anggaran untuk kode aplikas
 - **Pengingat tanpa VAPID:** bukan kartu kuning lagi; hanya satu kalimat netral dan semua kontrol disembunyikan.
 - Juga dirapikan: teks tengah donat tidak lagi menyentuh cincin; label sumbu "30" dan "31" tidak bertumpuk.
 - Anggaran kinerja tetap lulus (Pixel 5, 4G lambat, CPU 4x): JS awal 149,7 KiB maksimum (batas 150; tipis seperti sebelumnya), LCP Ringkasan ±2,2 dtk, CLS 0.
+
+## Fitur Langganan (cabang `feat/langganan`, dari `feat/ui-mobile-polish`)
+- **Tujuan:** menyimpan daftar langganan (nama, nominal, bulanan/tahunan, tanggal tagih, status Aktif/Berhenti) supaya data bulanan otomatis ikut terpotong. PRD tidak membahas fitur ini; tidak menyentuh bagian 6, 7, 11.
+- **Penyimpanan:** di dalam vault terenkripsi (`vault.subs`, maks 60), jadi tanpa migrasi DB dan tetap E2EE. Auth/E2EE tidak diubah.
+- **Tagihan dihitung, bukan disimpan:** tagihan yang sudah jatuh tempo (<= hari ini) disuntik sebagai entri keluar virtual (`sub:<id>:<tanggal>`) di `view()` store, sehingga saldo, Ringkasan, donat, target, dan Riwayat ikut berubah. Saldo boleh minus dan tampil minus. Yang akan datang ditampilkan terpisah ("Langganan akan datang", "sisa") dan belum memotong saldo. Tanggal 29-31 dijepit ke akhir bulan.
+- **Ubah nominal** pada langganan berjalan = tutup yang lama (sampai kemarin) + buat baru mulai hari ini, supaya riwayat lama tidak berubah. "Langganan lagi" = salinan baru mulai hari ini. Berhenti = status Berhenti (tanpa jeda).
+- **Posisi:** tab ke-5 "Langganan" di navigasi bawah, ditambah satu baris ringkas di Catat dan Ringkasan. Baris langganan di Riwayat menaut ke halaman Langganan dan tidak bisa digeser-hapus. Halaman Langganan tidak ikut preferensi sembunyikan saldo.
+- **Anggaran JS (PRD 9.2):** fitur menambah kode di bundel awal, jadi dipisah supaya tetap <= 150 KiB: `SwipeRow`, `subscriptions-view`, `categories-edit`, `dates-day` jadi modul terpisah; form Langganan dimuat malas; validasi ikon vault disederhanakan (teks non-ASCII pendek). Margin tersisa tipis (Ringkasan ~150 B, Profil ~370 B, Catat ~620 B dari 153600 B). Gerbang tidak dilonggarkan. Fitur berikutnya yang menambah JS awal harus memisahkan kode lagi.

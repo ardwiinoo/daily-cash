@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { addCategory, activeCategories, defaultCategories, moveCategory, removeCategory, setArchived, updateCategory, validateName } from "@/lib/domain/categories";
+import { activeCategories, defaultCategories } from "@/lib/domain/categories";
+import { addCategory, moveCategory, removeCategory, setArchived, updateCategory, validateName } from "@/lib/domain/categories-edit";
 import { entriesToCsv } from "@/lib/domain/csv";
-import { addMonths, chunkRange, currentMonth, daysInMonth, formatDayLabel, isFuture, isValidDate, localIso, monthRange, todayLocal } from "@/lib/domain/dates";
+import { formatDayLabel } from "@/lib/domain/dates-day";
+import { addMonths, chunkRange, currentMonth, daysInMonth, isFuture, isValidDate, localIso, monthRange, todayLocal } from "@/lib/domain/dates";
 import { greeting, partOfDay } from "@/lib/domain/greeting";
 import { filterEntries, groupByDay, overlayPending, totals, type Entry } from "@/lib/domain/history";
 import { MAX_AMOUNT, applyKey, formatRupiah, parseAmount } from "@/lib/domain/money";

@@ -10,6 +10,8 @@ export type Entry = {
   ts: string;
   /** menunggu sinkron ke server (antrean offline) */
   pending?: boolean;
+  /** tagihan langganan otomatis (bukan catatan di server): tidak bisa diubah/dihapus dari riwayat */
+  sub?: true;
 };
 
 export type DayGroup = { date: string; entries: Entry[]; totalIn: number; totalOut: number };

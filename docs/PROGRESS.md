@@ -41,3 +41,6 @@ Belum bisa dibuktikan oleh agen (butuh GitHub/VPS/perangkat): CI hijau di GitHub
 Belum bisa dibuktikan oleh agen (butuh GitHub/VPS/perangkat): CI hijau di GitHub dan uji di produksi.
 
 Berikutnya: Fase 7 (migrasi data dan cutover, dipimpin pemilik), setelah PR Fase 4 sampai 6 digabung.
+
+## Tambahan: Langganan (cabang `feat/langganan`)
+- [x] Daftar langganan terenkripsi di vault, tagihan otomatis memotong saldo (bisa minus), tab "Langganan", ringkasan di Catat/Ringkasan, tes unit (12) dan e2e (3), a11y dan overflow 360 px lulus.

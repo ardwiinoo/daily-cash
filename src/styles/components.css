@@ -203,7 +203,7 @@
 }
 .dc-nav-item {
   flex: 1;
-  max-width: calc(var(--content-max) / 4);
+  max-width: calc(var(--content-max) / 5);
   min-height: var(--nav-h);
   display: flex;
   flex-direction: column;

@@ -49,14 +49,6 @@ export function formatMonthLabel(key: string): string {
   return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date(y, m - 1, 1));
 }
 
-export function formatDayLabel(date: string, now: Date = new Date()): string {
-  if (date === todayLocal(now)) return "Hari ini";
-  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (date === todayLocal(y)) return "Kemarin";
-  const [yy, mm, dd] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "short" }).format(new Date(yy, mm - 1, dd));
-}
-
 /** Pecah rentang [from, to] menjadi potongan <= maxDays hari (batas API 400 hari). */
 export function chunkRange(from: string, to: string, maxDays = 366): Array<{ from: string; to: string }> {
   const out: Array<{ from: string; to: string }> = [];

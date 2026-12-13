@@ -1,4 +1,6 @@
-import { PASTELS, defaultCategories, isProtected, type Category, type CategoryType, ICONS } from "./categories";
+import { isValidDate } from "./dates";
+import { cleanSubs, type Subscription } from "./subscriptions";
+import { PASTELS, defaultCategories, isProtected, type Category, type CategoryType } from "./categories";
 
 // Isi vault (pengaturan terenkripsi, PRD 7.2): nama, kategori, preferensi tampilan.
 // Target bulanan menyusul di Fase 4.
@@ -15,6 +17,8 @@ export type VaultData = {
   catTargets: Record<string, number>;
   /** peringatan yang sudah ditampilkan: bulan -> kunci (sekali per ambang per bulan) */
   alerts: Record<string, string[]>;
+  /** langganan (tagihan berulang); tagihan jatuh tempo otomatis menjadi pengeluaran */
+  subs: Subscription[];
   prefs: {
     /** saldo disembunyikan (bawaan: tersembunyi) */
     hideBalance: boolean;
@@ -24,7 +28,7 @@ export type VaultData = {
 };
 
 export function defaultVault(): VaultData {
-  return { v: 1, name: "", categories: defaultCategories(), target: 0, catTargets: {}, alerts: {}, prefs: { hideBalance: true, lastType: "out", lastCat: {} } };
+  return { v: 1, name: "", categories: defaultCategories(), target: 0, catTargets: {}, alerts: {}, subs: [], prefs: { hideBalance: true, lastType: "out", lastCat: {} } };
 }
 
 function cleanCategory(c: unknown, i: number): Category | null {
@@ -36,7 +40,8 @@ function cleanCategory(c: unknown, i: number): Category | null {
     nama: o.nama.slice(0, 20),
     tipe: o.tipe,
     warna: (PASTELS as readonly string[]).includes(o.warna as string) ? (o.warna as Category["warna"]) : "lavender",
-    ikon: (ICONS as readonly string[]).includes(o.ikon as string) ? (o.ikon as string) : "📦",
+    // ikon hanya teks pendek (daftar pilihan lengkap ada di form kategori yang dimuat malas; di sini cukup aman)
+    ikon: typeof o.ikon === "string" && o.ikon.length <= 8 && /^[^\x00-\x7F]/.test(o.ikon) ? o.ikon : "📦",
     urutan: Number.isFinite(o.urutan) ? (o.urutan as number) : i,
     arsip: o.arsip === true,
   };
@@ -84,6 +89,7 @@ export function normalizeVault(raw: unknown): VaultData {
     target: cleanAmount(o.target),
     catTargets: cleanTargets(o.catTargets, cats),
     alerts: cleanAlerts(o.alerts),
+    subs: cleanSubs(o.subs, isValidDate),
     prefs: {
       hideBalance: typeof p.hideBalance === "boolean" ? p.hideBalance : true,
       lastType: p.lastType === "in" ? "in" : "out",
