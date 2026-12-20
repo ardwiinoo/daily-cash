@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Kas Harian v3: PWA pencatat uang harian. Next.js, TypeScript, Prisma, Postgres. Bahasa produk dan UI: Indonesia. Pengembangan **spec-driven** dengan OpenSpec.
+
+## Cara kerja (wajib)
+
+1. **Spec dulu, kode kemudian.** Perilaku didefinisikan di `openspec/specs/` dan di *change* aktif `openspec/changes/<nama>/`. Jangan menambah perilaku yang tidak ada di spec. Bila spec salah atau kurang, ubah spec lewat change, bukan diam-diam di kode.
+2. Satu change = satu cabang = satu PR. Urutan kerja: baca `proposal.md`, spec delta, `design.md`, lalu kerjakan `tasks.md` berurutan dan centang saat selesai. Setelah PR digabung, arsipkan change (`/opsx:archive`).
+3. Setiap `#### Scenario` di spec harus punya tes (unit, db, atau e2e). Nama tes menyebut nama requirement-nya.
+4. **Next.js di repo ini bisa berbeda dari pengetahuan umum.** Baca panduan terkait di `node_modules/next/dist/docs/` sebelum menulis kode Next. Perhatikan peringatan deprecasi. Hal yang sama untuk Prisma.
+5. Keputusan kecil yang tidak menyentuh keamanan atau data: putuskan, lalu catat di `docs/DECISIONS.md` (lokal, tidak di-commit) dan sebut di laporan. Keputusan yang menyentuh keamanan, enkripsi, atau bentuk data: berhenti dan tanya pemilik.
+6. Laporan saat selesai: (a) apa yang selesai, (b) bukti (perintah dan hasil), (c) keputusan sendiri, (d) hal yang butuh pemilik. Singkat.
+
+`docs/` tidak di-commit dan tidak terbaca di mesin lain. Semua yang agen perlu tahu ada di berkas ini dan di `openspec/`.
+
+## Rahasia dan data
+
+- Jangan pernah menulis kunci, token, `DATABASE_URL`, kunci VAPID, frasa pemulihan, atau isi `.env` ke kode, log, PR, atau laporan. Hanya `.env.example` dengan nilai kosong. Tidak ada berkas rahasia di VPS (rahasia ada di Infisical, ditulis ke tmpfs oleh pipeline).
+- Tes memakai data sintetis. Jangan mencetak isi catatan, nominal, nama langganan, atau frasa di log.
+- Server **tidak boleh** memuat nominal, kategori, catatan, nama, atau data langganan dalam bentuk terbaca. Hanya ciphertext dan metadata minimum (`occurred_on`, ukuran, `user_id`).
+
+## Aturan keamanan yang tidak boleh dilanggar
+
+- Identitas pengguna hanya dari cookie sesi di server. Tidak ada parameter `userId`/`userCode` dari klien. Rute baru wajib ditambahkan ke tes IDOR.
+- Tabel pengguna memakai RLS (`FORCE`), kebijakan `NULLIF(current_setting('app.user_id', true), '')::uuid`. Akses lintas pengguna hanya lewat fungsi `SECURITY DEFINER` yang sempit.
+- Kripto hanya WebCrypto dan pustaka teraudit (`@scure/bip39`, `@noble/hashes`). Dilarang membuat primitif sendiri. AES-256-GCM dengan AAD `user_id ‖ entry_id ‖ key_version ‖ v`. Ciphertext yang diubah satu bit harus ditolak (tes).
+- CSP dengan nonce, tanpa `unsafe-inline` untuk skrip. Service Worker hanya men-cache aset statis (`/_next/static/`, gambar, font), **tidak pernah** halaman, RSC, atau `/api/*`.
+- Aplikasi hanya terikat ke `127.0.0.1` di host. IP klien = entri terakhir `X-Forwarded-For`.
+
+## Prinsip produk yang memengaruhi kode
+
+- **Yang memotong saldo hanya catatan nyata.** Prakiraan (mis. tagihan langganan yang belum ditandai dibayar) tidak pernah masuk ke saldo, ringkasan, donat, atau "terpakai" target.
+- Status tagihan langganan **diturunkan**, bukan kolom: ada entri dengan id `subEntryId(subId, period)` = dibayar; ada kunci di `vault.skips` = dilewati; selain itu menunggu atau terlambat. Lihat spec `subscriptions`.
+- Semua hitungan tanggal menerima "hari ini" sebagai argumen (tanpa memanggil jam global di logika murni) agar dapat dites dengan jam palsu.
+- Uang = bilangan bulat rupiah. Tidak ada `Float`.
+
+## Kode dan gaya
+
+- Logika domain murni di `src/lib/domain/*` tanpa efek samping dan tanpa impor React; diuji unit.
+- Rute API ditulis sebagai fungsi murni `Request -> Response` di `src/lib/api/*`; `route.ts` hanya membungkus. Memudahkan tes dengan Postgres sungguhan.
+- Semua warna, ukuran, dan font lewat variabel di `src/styles/tokens.css`. Dilarang nilai heksa, angka piksel, atau `font-size` di luar token (dipindai di CI; pengecualian lewat komentar `token-ok`).
+- Tanpa `alert`/`confirm` bawaan peramban; pakai sheet dan toast.
+- Teks UI Bahasa Indonesia, nada lembut, tidak menghakimi.
+- Pin versi **eksak** untuk `next`, `prisma`, `@prisma/client`, `@prisma/adapter-pg`. `npm audit` tanpa temuan tinggi adalah gerbang CI.
+
+## Anggaran dan kualitas (gerbang CI)
+
+- JS awal ≤ 150 KiB gzip per rute; LCP ≤ 2,5 dtk; CLS ≤ 0,1 (profil ponsel menengah, 4G lambat). Kerangka sudah ±128 KiB, jadi pecah kode (muat malas sheet, halaman berat, daftar kata) sejak awal.
+- axe tanpa pelanggaran WCAG A/AA di semua layar dan keadaan.
+- Tes e2e dikunci ke zona `Asia/Jakarta` dan `id-ID`; jam palsu dibuat dari waktu dinding Jakarta; verifikasi juga dengan `TZ=UTC`.
+
+## Perintah
+
+(Diisi oleh change `fondasi`: `npm run lint`, `typecheck`, `test:unit`, `test:db`, `test:e2e`, `tokens`, `budget`, `scan:secrets`.)
+
+## Deploy
+
+Ke VPS core-01 dengan pola repo `infra`: image ke GHCR, Trivy sebelum push, deploy lewat user `deployer` dan perintah `app-deploy kas <sha>` (forced command), rahasia dari Infisical lewat OIDC, tanpa berkas rahasia di server. Jangan menambah jalur deploy lain.
