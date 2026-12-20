@@ -1,32 +1,48 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Konteks proyek: hanya batasan yang tidak bisa disimpulkan agen dari kode.
+context: |
+  Bahasa: semua artefak (proposal, design, spec, tasks) ditulis dalam Bahasa Indonesia.
+  Kata kunci format OpenSpec tetap bahasa Inggris: "## ADDED Requirements", "### Requirement",
+  "#### Scenario", WHEN, THEN, SHALL.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Produk: Kas Harian, PWA pencatat uang harian untuk pemilik dan teman (puluhan pengguna).
+  Stack: Next.js, TypeScript, Prisma, Postgres. UI dan teks aplikasi Bahasa Indonesia, nada lembut.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Batasan yang tidak boleh dilanggar oleh change mana pun:
+  - Enkripsi ujung ke ujung: server hanya menyimpan ciphertext dan metadata minimum
+    (user_id, occurred_on, ukuran). Tidak ada nominal, kategori, catatan, nama, atau data
+    langganan terbaca di server atau basis data.
+  - Identitas pengguna hanya dari cookie sesi di server; tidak ada parameter identitas dari klien.
+  - Hanya catatan nyata yang memotong saldo. Prakiraan (mis. tagihan langganan belum ditandai
+    dibayar) tidak pernah masuk saldo, ringkasan, atau angka "terpakai" target.
+  - Uang adalah bilangan bulat rupiah. Semua hitungan tanggal menerima "hari ini" sebagai argumen.
+  - Tidak ada berkas rahasia di server; rahasia dari Infisical lewat pipeline. Jangan menulis
+    rahasia ke kode, log, PR, atau laporan.
+  - Anggaran: JS awal <= 150 KiB gzip per rute; axe tanpa pelanggaran WCAG A/AA.
+  - Aturan lengkap ada di AGENTS.md. Jangan merujuk berkas di docs/ dari artefak
+    (docs/ tidak di-commit); pindahkan fakta yang dibutuhkan ke spec atau design.
+
+rules:
+  proposal:
+    - Sebutkan apa yang di luar cakupan (out of scope).
+    - Sebutkan change lain yang menjadi prasyarat.
+  specs:
+    - Setiap requirement memuat SHALL dan minimal satu scenario WHEN/THEN yang dapat dites.
+    - Spec menjelaskan perilaku yang teramati, bukan detail implementasi.
+    - Angka, batas, dan contoh konkret ditulis di scenario (bukan hanya di design).
+  design:
+    - Bila menyentuh auth, kripto, atau bentuk data, tambahkan bagian "Dampak keamanan".
+    - Catat alternatif yang ditolak beserta alasannya.
+  tasks:
+    - Pecah menjadi tugas maksimal sekitar 2 jam kerja; sertakan tes untuk tiap scenario.
+    - Tugas terakhir selalu verifikasi gerbang CI dan pembaruan catatan lokal.
+
+operations:
+  apply:
+    guidance:
+      - Satu change satu cabang satu PR. Centang tasks.md saat selesai.
+      - Laporan akhir singkat: selesai, bukti (perintah dan hasil), keputusan sendiri, butuh pemilik.
+  archive:
+    guidance:
+      - Arsipkan hanya setelah PR digabung dan CI hijau.
