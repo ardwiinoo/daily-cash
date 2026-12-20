@@ -1,0 +1,109 @@
+// Server-side data shape: ciphertext and minimum metadata only (see openspec/specs/platform).
+// RLS, CHECK constraints, grants, and SECURITY DEFINER functions live in the migration SQL
+// because Prisma does not model them.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authLookup   String    @unique @map("auth_lookup")
+  authHash     String    @map("auth_hash")
+  tz           String    @default("Asia/Jakarta")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt   DateTime? @map("last_seen_at") @db.Timestamptz(6)
+  disabled     Boolean   @default(false)
+
+  sessions          Session[]
+  vault             Vault?
+  entries           Entry[]
+  reminder          Reminder?
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  tokenHash   Bytes     @unique @map("token_hash")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt  DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  deviceLabel String?   @map("device_label")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Vault {
+  userId    String   @id @map("user_id") @db.Uuid
+  blob      Bytes
+  version   Int      @default(1)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vault")
+}
+
+model Entry {
+  id         String   @id @db.Uuid // created by the client (deterministic ids make upserts idempotent)
+  userId     String   @map("user_id") @db.Uuid
+  occurredOn DateTime @map("occurred_on") @db.Date
+  ciphertext Bytes
+  keyVersion Int      @default(1) @map("key_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredOn])
+  @@map("entries")
+}
+
+model Reminder {
+  userId     String    @id @map("user_id") @db.Uuid
+  enabled    Boolean   @default(false)
+  timeLocal  String    @default("20:00") @map("time_local")
+  days       Int       @default(127)
+  lastSentOn DateTime? @map("last_sent_on") @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reminders")
+}
+
+model PushSubscription {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  endpoint    String    @unique
+  p256dh      String
+  auth        String
+  deviceLabel String?   @map("device_label")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastOkAt    DateTime? @map("last_ok_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model Invite {
+  tokenHash String    @id @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedBy    String?   @map("used_by") @db.Uuid
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  @@map("invites")
+}

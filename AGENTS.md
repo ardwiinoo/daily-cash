@@ -51,7 +51,14 @@ Kas Harian v3: PWA pencatat uang harian. Next.js, TypeScript, Prisma, Postgres. 
 
 ## Perintah
 
-(Diisi oleh change `fondasi`: `npm run lint`, `typecheck`, `test:unit`, `test:db`, `test:e2e`, `tokens`, `budget`, `scan:secrets`.)
+Semua dijalankan dengan `npm run <nama>`:
+
+- `dev`, `build`, `start`: pengembangan, build, dan server produksi (standalone, `127.0.0.1:3003`).
+- `lint`, `typecheck`: gerbang statis.
+- `test:unit`: vitest tanpa basis data. `test:db`: vitest dengan Postgres nyata (butuh Postgres lokal di `127.0.0.1:54329`; variabel `TEST_PG_*` opsional, lihat `tests/db/env.ts`); membuat DB `kas_test` baru dan menjalankan migrasi sungguhan.
+- `test:e2e`: Playwright (Asia/Jakarta, id-ID); jalankan juga dengan `TZ=UTC`. Butuh `npm run build` dan `npx playwright install chromium`.
+- `tokens` (pemindai token), `contrast` (kontras palet), `budget` (JS awal per rute, setelah build), `scan:secrets`, `check:pins`, `audit:high`.
+- Galeri komponen `/galeri` hanya aktif bila `KAS_GALLERY=1` (tes e2e); produksi menjawab 404.
 
 ## Deploy
 

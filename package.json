@@ -1,0 +1,52 @@
+{
+  "name": "kas-v3",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3003",
+    "build": "next build",
+    "postbuild": "node scripts/postbuild.mjs",
+    "start": "node .next/standalone/server.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
+    "tokens": "tsx scripts/scan-tokens.ts",
+    "contrast": "tsx scripts/contrast.ts",
+    "budget": "tsx scripts/budget.ts",
+    "scan:secrets": "tsx scripts/scan-secrets.ts",
+    "check:pins": "tsx scripts/check-pins.ts",
+    "audit:high": "npm audit --audit-level=high"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.0.0",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "31.3.0",
+    "prisma": "7.10.1",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  }
+}

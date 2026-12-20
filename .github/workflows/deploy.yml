@@ -1,0 +1,72 @@
+# The only deploy path. Runs after `ci` succeeded on main (so the image for this SHA was
+# scanned and pushed). Secrets come from Infisical via OIDC and are streamed over SSH to
+# the host's tmpfs by `app-deploy`; nothing secret is stored on the server or in this repo.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for Infisical
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Validate SHA
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "bad sha"; exit 1; }
+
+      - name: Fetch secrets from Infisical (OIDC)
+        uses: Infisical/secrets-action@v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          domain: ${{ vars.INFISICAL_DOMAIN }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+          export-type: file
+          file-output-path: /.deploy.env
+
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # `deployer` has a forced command: only `app-deploy kas <sha40>` is accepted. The
+      # secrets travel over stdin to tmpfs on the host. Container logs are never printed
+      # here because this repository is public.
+      - name: Deploy
+        run: |
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o BatchMode=yes \
+            "deployer@${{ vars.DEPLOY_HOST }}" "app-deploy kas $SHA" < "$GITHUB_WORKSPACE/.deploy.env"
+
+      - name: Remove secret material from the runner
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/.deploy.env" ~/.ssh/id_deploy
+
+      - name: Verify health through the public address
+        run: |
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://${{ vars.DEPLOY_PUBLIC_HOST }}/api/healthz" || true)
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "healthz did not return 200"; exit 1

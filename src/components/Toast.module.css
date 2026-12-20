@@ -1,0 +1,34 @@
+.region {
+  position: fixed;
+  inset: auto 0 calc(var(--touch-min) + var(--space-8)) 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-chip) solid var(--lavender-ink);
+  border-radius: var(--radius-pill);
+  background: var(--lavender-fill);
+  color: var(--lavender-ink);
+  font-weight: var(--font-weight-medium);
+  animation: fade-in var(--motion-base) var(--ease);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

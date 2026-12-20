@@ -1,0 +1,25 @@
+.page {
+  padding: var(--space-4) var(--space-4) calc(var(--touch-min) * 3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-6);
+}
+
+.row h2,
+.column h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--sheet-max-width);
+}
