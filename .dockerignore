@@ -1,0 +1,11 @@
+.git
+.next
+node_modules
+docs
+openspec
+tests
+.env
+.env.*
+!.env.example
+playwright-report
+test-results
