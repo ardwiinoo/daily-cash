@@ -1,165 +1,165 @@
 ## ADDED Requirements
 
-### Requirement: Langganan tidak memotong saldo secara otomatis
-Sistem SHALL memperlakukan tagihan langganan sebagai prakiraan. Sistem SHALL NOT membuat catatan pengeluaran, mengubah saldo, ringkasan, donat, atau angka "terpakai" target hanya karena tanggal tagih sudah tiba atau lewat.
+### Requirement: Subscriptions do not deduct from the balance automatically
+The system SHALL treat subscription charges as forecasts. The system SHALL NOT create an expense record, or change the balance, summary, donut, or a budget target's "spent" figure, merely because a due date has arrived or passed.
 
-#### Scenario: Tanggal tagih lewat tanpa ditandai
-- **WHEN** langganan "Netflix" Rp 186.000 bertanggal tagih 5 sudah lewat di bulan berjalan dan belum ditandai apa pun
-- **THEN** saldo, total pengeluaran bulan ini, dan "terpakai" target tidak berubah
-- **AND** tagihan itu tampil di kelompok "Terlambat" sebagai prakiraan
+#### Scenario: Due date passes without a mark
+- **WHEN** the subscription "Netflix" at Rp 186.000 with due day 5 has passed in the current month and has no mark
+- **THEN** the balance, this month's total expenses, and the target's "spent" figure do not change
+- **AND** the charge appears in the "Terlambat" (overdue) group as a forecast
 
-#### Scenario: Langganan baru dengan tanggal mulai hari ini
-- **WHEN** pengguna menambah langganan bertanggal tagih 5 dengan tanggal mulai 2026-12-12
-- **THEN** tidak ada tagihan Desember (tanggal tagih sebelum tanggal mulai) dan tidak ada catatan pengeluaran
+#### Scenario: New subscription whose start date is today
+- **WHEN** the user adds a subscription with due day 5 and start date 2026-12-12
+- **THEN** there is no December charge (the due date is before the start date) and no expense record is created
 
-#### Scenario: Langganan baru dengan tanggal mulai di awal bulan
-- **WHEN** pengguna menambah langganan bertanggal tagih 5 dengan tanggal mulai 2026-12-01 pada 2026-12-12
-- **THEN** tagihan Desember tampil sebagai "Terlambat" dan tidak ada catatan pengeluaran yang dibuat
+#### Scenario: New subscription whose start date is early in the month
+- **WHEN** the user adds a subscription with due day 5 and start date 2026-12-01 on 2026-12-12
+- **THEN** the December charge appears as overdue and no expense record is created
 
-### Requirement: Status tagihan diturunkan dari data nyata
-Sistem SHALL menentukan status setiap tagihan (langganan, periode `YYYY-MM`) dari data, tanpa kolom status tersendiri: "Dibayar" bila ada catatan dengan id `subEntryId(subId, periode)`; "Dilewati" bila ada kunci `subId:periode` di `vault.skips`; selain itu "Menunggu" bila tanggal tagih belum lewat, atau "Terlambat" bila sudah lewat.
+### Requirement: Charge status is derived from real data
+The system SHALL determine the status of every charge (subscription, period `YYYY-MM`) from data, without a separate status column: `paid` when a record exists with id `subEntryId(subId, period)`; `skipped` when the key `subId:period` exists in `vault.skips`; otherwise `pending` when the due date has not passed, or `overdue` when it has.
 
-#### Scenario: Status Menunggu
-- **WHEN** hari ini 2026-12-12 dan langganan bertanggal tagih 20 belum ditandai
-- **THEN** tagihan Desember tampil sebagai "Menunggu"
+#### Scenario: Pending status
+- **WHEN** today is 2026-12-12 and a subscription with due day 20 has no mark
+- **THEN** the December charge is `pending`
 
-#### Scenario: Status Dibayar mengalahkan Dilewati
-- **WHEN** sebuah tagihan memiliki catatan dibayar dan juga kunci lewati karena data dari dua perangkat
-- **THEN** status tagihan adalah "Dibayar"
+#### Scenario: Paid wins over skipped
+- **WHEN** a charge has both a paid record and a skip key because of data from two devices
+- **THEN** its status is `paid`
 
-#### Scenario: Jendela terlambat 60 hari
-- **WHEN** hari ini 2026-12-12 dan sebuah tagihan bertanggal 2026-09-05 tidak pernah ditandai
-- **THEN** tagihan itu tidak tampil di halaman Langganan dan tidak dihitung dalam angka apa pun
+#### Scenario: 60-day overdue window
+- **WHEN** today is 2026-12-12 and a charge due 2026-09-05 was never marked
+- **THEN** the charge is not shown on the Subscriptions page and is not counted in any figure
 
-### Requirement: Menandai tagihan dibayar membuat catatan pengeluaran nyata
-Sistem SHALL, saat pengguna menandai sebuah tagihan Menunggu atau Terlambat sebagai dibayar, membuat satu catatan pengeluaran dengan id `subEntryId(subId, periode)`, nominal yang dikonfirmasi pengguna (bawaan: nominal langganan), tanggal yang dipilih pengguna (bawaan: hari ini), kategori langganan, catatan berisi nama langganan, dan rujukan `sub: { id, period }`. Catatan itu SHALL ikut dihitung di saldo, ringkasan, donat, dan "terpakai" target pada bulan tanggal catatannya.
+### Requirement: Marking a charge paid creates a real expense record
+When the user marks a `pending` or `overdue` charge as paid, the system SHALL create one expense record with id `subEntryId(subId, period)`, the amount confirmed by the user (default: the subscription amount), the date chosen by the user (default: today), the subscription's category, a note containing the subscription name, and the reference `sub: { id, period }`. That record SHALL count in the balance, summary, donut, and the target's "spent" figure in the month of the record's date.
 
-#### Scenario: Tandai dibayar dengan nilai bawaan
-- **WHEN** pengguna mengetuk "Sudah dibayar" pada tagihan Netflix Desember (Rp 186.000) dan menyimpan tanpa mengubah isian pada 2026-12-12
-- **THEN** satu catatan pengeluaran Rp 186.000 bertanggal 2026-12-12 dibuat
-- **AND** saldo bulan Desember berkurang Rp 186.000
-- **AND** tagihan pindah ke kelompok "Dibayar"
+#### Scenario: Mark paid with default values
+- **WHEN** the user taps "Sudah dibayar" on the December Netflix charge (Rp 186.000) and saves without changing any field on 2026-12-12
+- **THEN** one expense record of Rp 186.000 dated 2026-12-12 is created
+- **AND** the December balance decreases by Rp 186.000
+- **AND** the charge moves to the "Dibayar" (paid) group
 
-#### Scenario: Nominal berbeda dari langganan
-- **WHEN** pengguna mengubah nominal menjadi Rp 195.000 di sheet tandai-dibayar lalu menyimpan
-- **THEN** catatan dibuat dengan Rp 195.000
-- **AND** nominal langganan tetap Rp 186.000
+#### Scenario: Amount differs from the subscription
+- **WHEN** the user changes the amount to Rp 195.000 in the mark-paid sheet and saves
+- **THEN** the record is created with Rp 195.000
+- **AND** the subscription amount stays Rp 186.000
 
-#### Scenario: Dibayar di bulan berikutnya
-- **WHEN** pengguna menandai tagihan periode 2026-12 dibayar dengan tanggal 2027-01-02
-- **THEN** catatan masuk ke pengeluaran bulan Januari 2027
-- **AND** tagihan periode Desember berstatus "Dibayar" dan tidak muncul lagi sebagai Terlambat
+#### Scenario: Paid in the following month
+- **WHEN** the user marks the 2026-12 charge paid with date 2027-01-02
+- **THEN** the record counts in January 2027 expenses
+- **AND** the December-period charge is `paid` and no longer appears as overdue
 
-#### Scenario: Dua perangkat menandai bersamaan
-- **WHEN** dua perangkat menandai tagihan yang sama dibayar sebelum sempat sinkron
-- **THEN** server menyimpan tepat satu catatan untuk id itu
-- **AND** saldo hanya berkurang satu kali
+#### Scenario: Two devices mark at the same time
+- **WHEN** two devices mark the same charge paid before syncing
+- **THEN** the server stores exactly one record for that id
+- **AND** the balance decreases only once
 
-#### Scenario: Ditandai saat offline
-- **WHEN** pengguna menandai dibayar tanpa jaringan
-- **THEN** catatan masuk antrean offline dan tagihan langsung tampil "Dibayar"
-- **AND** saat daring kembali catatan terkirim tanpa menggandakan
+#### Scenario: Marked while offline
+- **WHEN** the user marks a charge paid with no network
+- **THEN** the record enters the offline queue and the charge immediately shows as paid
+- **AND** when back online the record is sent without duplication
 
-### Requirement: Identifier catatan langganan bersifat deterministik
-Sistem SHALL menurunkan `subEntryId(subId, periode)` sebagai 16 byte pertama `SHA-256("kas/sub/v1|" + subId + "|" + periode)` dengan bit versi diatur ke 8 dan bit varian ke RFC 4122, ditulis sebagai UUID. Fungsi SHALL menghasilkan nilai yang sama untuk masukan yang sama dan nilai berbeda untuk periode berbeda.
+### Requirement: Subscription record identifiers are deterministic
+The system SHALL derive `subEntryId(subId, period)` as the first 16 bytes of `SHA-256("kas/sub/v1|" + subId + "|" + period)` with the version bits set to 8 and the variant bits set to RFC 4122, written as a UUID. The function SHALL return the same value for the same input and different values for different periods.
 
-#### Scenario: Deterministik
-- **WHEN** `subEntryId("sub-netflix", "2026-12")` dihitung dua kali
-- **THEN** hasilnya identik dan berbentuk UUID versi 8 yang valid
+#### Scenario: Deterministic
+- **WHEN** `subEntryId("sub-netflix", "2026-12")` is computed twice
+- **THEN** the results are identical and form a valid version-8 UUID
 
-#### Scenario: Beda periode
-- **WHEN** `subEntryId("sub-netflix", "2026-12")` dibandingkan dengan `subEntryId("sub-netflix", "2027-01")`
-- **THEN** hasilnya berbeda
+#### Scenario: Different period
+- **WHEN** `subEntryId("sub-netflix", "2026-12")` is compared with `subEntryId("sub-netflix", "2027-01")`
+- **THEN** the results differ
 
-### Requirement: Melewati dan membatalkan
-Sistem SHALL membolehkan pengguna melewati satu bulan tagihan tanpa membuat catatan, dan membatalkan tanda Dibayar maupun Dilewati sehingga tagihan kembali ke Menunggu atau Terlambat. Membatalkan Dibayar SHALL menghapus catatan terkait. Menghapus catatan langganan dari Riwayat SHALL berakibat sama dengan membatalkan Dibayar.
+### Requirement: Skip and undo
+The system SHALL let the user skip a single charge month without creating a record, and undo either a paid or a skipped mark so the charge returns to `pending` or `overdue`. Undoing a paid mark SHALL delete the associated record. Deleting a subscription record from History SHALL have the same effect as undoing the paid mark.
 
-#### Scenario: Lewati bulan ini
-- **WHEN** pengguna mengetuk "Lewati bulan ini" pada tagihan Spotify Desember
-- **THEN** tidak ada catatan dibuat dan saldo tidak berubah
-- **AND** tagihan tampil di kelompok "Dilewati" dan tidak dihitung dalam prakiraan Desember
+#### Scenario: Skip this month
+- **WHEN** the user taps "Lewati bulan ini" on the December Spotify charge
+- **THEN** no record is created and the balance does not change
+- **AND** the charge appears in the "Dilewati" (skipped) group and is excluded from the December forecast
 
-#### Scenario: Batalkan Dibayar
-- **WHEN** pengguna mengetuk "Batalkan" pada tagihan Dibayar
-- **THEN** catatan terkait dihapus (dengan opsi Urungkan) dan saldo kembali naik sebesar nominalnya
-- **AND** tagihan kembali berstatus Menunggu atau Terlambat
+#### Scenario: Undo paid
+- **WHEN** the user taps "Batalkan" on a paid charge
+- **THEN** the associated record is deleted (with an Undo option) and the balance rises by its amount
+- **AND** the charge returns to `pending` or `overdue`
 
-#### Scenario: Hapus dari Riwayat
-- **WHEN** pengguna menghapus catatan hasil tandai-dibayar dari Riwayat
-- **THEN** tagihan terkait kembali berstatus Menunggu atau Terlambat
+#### Scenario: Delete from History
+- **WHEN** the user deletes the record created by mark-paid from History
+- **THEN** the related charge returns to `pending` or `overdue`
 
-#### Scenario: Batalkan Dilewati
-- **WHEN** pengguna mengetuk "Batalkan" pada tagihan Dilewati
-- **THEN** kunci lewati dihapus dari vault dan tagihan kembali ke Menunggu atau Terlambat
+#### Scenario: Undo skipped
+- **WHEN** the user taps "Batalkan" on a skipped charge
+- **THEN** the skip key is removed from the vault and the charge returns to `pending` or `overdue`
 
-### Requirement: Tanggal tagih dan siklus
-Sistem SHALL menghitung tanggal tagih bulanan pada `day` setiap bulan sejak tanggal mulai, menjepit hari 29 sampai 31 ke hari terakhir bulan itu; tagihan tahunan SHALL jatuh hanya pada `month` yang ditentukan. Tagihan sebelum tanggal mulai dan setelah `until` (bila Berhenti) SHALL tidak ada.
+### Requirement: Charge dates and cycles
+The system SHALL compute monthly charge dates on `day` of every month from the start date, clamping days 29 to 31 to the last day of that month; yearly charges SHALL fall only in the specified `month`. Charges before the start date and after `until` (when ended) SHALL NOT exist.
 
-#### Scenario: Penjepitan akhir bulan
-- **WHEN** langganan bertanggal tagih 31 dihitung untuk Februari 2027
-- **THEN** tanggal tagihnya 2027-02-28
+#### Scenario: End-of-month clamping
+- **WHEN** a subscription with due day 31 is computed for February 2027
+- **THEN** its charge date is 2027-02-28
 
-#### Scenario: Kabisat
-- **WHEN** langganan tahunan bertanggal 29 Februari dihitung untuk Februari 2028 dan Februari 2027
-- **THEN** tanggal tagihnya 2028-02-29 dan 2027-02-28
+#### Scenario: Leap year
+- **WHEN** a yearly subscription due on 29 February is computed for February 2028 and February 2027
+- **THEN** the charge dates are 2028-02-29 and 2027-02-28
 
-#### Scenario: Langganan tahunan di bulan lain
-- **WHEN** langganan tahunan bulan Maret dihitung untuk Desember
-- **THEN** tidak ada tagihan pada bulan itu
+#### Scenario: Yearly subscription in another month
+- **WHEN** a yearly subscription due in March is computed for December
+- **THEN** there is no charge that month
 
-#### Scenario: Langganan Berhenti
-- **WHEN** langganan berstatus Berhenti dengan `until` 2026-10-15
-- **THEN** tagihan setelah 2026-10-15 tidak ada
-- **AND** catatan dibayar sebelumnya tetap ada
+#### Scenario: Ended subscription
+- **WHEN** a subscription is ended with `until` 2026-10-15
+- **THEN** charges after 2026-10-15 do not exist
+- **AND** previously paid records remain
 
-### Requirement: Daftar tagihan bulan berjalan
-Sistem SHALL menampilkan tagihan bulan berjalan dalam kelompok Terlambat, Menunggu, Dibayar, dan Dilewati, masing-masing dengan jumlah dan total nominalnya, dan membedakan kelompok dengan label teks selain warna.
+### Requirement: Current-month charge list
+The system SHALL show the current month's charges in the groups Overdue, Pending, Paid, and Skipped, each with its count and total amount, and SHALL distinguish the groups with text labels in addition to color.
 
-#### Scenario: Ringkasan kelompok
-- **WHEN** bulan ini ada Netflix Rp 186.000 Dibayar, Spotify Rp 55.000 Dilewati, dan dua tagihan Menunggu Rp 59.000 dan Rp 40.000
-- **THEN** total Dibayar Rp 186.000, Dilewati Rp 55.000, dan Menunggu Rp 99.000
-- **AND** total Menunggu tidak dihitung sebagai pengeluaran
+#### Scenario: Group summary
+- **WHEN** this month has Netflix Rp 186.000 paid, Spotify Rp 55.000 skipped, and two pending charges of Rp 59.000 and Rp 40.000
+- **THEN** the paid total is Rp 186.000, the skipped total is Rp 55.000, and the pending total is Rp 99.000
+- **AND** the pending total is not counted as spending
 
-#### Scenario: Keadaan kosong
-- **WHEN** pengguna belum punya langganan
-- **THEN** halaman menampilkan ajakan menambah langganan dan menjelaskan bahwa tagihan hanya memotong saldo setelah ditandai dibayar
+#### Scenario: Empty state
+- **WHEN** the user has no subscriptions
+- **THEN** the page shows a prompt to add one and explains that a charge only deducts from the balance after it is marked paid
 
-### Requirement: Prakiraan 12 bulan
-Sistem SHALL menampilkan total prakiraan per bulan untuk 12 bulan mulai bulan berjalan: jumlah tagihan langganan aktif pada bulan itu, tidak termasuk yang Dilewati; tagihan tahunan SHALL dihitung sebesar nominal penuh pada bulan jatuh tempo.
+### Requirement: 12-month forecast
+The system SHALL show the forecast total for each of 12 months starting with the current month: the sum of charges of active subscriptions in that month, excluding skipped ones; yearly charges SHALL be counted at full amount in their due month.
 
-#### Scenario: Tahunan hanya di bulannya
-- **WHEN** ada langganan bulanan Rp 100.000 dan tahunan Rp 1.200.000 bulan Maret
-- **THEN** prakiraan Maret Rp 1.300.000 dan bulan lain Rp 100.000
+#### Scenario: Yearly only in its month
+- **WHEN** there is a monthly subscription of Rp 100.000 and a yearly one of Rp 1.200.000 due in March
+- **THEN** the March forecast is Rp 1.300.000 and every other month is Rp 100.000
 
-### Requirement: Angka untuk target
-Sistem SHALL menyediakan fungsi domain murni yang, diberi daftar langganan, entri bulan itu, kunci lewati, dan tanggal hari ini, mengembalikan `S` (jumlah tagihan Dibayar pada periode bulan itu) dan `M` (jumlah tagihan Menunggu atau Terlambat, tidak termasuk Dilewati), tanpa membaca jam global.
+### Requirement: Figures for the budget target
+The system SHALL provide a pure domain function that, given the subscriptions, the month's entries, the skip keys, and today's date, returns `S` (the sum of `paid` charges for that month's period) and `M` (the sum of `pending` and `overdue` charges, excluding `skipped`), without reading a global clock.
 
-#### Scenario: S dan M
-- **WHEN** bulan ini ada tagihan Dibayar Rp 186.000 dan Menunggu Rp 59.000 dan Rp 40.000
-- **THEN** `S` = 186.000 dan `M` = 99.000
+#### Scenario: S and M
+- **WHEN** this month has a paid charge of Rp 186.000 and pending charges of Rp 59.000 and Rp 40.000
+- **THEN** `S` = 186.000 and `M` = 99.000
 
-### Requirement: Lencana tab Langganan
-Sistem SHALL menampilkan lencana angka pada tab Langganan sebanyak tagihan Terlambat ditambah tagihan Menunggu yang jatuh tempo dalam 3 hari ke depan, dan menyembunyikannya bila nol.
+### Requirement: Subscriptions tab badge
+The system SHALL show a numeric badge on the Subscriptions tab equal to the number of `overdue` charges plus `pending` charges due within the next 3 days, and SHALL hide it when zero.
 
-#### Scenario: Lencana
-- **WHEN** ada satu tagihan Terlambat dan satu Menunggu jatuh tempo besok
-- **THEN** lencana menampilkan 2
+#### Scenario: Badge
+- **WHEN** there is one overdue charge and one pending charge due tomorrow
+- **THEN** the badge shows 2
 
-#### Scenario: Semua beres
-- **WHEN** tidak ada tagihan Terlambat atau jatuh tempo dalam 3 hari
-- **THEN** tidak ada lencana
+#### Scenario: All clear
+- **WHEN** there are no overdue charges and none due within 3 days
+- **THEN** no badge is shown
 
-### Requirement: Langganan terenkripsi dan terbatas
-Sistem SHALL menyimpan langganan dan kunci lewati hanya di dalam `vault.blob` terenkripsi, membatasi 60 langganan dengan nama sampai 30 karakter, membuang kunci lewati yang lebih tua dari 13 bulan, dan membersihkan data tidak valid saat vault dibaca tanpa melempar galat. Server SHALL NOT menerima atau menyimpan data langganan dalam bentuk terbaca.
+### Requirement: Subscriptions are encrypted and bounded
+The system SHALL store subscriptions and skip keys only inside the encrypted `vault.blob`, limit them to 60 subscriptions with names up to 30 characters, drop skip keys older than 13 months, and sanitize invalid data when the vault is read without throwing. The server SHALL NOT accept or store subscription data in readable form.
 
-#### Scenario: Batas jumlah
-- **WHEN** pengguna mencoba menambah langganan ke-61
-- **THEN** penambahan ditolak dengan pesan yang jelas
+#### Scenario: Count limit
+- **WHEN** the user tries to add a 61st subscription
+- **THEN** the addition is rejected with a clear message
 
-#### Scenario: Data rusak
-- **WHEN** vault berisi langganan bernominal negatif dan satu yang valid
-- **THEN** yang rusak dibuang dan yang valid tetap
+#### Scenario: Corrupt data
+- **WHEN** the vault contains a subscription with a negative amount and one valid subscription
+- **THEN** the invalid one is dropped and the valid one remains
 
-#### Scenario: Tidak ada teks terbaca di basis data
-- **WHEN** alur lengkap (tambah langganan, tandai dibayar) dijalankan dengan nama "Netflix Uji"
-- **THEN** pencarian "Netflix Uji" dan nominalnya di seluruh tabel basis data tidak menemukan apa pun
+#### Scenario: No readable text in the database
+- **WHEN** a full flow (add subscription, mark paid) is run with the name "Netflix Uji"
+- **THEN** searching all database tables for "Netflix Uji" and for its amount finds nothing

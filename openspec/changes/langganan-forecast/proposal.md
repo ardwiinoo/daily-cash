@@ -1,26 +1,31 @@
 ## Why
 
-Di v2, tagihan langganan dihitung otomatis dari daftar langganan dan langsung memotong saldo, ringkasan, dan target begitu tanggal tagihnya lewat. Tidak ada cara menyatakan bahwa tagihan bulan ini tidak dibayar (dijeda, kartu ditolak, sengaja dilewati), sehingga langganan yang masih ada di daftar tetap terpotong. Angka saldo dan target jadi tidak mencerminkan uang yang benar-benar keluar.
+In v2, subscription charges are computed automatically from the subscription list and immediately deduct from the balance, summary, and budget target once the due date passes. There is no way to say that this month's charge was not paid (paused, card declined, skipped on purpose), so any subscription still in the list keeps being deducted. Balance and budget figures then no longer reflect money that actually left.
 
 ## What Changes
 
-- Daftar langganan menjadi sumber **prakiraan**. Tagihan tidak lagi membuat pengeluaran otomatis.
-- Pengguna menandai tagihan sebagai **dibayar** (nominal dan tanggal bisa disesuaikan). Hanya saat itu sebuah catatan pengeluaran nyata dibuat dan memotong saldo, ringkasan, dan target.
-- Pengguna dapat **melewati** bulan tertentu dan **membatalkan** tanda dibayar atau lewati.
-- Halaman Langganan menampilkan bulan berjalan dalam empat kelompok (Terlambat, Menunggu, Dibayar, Dilewati) dan prakiraan 12 bulan ke depan.
-- Lencana di tab Langganan untuk tagihan terlambat atau jatuh tempo dalam 3 hari.
-- Kartu target memisahkan langganan menunggu dari belanja variabel (jatah harian dan proyeksi akhir bulan), diselesaikan di change `ringkasan-target`; change ini hanya menyediakan angka `S` (dibayar) dan `M` (menunggu) lewat fungsi domain.
+- The subscription list becomes a source of **forecasts**. Charges no longer create expenses automatically.
+- The user marks a charge as **paid** (amount and date adjustable). Only then is a real expense record created that deducts from the balance, summary, and budget.
+- The user can **skip** a given month and **undo** a paid or skipped mark.
+- The Subscriptions page shows the current month in four groups (Overdue, Pending, Paid, Skipped) and a 12-month forecast.
+- A badge on the Subscriptions tab for overdue charges or charges due within 3 days.
+- The budget card separates pending subscriptions from variable spending (daily allowance and end-of-month projection); that is finished in the `ringkasan-target` change. This change only provides the figures `S` (paid) and `M` (pending) through domain functions.
 
 ## Capabilities
 
 ### New Capabilities
-- `subscriptions`: daftar langganan, status tagihan per bulan yang diturunkan dari data nyata, tandai dibayar/lewati/batalkan, prakiraan.
+- `subscriptions`: the subscription list, per-month charge status derived from real data, mark paid / skip / undo, and forecasts.
 
 ### Modified Capabilities
-(tidak ada; repo v3 dimulai dari kosong. Bergantung pada kapabilitas `entries` dan `vault` dari change sebelumnya.)
+(none; the v3 repo starts empty. Depends on the `entries` and `vault` capabilities from earlier changes.)
+
+## Out of scope
+
+- Server-side reminders for due charges (the server cannot know due dates under E2EE).
+- Importing v2 subscriptions; recurring income.
 
 ## Impact
 
-- Klien saja: `src/lib/domain/subscriptions.ts`, halaman `/langganan`, sheet tandai-bayar, tab navigasi kelima, perluasan isi vault (`subs`, `skips`) dan isi entri (`sub`).
-- Server: **tidak ada perubahan skema atau rute**. Server hanya perlu menerima UUID berbentuk benar untuk `entries.id` (versi 8).
-- Tidak ada migrasi data dari v2 (lihat PRD bagian 10.3).
+- Client only: `src/lib/domain/subscriptions.ts`, the `/langganan` page, the mark-paid sheet, the fifth navigation tab, and extended vault content (`subs`, `skips`) and entry content (`sub`).
+- Server: **no schema or route changes**. The server only needs to accept any well-formed UUID (version 8) for `entries.id`.
+- No data migration from v2.

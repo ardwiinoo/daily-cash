@@ -1,48 +1,49 @@
 schema: spec-driven
 
-# Konteks proyek: hanya batasan yang tidak bisa disimpulkan agen dari kode.
+# Project context: only constraints an agent cannot infer from the code.
 context: |
-  Bahasa: semua artefak (proposal, design, spec, tasks) ditulis dalam Bahasa Indonesia.
-  Kata kunci format OpenSpec tetap bahasa Inggris: "## ADDED Requirements", "### Requirement",
-  "#### Scenario", WHEN, THEN, SHALL.
+  Language: write all OpenSpec artifacts (proposal, design, specs, tasks) in English.
+  Keep OpenSpec keywords as-is: "## ADDED Requirements", "### Requirement", "#### Scenario",
+  WHEN, THEN, SHALL. User-facing UI strings stay in Indonesian and are written in quotes
+  (for example the button "Sudah dibayar"); do not translate them.
 
-  Produk: Kas Harian, PWA pencatat uang harian untuk pemilik dan teman (puluhan pengguna).
-  Stack: Next.js, TypeScript, Prisma, Postgres. UI dan teks aplikasi Bahasa Indonesia, nada lembut.
+  Product: Kas Harian, a PWA for tracking daily money for the owner and friends (tens of users).
+  Stack: Next.js, TypeScript, Prisma, Postgres. App UI text is Indonesian, gentle tone.
 
-  Batasan yang tidak boleh dilanggar oleh change mana pun:
-  - Enkripsi ujung ke ujung: server hanya menyimpan ciphertext dan metadata minimum
-    (user_id, occurred_on, ukuran). Tidak ada nominal, kategori, catatan, nama, atau data
-    langganan terbaca di server atau basis data.
-  - Identitas pengguna hanya dari cookie sesi di server; tidak ada parameter identitas dari klien.
-  - Hanya catatan nyata yang memotong saldo. Prakiraan (mis. tagihan langganan belum ditandai
-    dibayar) tidak pernah masuk saldo, ringkasan, atau angka "terpakai" target.
-  - Uang adalah bilangan bulat rupiah. Semua hitungan tanggal menerima "hari ini" sebagai argumen.
-  - Tidak ada berkas rahasia di server; rahasia dari Infisical lewat pipeline. Jangan menulis
-    rahasia ke kode, log, PR, atau laporan.
-  - Anggaran: JS awal <= 150 KiB gzip per rute; axe tanpa pelanggaran WCAG A/AA.
-  - Aturan lengkap ada di AGENTS.md. Jangan merujuk berkas di docs/ dari artefak
-    (docs/ tidak di-commit); pindahkan fakta yang dibutuhkan ke spec atau design.
+  Constraints no change may violate:
+  - End-to-end encryption: the server stores only ciphertext and minimal metadata
+    (user_id, occurred_on, size). No amounts, categories, notes, names, or subscription data
+    readable on the server or in the database.
+  - User identity comes only from the session cookie on the server; never from client parameters.
+  - Only real records deduct from the balance. Forecasts (for example a subscription charge not
+    yet marked paid) never enter the balance, summary, or the "spent" figure of a budget target.
+  - Money is an integer number of rupiah. Every date computation takes "today" as an argument.
+  - No secret files on the server; secrets come from Infisical through the pipeline. Never write
+    secrets to code, logs, PRs, or reports.
+  - Budgets: initial JS <= 150 KiB gzip per route; axe with no WCAG A/AA violations.
+  - Full rules are in AGENTS.md. Do not reference files under docs/ from artifacts
+    (docs/ is not committed); move needed facts into specs or design.
 
 rules:
   proposal:
-    - Sebutkan apa yang di luar cakupan (out of scope).
-    - Sebutkan change lain yang menjadi prasyarat.
+    - State what is out of scope.
+    - Name the changes that are prerequisites.
   specs:
-    - Setiap requirement memuat SHALL dan minimal satu scenario WHEN/THEN yang dapat dites.
-    - Spec menjelaskan perilaku yang teramati, bukan detail implementasi.
-    - Angka, batas, dan contoh konkret ditulis di scenario (bukan hanya di design).
+    - Every requirement contains SHALL and at least one testable WHEN/THEN scenario.
+    - Specs describe observable behavior, not implementation detail.
+    - Put concrete numbers, limits, and examples in scenarios (not only in design).
   design:
-    - Bila menyentuh auth, kripto, atau bentuk data, tambahkan bagian "Dampak keamanan".
-    - Catat alternatif yang ditolak beserta alasannya.
+    - If the change touches auth, crypto, or data shape, add a "Security impact" section.
+    - Record rejected alternatives and why.
   tasks:
-    - Pecah menjadi tugas maksimal sekitar 2 jam kerja; sertakan tes untuk tiap scenario.
-    - Tugas terakhir selalu verifikasi gerbang CI dan pembaruan catatan lokal.
+    - Break work into tasks of roughly 2 hours or less; include a test for every scenario.
+    - The last task is always verifying the CI gates and updating local notes.
 
 operations:
   apply:
     guidance:
-      - Satu change satu cabang satu PR. Centang tasks.md saat selesai.
-      - Laporan akhir singkat: selesai, bukti (perintah dan hasil), keputusan sendiri, butuh pemilik.
+      - One change, one branch, one PR. Tick tasks.md as work completes.
+      - Final report is short: what was done, evidence (commands and results), own decisions, what needs the owner.
   archive:
     guidance:
-      - Arsipkan hanya setelah PR digabung dan CI hijau.
+      - Archive only after the PR is merged and CI is green.

@@ -1,37 +1,37 @@
-## 1. Domain murni (`src/lib/domain/subscriptions.ts`)
+## 1. Pure domain (`src/lib/domain/subscriptions.ts`)
 
-- [ ] 1.1 Tipe `Subscription`, konstanta batas (60, 30), `cleanSubs`, `cleanSkips` (buang > 13 bulan)
-- [ ] 1.2 `chargeDate` (jepit akhir bulan, kabisat, tahunan), `chargesIn`
-- [ ] 1.3 `subEntryId` (SHA-256 sinkron/WebCrypto, versi 8, varian RFC 4122) + tes vektor
-- [ ] 1.4 `statusOf` dan `groupsFor(month, today)` dengan jendela terlambat 60 hari
-- [ ] 1.5 `forecast(12 bulan)` dan `sAndM`
-- [ ] 1.6 Tes unit untuk setiap scenario spec (nama tes memuat nama requirement)
+- [ ] 1.1 `Subscription` type, limits (60, 30), `cleanSubs`, `cleanSkips` (drop older than 13 months)
+- [ ] 1.2 `chargeDate` (end-of-month clamp, leap year, yearly), `chargesIn`
+- [ ] 1.3 `subEntryId` (SHA-256, version 8, RFC 4122 variant) plus test vectors
+- [ ] 1.4 `statusOf` and `groupsFor(month, today)` with the 60-day overdue window
+- [ ] 1.5 `forecast(12 months)` and `sAndM`
+- [ ] 1.6 Unit tests for every spec scenario (test names contain the requirement name)
 
-## 2. Vault dan data
+## 2. Vault and data
 
-- [ ] 2.1 Perluas `VaultData` dengan `subs` dan `skips`; `normalizeVault` tidak melempar
-- [ ] 2.2 Perluas isi entri dengan `sub?: { id, period }`; validasi saat enkripsi/dekripsi
-- [ ] 2.3 Pastikan `entries.id` menerima UUID versi apa pun di klien, API, dan CHECK basis data bila ada
-- [ ] 2.4 Tes db: upsert id deterministik dua kali = satu baris; IDOR; tidak ada teks terbaca
+- [ ] 2.1 Extend `VaultData` with `subs` and `skips`; `normalizeVault` never throws
+- [ ] 2.2 Extend entry content with `sub?: { id, period }`; validate on encrypt/decrypt
+- [ ] 2.3 Ensure `entries.id` accepts any UUID version in client, API, and any DB CHECK
+- [ ] 2.4 DB tests: upserting the deterministic id twice yields one row; IDOR; no readable text
 
 ## 3. UI
 
-- [ ] 3.1 Tab kelima "Langganan" dan lencana (muat malas)
-- [ ] 3.2 Halaman `/langganan`: kartu ringkas bulan ini, empat kelompok, label teks + ikon
-- [ ] 3.3 Sheet tambah/ubah/hentikan langganan
-- [ ] 3.4 Sheet tandai-dibayar (nominal, tanggal) dan aksi Lewati / Batalkan dengan Urungkan
-- [ ] 3.5 Prakiraan 12 bulan
-- [ ] 3.6 Keadaan kosong dan galat ramah
+- [ ] 3.1 Fifth tab "Langganan" and badge (lazy loaded)
+- [ ] 3.2 `/langganan` page: month summary card, four groups, text label plus icon
+- [ ] 3.3 Add / edit / end subscription sheets
+- [ ] 3.4 Mark-paid sheet (amount, date) and Skip / Undo actions with an Undo toast
+- [ ] 3.5 12-month forecast
+- [ ] 3.6 Friendly empty and error states
 
-## 4. Integrasi
+## 4. Integration
 
-- [ ] 4.1 Hapus dari Riwayat catatan bertanda `sub` mengembalikan status tagihan (tes)
-- [ ] 4.2 Antrean offline: tandai-batalkan-tandai menjadi satu operasi per entri (tes)
-- [ ] 4.3 Ekspor CSV memuat catatan hasil tandai-dibayar sebagai catatan biasa
+- [ ] 4.1 Deleting a `sub`-tagged record from History restores the charge status (test)
+- [ ] 4.2 Offline queue: mark-undo-mark collapses into one operation per entry (test)
+- [ ] 4.3 CSV export includes mark-paid records as ordinary records
 
-## 5. Kualitas
+## 5. Quality
 
-- [ ] 5.1 e2e: tandai bayar mengubah saldo; tidak ditandai tidak mengubah; lewati; batalkan; dua konteks bersamaan menghasilkan satu catatan
-- [ ] 5.2 axe tanpa pelanggaran di halaman dan sheet baru
-- [ ] 5.3 Anggaran JS awal tetap ≤ 150 KiB di semua rute
-- [ ] 5.4 Perbarui `docs/PROGRESS.md` lokal dan arsipkan change
+- [ ] 5.1 e2e: mark-paid changes the balance; unmarked does not; skip; undo; two concurrent contexts yield one record
+- [ ] 5.2 axe with no violations on the new page and sheets
+- [ ] 5.3 Initial JS stays <= 150 KiB on every route
+- [ ] 5.4 Update local `docs/PROGRESS.md` and archive the change
