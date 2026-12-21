@@ -18,6 +18,7 @@
     "budget": "tsx scripts/budget.ts",
     "scan:secrets": "tsx scripts/scan-secrets.ts",
     "check:pins": "tsx scripts/check-pins.ts",
+    "check:migrations": "tsx scripts/check-migrations.ts",
     "audit:high": "npm audit --audit-level=high"
   },
   "dependencies": {

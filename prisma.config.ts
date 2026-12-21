@@ -1,8 +1,8 @@
 import { defineConfig } from "prisma/config";
 
-// Migrations run as a separate owner role (MIGRATE_DATABASE_URL); the app uses DATABASE_URL.
+// Migrations run as the owner role and read ONLY MIGRATE_DATABASE_URL (no fallback to the app role).
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations" },
-  datasource: { url: process.env.MIGRATE_DATABASE_URL ?? process.env.DATABASE_URL ?? "" },
+  datasource: { url: process.env.MIGRATE_DATABASE_URL ?? "" },
 });

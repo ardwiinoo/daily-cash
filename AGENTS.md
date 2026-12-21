@@ -57,9 +57,21 @@ Semua dijalankan dengan `npm run <nama>`:
 - `lint`, `typecheck`: gerbang statis.
 - `test:unit`: vitest tanpa basis data. `test:db`: vitest dengan Postgres nyata (butuh Postgres lokal di `127.0.0.1:54329`; variabel `TEST_PG_*` opsional, lihat `tests/db/env.ts`); membuat DB `kas_test` baru dan menjalankan migrasi sungguhan.
 - `test:e2e`: Playwright (Asia/Jakarta, id-ID); jalankan juga dengan `TZ=UTC`. Butuh `npm run build` dan `npx playwright install chromium`.
-- `tokens` (pemindai token), `contrast` (kontras palet), `budget` (JS awal per rute, setelah build), `scan:secrets`, `check:pins`, `audit:high`.
+- `tokens` (pemindai token), `contrast` (kontras palet), `budget` (JS awal per rute, setelah build), `scan:secrets`, `check:pins`, `check:migrations`, `audit:high`.
 - Galeri komponen `/galeri` hanya aktif bila `KAS_GALLERY=1` (tes e2e); produksi menjawab 404.
+
+## Migrasi
+
+- **Migrasi harus kompatibel mundur** dengan versi aplikasi sebelumnya (expand/contract): kontainer lama masih berjalan saat migrasi dan rollback meninggalkan skema baru. Tambah kolom/tabel baru (nullable atau berdefault) dulu; hapus, ganti nama, ubah tipe, atau `SET NOT NULL` hanya di rilis berikutnya setelah tidak ada yang memakainya.
+- `npm run check:migrations` menolak pernyataan destruktif kecuali baris sebelumnya `-- contract-ok: <alasan>`. Ini pengaman kecelakaan, bukan bukti; tinjauan tetap wajib.
+- Migrasi dijalankan di server oleh image `migrate` dengan peran pemilik (`MIGRATE_DATABASE_URL` saja); aplikasi berjalan sebagai `kas_app`.
 
 ## Deploy
 
-Ke VPS core-01 dengan pola repo `infra`: image ke GHCR, Trivy sebelum push, deploy lewat user `deployer` dan perintah `app-deploy kas <sha>` (forced command), rahasia dari Infisical lewat OIDC, tanpa berkas rahasia di server. Jangan menambah jalur deploy lain.
+Ke VPS core-01 dengan pola repo `infra` (`05-app-deploy.sh` v2). Kontrak server:
+
+- Pipeline menjalankan lewat SSH `deploy kas <sha40>` (forced command; kunci hanya untuk app `kas`) dan mengalirkan **satu** berkas env dari Infisical `prod` lewat stdin. Server memisahkan baris berawalan `MIGRATE_` ke `migrate.env` (hanya untuk kontainer migrasi) dan sisanya ke `app.env`. Aplikasi tidak pernah menerima `MIGRATE_*`.
+- Compose dibuat oleh server (service `web`, kontainer `kas`, `127.0.0.1:3003:3003`, healthcheck `/api/healthz`, rahasia di `/run/secrets`). Repo tidak punya `compose.yaml`; jangan menambahkannya.
+- Dua image per SHA: `ghcr.io/<repo>:<sha>` (target `runner`) dan `ghcr.io/<repo>-migrate:<sha>` (target `migrate`), keduanya dipindai Trivy sebelum push. Migrasi dijalankan sebelum penggantian kontainer; bila gagal, deploy dibatalkan dan versi lama tetap berjalan.
+- Cabang: CI dan deploy berjalan untuk `v3` dan `main` (v3 dideploy dari cabang `v3` sampai cutover); `workflow_dispatch` dengan input `sha` untuk redeploy dan rollback.
+- Rahasia dari Infisical lewat OIDC, tanpa berkas rahasia di server. Jangan menambah jalur deploy lain.
