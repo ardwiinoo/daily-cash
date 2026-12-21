@@ -1,9 +1,11 @@
 name: ci
 
+# main is still the v2 line until cutover; v3 deploys from branch v3. Keep both so the
+# switch at cutover is a no-op.
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, v3]
 
 permissions:
   contents: read
@@ -43,6 +45,7 @@ jobs:
       - run: npm run tokens
       - run: npm run contrast
       - run: npm run scan:secrets
+      - run: npm run check:migrations
       - run: npm run audit:high
       - run: npm run build
       - run: npm run budget
@@ -62,35 +65,56 @@ jobs:
   image:
     needs: gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
     env:
       IMAGE: ghcr.io/${{ github.repository }}
+      MIGRATE_IMAGE: ghcr.io/${{ github.repository }}-migrate
+      PUSH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v3') }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
-      # Build into the local daemon first so the scan runs BEFORE anything is pushed.
-      - uses: docker/build-push-action@v7
+      # Build both targets into the local daemon first so the scans run BEFORE anything is pushed.
+      - name: Build app image (runner)
+        uses: docker/build-push-action@v7
         with:
           context: .
+          target: runner
           load: true
           push: false
           tags: ${{ env.IMAGE }}:${{ github.sha }}
-      - name: Trivy scan (HIGH and CRITICAL fail the build)
+      - name: Build migration image (migrate)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          load: true
+          push: false
+          tags: ${{ env.MIGRATE_IMAGE }}:${{ github.sha }}
+      - name: Trivy scan app image (HIGH and CRITICAL fail the build)
         uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: ${{ env.IMAGE }}:${{ github.sha }}
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
+      - name: Trivy scan migration image (HIGH and CRITICAL fail the build)
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: ${{ env.MIGRATE_IMAGE }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
       - uses: docker/login-action@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: env.PUSH == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Push (main only, after the scan passed)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker push "$IMAGE:$GITHUB_SHA"
+      - name: Push both images (v3 or main only, after both scans passed)
+        if: env.PUSH == 'true'
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$MIGRATE_IMAGE:$GITHUB_SHA"

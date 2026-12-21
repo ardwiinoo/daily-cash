@@ -1,16 +1,26 @@
-# The only deploy path. Runs after `ci` succeeded on main (so the image for this SHA was
-# scanned and pushed). Secrets come from Infisical via OIDC and are streamed over SSH to
-# the host's tmpfs by `app-deploy`; nothing secret is stored on the server or in this repo.
+# The only deploy path. Runs after `ci` succeeded on a push to v3 or main (so both images for
+# that SHA were scanned and pushed), or manually with a SHA for redeploy and rollback.
+# Secrets come from Infisical via OIDC and are streamed as ONE env file over SSH stdin to the
+# server's forced command `deploy kas <sha40>`; the server splits MIGRATE_* from the rest,
+# migrates before swapping, and aborts if the migration fails. Nothing secret lives on the
+# server or in this repo, and container logs are never printed (the repo is public).
 name: deploy
 
 on:
   workflow_run:
     workflows: [ci]
     types: [completed]
-    branches: [main]
+    branches: [main, v3]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to deploy (40 lowercase hex). Both images must already exist.
+        required: true
+        type: string
 
 permissions:
   contents: read
+  packages: read
   id-token: write # OIDC token for Infisical
 
 concurrency:
@@ -19,16 +29,33 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v3'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: production
     env:
-      SHA: ${{ github.event.workflow_run.head_sha }}
+      SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.sha || github.event.workflow_run.head_sha }}
+      IMAGE: ghcr.io/${{ github.repository }}
+      MIGRATE_IMAGE: ghcr.io/${{ github.repository }}-migrate
     steps:
+      # Check out the branch that triggered us (not the default branch) to get the validator.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+
       - name: Validate SHA
+        run: node scripts/check-sha.mjs "$SHA"
+
+      - name: Both images must exist before touching the server
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
         run: |
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "bad sha"; exit 1; }
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          docker buildx imagetools inspect "$IMAGE:$SHA" > /dev/null
+          docker buildx imagetools inspect "$MIGRATE_IMAGE:$SHA" > /dev/null
 
       - name: Fetch secrets from Infisical (OIDC)
         uses: Infisical/secrets-action@v1.0.18
@@ -50,13 +77,11 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      # `deployer` has a forced command: only `app-deploy kas <sha40>` is accepted. The
-      # secrets travel over stdin to tmpfs on the host. Container logs are never printed
-      # here because this repository is public.
+      # The deploy key is restricted to app `kas`; the wrapper accepts only `deploy <app> <sha40>`.
       - name: Deploy
         run: |
           ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o BatchMode=yes \
-            "deployer@${{ vars.DEPLOY_HOST }}" "app-deploy kas $SHA" < "$GITHUB_WORKSPACE/.deploy.env"
+            "deployer@${{ vars.DEPLOY_HOST }}" "deploy kas $SHA" < "$GITHUB_WORKSPACE/.deploy.env"
 
       - name: Remove secret material from the runner
         if: always()
