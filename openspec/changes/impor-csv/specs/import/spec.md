@@ -91,7 +91,7 @@ The system SHALL match `kategori` to an existing category of the right type by n
 - **THEN** the remaining rows are put in "Lainnya" and the preview says so
 
 ### Requirement: Imported rows are real records
-The system SHALL save each ready row as an encrypted entry with the date from `tanggal`, the type, category, amount, and note, using `waktu` for the time of saving when it is a valid timestamp and the time of import otherwise. Rows marked `sumber=langganan` SHALL be saved as ordinary records without a subscription link. Entries SHALL go through the same offline queue and server routes as Catat, the server SHALL receive only ciphertext and minimal metadata, and the total after import SHALL not exceed 50.000 records per account (otherwise the import is refused with nothing saved).
+The system SHALL save each ready row as an encrypted entry with the date, type, category, amount, and note from the file, using `waktu` as the time of saving when it is a valid timestamp and the time of import otherwise. Rows marked `sumber=langganan` SHALL be saved as ordinary records without a subscription link.
 
 #### Scenario: Import appears in Riwayat and Ringkasan
 - **WHEN** the user confirms an import with an income row and an expense row in December
@@ -104,6 +104,9 @@ The system SHALL save each ready row as an encrypted entry with the date from `t
 #### Scenario: Subscription row from v2
 - **WHEN** a row has `sumber=langganan` and `langganan=Netflix`
 - **THEN** it is saved as an ordinary expense with its own category and note, and no subscription is created
+
+### Requirement: Imports use the normal save path and respect limits
+The system SHALL send imported entries through the same offline queue and server routes as Catat, so the server receives only ciphertext and minimal metadata. An import that would take the account above 50.000 records SHALL be refused with a plain explanation and nothing saved.
 
 #### Scenario: Account limit
 - **WHEN** the account has 49.990 records and the file has 20 ready rows
