@@ -1,24 +1,35 @@
 "use client";
 
+import { nowDate } from "@/lib/client/clock";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "@/components/auth/auth.module.css";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
-import { LazySheet } from "@/components/LazySheet";
-import { ToastProvider, useToast } from "@/components/Toast";
+import dynamic from "next/dynamic";
+import { useApp } from "@/components/app/AppProvider";
+import appStyles from "@/components/app/app.module.css";
+import { useToast } from "@/components/Toast";
 import { api } from "@/lib/client/api";
-import { forgetKey, signOut } from "@/lib/client/auth";
+import { forgetKey, signOut } from "@/lib/client/leave";
+import { erase } from "@/lib/client/erase";
+import { todayLocal } from "@/lib/domain/dates";
+
+const ProfileSheets = dynamic(() => import("./ProfileSheets").then((m) => m.ProfileSheets), { ssr: false });
+const CategorySheet = dynamic(() => import("@/components/app/CategorySheet").then((m) => m.CategorySheet), { ssr: false });
 
 type Device = { id: string; device_label: string; created_at: string; last_used_at: string; current: boolean };
 type Invite = { created_at: string; expires_at: string; used: boolean };
-type Sheet = null | "data" | "account" | "invite";
+type Sheet = null | "data" | "account" | "invite" | "cat";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
 function Body() {
   const router = useRouter();
   const toast = useToast();
+  const app = useApp();
+  const [name, setName] = useState("");
+  const [exporting, setExporting] = useState(false);
   const [devices, setDevices] = useState<Device[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [isOwner, setIsOwner] = useState(false);
@@ -47,6 +58,36 @@ function Body() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    // Shows the saved name once the vault has loaded.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setName(app.vault?.name ?? "");
+  }, [app.vault?.name]);
+
+  async function saveName() {
+    const r = await app.changeVault((v) => ({ ok: true, value: { ...v, name: name.trim().slice(0, 30) } }));
+    toast(r.ok ? "Nama tersimpan." : "Butuh koneksi untuk menyimpan nama. Coba lagi saat online ya.");
+  }
+
+  async function exportCsv() {
+    if (!app.ctx) return;
+    setExporting(true);
+    const [{ loadAll }, { buildCsv }] = await Promise.all([import("@/lib/client/entries"), import("@/lib/domain/csv")]);
+    const r = await loadAll(app.ctx, await app.store.all());
+    setExporting(false);
+    if (!r.ok) return toast("Butuh koneksi untuk mengekspor. Coba lagi saat online ya.");
+    const { text, skipped } = buildCsv(r.entries, app.vault?.categories ?? []);
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kas-harian-${todayLocal(nowDate())}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast(skipped > 0 ? `${skipped} catatan tidak bisa dibuka dan tidak ikut diekspor.` : "Ekspor selesai.");
+  }
+
   const close = () => {
     setSheet(null);
     setConfirm("");
@@ -67,7 +108,7 @@ function Body() {
 
   async function wipe(kind: "data" | "account") {
     setBusy(true);
-    const r = await api("DELETE", kind === "data" ? "/api/data" : "/api/account", { confirm });
+    const r = await erase(api, app.store, kind);
     setBusy(false);
     if (!r.ok) {
       toast("Belum berhasil. Coba lagi ya.");
@@ -78,6 +119,7 @@ function Body() {
       await forgetKey();
       router.replace("/daftar");
     } else {
+      await app.changeVault((v) => ({ ok: true, value: v })); // a fresh start: default categories again
       toast("Semua data sudah dihapus.");
     }
   }
@@ -98,6 +140,17 @@ function Body() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Profil</h1>
+
+      <section className={styles.section} aria-labelledby="me-h">
+        <h2 id="me-h" className={styles.heading}>Tentang kamu</h2>
+        <Field label="Namamu" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} hint="Dipakai untuk sapaan di halaman Catat. Boleh kosong." autoComplete="off" />
+        <div className={styles.row}>
+          <Button onClick={saveName} disabled={name.trim() === (app.vault?.name ?? "")}>Simpan nama</Button>
+          <Button variant="secondary" onClick={() => setSheet("cat")}>Kelola kategori</Button>
+          <Button variant="secondary" onClick={exportCsv} disabled={exporting}>Ekspor CSV</Button>
+        </div>
+        <p className={appStyles.muted}>File CSV dibuat di perangkatmu dan isinya tidak terenkripsi. Simpan di tempat yang aman.</p>
+      </section>
 
       <section className={styles.section} aria-labelledby="devices-h">
         <h2 id="devices-h" className={styles.heading}>Perangkat aktif</h2>
@@ -154,40 +207,14 @@ function Body() {
         </div>
       </section>
 
-      {sheet === "data" || sheet === "account" ? (
-        <LazySheet open onClose={close} title={sheet === "data" ? "Hapus semua data?" : "Hapus akun?"}>
-          <div className={styles.form}>
-            <p className={styles.lead}>
-              {sheet === "data"
-                ? "Semua catatan dan pengaturanmu akan dihapus dan tidak bisa dikembalikan."
-                : "Akun beserta semua datanya akan dihapus dan tidak bisa dikembalikan."}
-            </p>
-            <Field label="Ketik HAPUS untuk lanjut" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
-            <div className={styles.row}>
-              <Button onClick={() => wipe(sheet)} disabled={busy || confirm !== "HAPUS"}>Hapus</Button>
-              <Button variant="secondary" onClick={close}>Batal</Button>
-            </div>
-          </div>
-        </LazySheet>
-      ) : null}
-
-      {sheet === "invite" ? (
-        <LazySheet open onClose={close} title="Undangan baru">
-          <div className={styles.form}>
-            <p className={styles.lead}>Salin kode ini sekarang dan kirim ke temanmu. Kode ini tidak akan ditampilkan lagi.</p>
-            <p className={styles.token} data-testid="invite-token">{newToken}</p>
-            <Button onClick={close}>Selesai</Button>
-          </div>
-        </LazySheet>
+      {sheet === "cat" ? <CategorySheet onClose={close} /> : null}
+      {sheet && sheet !== "cat" ? (
+        <ProfileSheets sheet={sheet} confirm={confirm} setConfirm={setConfirm} busy={busy} newToken={newToken} onClose={close} onWipe={wipe} />
       ) : null}
     </main>
   );
 }
 
 export function ProfileClient() {
-  return (
-    <ToastProvider>
-      <Body />
-    </ToastProvider>
-  );
+  return <Body />;
 }

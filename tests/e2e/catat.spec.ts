@@ -1,0 +1,301 @@
+import { expect, test, type Page } from "@playwright/test";
+import { axe, db, newDevice, openCatat, record, settle, signIn, signUp } from "./helpers";
+
+const goRiwayat = async (page: Page) => {
+  await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Riwayat" }).click();
+  await expect(page.getByRole("heading", { name: "Riwayat", level: 1 })).toBeVisible();
+};
+const row = (page: Page, text: RegExp) => page.getByRole("button", { name: text });
+const userIdOf = (page: Page) => page.evaluate(async () => (await (await fetch("/api/auth/session")).json()).user_id as string);
+/** Entries stored on the server for the signed-in account of this page. */
+const rowsFor = async (page: Page, known?: string) => {
+  const id = known ?? (await userIdOf(page));
+  return db(async (c) => Number((await c.query("select count(*) as n from entries where user_id = $1", [id])).rows[0].n));
+};
+
+test.describe("Record an entry", () => {
+  test("Expense: type the amount, pick a category, save, and see it in Riwayat; edit, delete and undo", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Selamat");
+    await record(page, { amount: "15000", category: "Makan", note: "bakso" });
+    await expect(page.getByTestId("amount")).toContainText("Rp 0"); // ready for the next entry
+
+    await goRiwayat(page);
+    const item = row(page, /Makan.*bakso.*Keluar.*15\.000/);
+    await expect(item).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hari ini" })).toBeVisible();
+
+    await item.click();
+    const dialog = page.getByRole("dialog", { name: "Ubah catatan" });
+    await dialog.getByLabel("Nominal (Rp)").fill("20000");
+    await dialog.getByRole("button", { name: "Simpan" }).click();
+    await expect(row(page, /Makan.*bakso.*20\.000/)).toBeVisible();
+
+    await row(page, /Makan.*bakso.*20\.000/).click();
+    await page.getByRole("dialog", { name: "Ubah catatan" }).getByRole("button", { name: "Hapus" }).click();
+    await expect(row(page, /bakso/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Urungkan" }).click();
+    await expect(row(page, /Makan.*bakso.*20\.000/)).toBeVisible();
+    await expect.poll(() => rowsFor(page)).toBeGreaterThan(0);
+  });
+
+  test("Income, the note limit, and an empty amount", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.locator("main [role=alert]")).toContainText("Isi nominalnya dulu");
+    const note = page.getByLabel("Catatan (boleh kosong)");
+    await note.fill("x".repeat(250));
+    expect((await note.inputValue()).length).toBe(200);
+    await record(page, { amount: "2500000", type: "Masuk", category: "Gaji", note: "gaji" });
+    await goRiwayat(page);
+    await expect(row(page, /Gaji.*Masuk.*2\.500\.000/)).toBeVisible();
+    await expect(page.getByText("Masuk Rp 2.500.000")).toBeVisible();
+  });
+
+  test("Undo right after saving removes the entry from the queue or the server", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await record(page, { amount: "5000", note: "salah" });
+    await page.getByRole("button", { name: "Urungkan" }).click();
+    await expect.poll(() => rowsFor(page), { timeout: 8000 }).toBe(0);
+    await goRiwayat(page);
+    await expect(page.getByText("Belum ada catatan di bulan ini.")).toBeVisible();
+  });
+
+  test("Yesterday chip puts the entry under Kemarin", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await record(page, { amount: "7000", day: "Kemarin", note: "kemarin" });
+    await goRiwayat(page);
+    await expect(page.getByRole("heading", { name: "Kemarin" })).toBeVisible();
+  });
+
+  test("Date chips and local dates: greeting and the date follow the device clock in Jakarta", async ({ page }) => {
+    await signUp(page);
+    await page.clock.setFixedTime(new Date("2026-12-20T17:30:00Z")); // 00:30 on the 21st in Jakarta
+    await openCatat(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Selamat malam");
+    await record(page, { amount: "1000", note: "lewat tengah malam" });
+    const uid = await userIdOf(page);
+    await expect.poll(() => rowsFor(page)).toBe(1);
+    const stored = await db(async (c) => (await c.query("select to_char(occurred_on,'YYYY-MM-DD') as d from entries where user_id = $1", [uid])).rows[0].d as string);
+    expect(stored).toBe("2026-12-21");
+    await page.clock.setFixedTime(new Date("2026-12-21T01:00:00Z")); // 08:00 Jakarta
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Selamat pagi");
+  });
+
+  test("The name from Profil is used in the greeting", async ({ page }) => {
+    await signUp(page);
+    await page.getByLabel("Namamu").fill("Dewi");
+    await page.getByRole("button", { name: "Simpan nama" }).click();
+    await expect(page.getByRole("status")).toContainText("Nama tersimpan.");
+    await openCatat(page);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Dewi");
+  });
+});
+
+test.describe("Search and filters", () => {
+  test("Search by note, category and amount; filter by type", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await record(page, { amount: "15000", category: "Makan", note: "bakso pak joko" });
+    await record(page, { amount: "40000", category: "Transport", note: "ojek" });
+    await goRiwayat(page);
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("OJEK");
+    await expect(row(page, /ojek/)).toBeVisible();
+    await expect(row(page, /bakso/)).toHaveCount(0);
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("makan");
+    await expect(row(page, /bakso/)).toBeVisible();
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("15.000");
+    await expect(row(page, /bakso/)).toBeVisible();
+    await expect(row(page, /ojek/)).toHaveCount(0);
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("");
+    await page.getByRole("group", { name: "Jenis" }).getByRole("button", { name: "Masuk" }).click();
+    await expect(page.getByText("Tidak ada catatan yang cocok.")).toHaveCount(0); // month view, nothing searched
+    await expect(page.getByText("Belum ada catatan di bulan ini.")).toBeVisible();
+  });
+});
+
+test.describe("Honest offline limits", () => {
+  test("Offline: Simpan works, the notice shows, and going online sends it once", async ({ page, context }) => {
+    await signUp(page);
+    await openCatat(page);
+    const uid = await userIdOf(page);
+    await context.setOffline(true);
+    await expect(page.getByText("Kamu sedang offline.")).toBeVisible();
+    await record(page, { amount: "12000", note: "offline" });
+    await expect(page.getByText("1 catatan menunggu terkirim.")).toBeVisible();
+    expect(await rowsFor(page, uid)).toBe(0);
+    await context.setOffline(false);
+    await expect(page.getByText("menunggu terkirim")).toHaveCount(0, { timeout: 15000 });
+    await expect.poll(() => rowsFor(page, uid)).toBe(1);
+    await page.reload();
+    await page.getByLabel("Catatan (boleh kosong)").waitFor();
+    await expect.poll(() => rowsFor(page, uid)).toBe(1); // replaying twice never duplicates
+  });
+
+  test("Offline: categories cannot be changed and say so", async ({ page, context }) => {
+    await signUp(page);
+    await openCatat(page);
+    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    const dialog = page.getByRole("dialog", { name: "Kategori" });
+    await expect(dialog).toBeVisible();
+    await context.setOffline(true);
+    await dialog.getByLabel("Kategori baru").fill("Kopi");
+    await dialog.getByRole("button", { name: "Tambah" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Butuh koneksi");
+  });
+
+  test("History shows a pending entry with a mark while the server cannot be reached", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await page.route("**/api/entries/*", (r) => (r.request().method() === "PUT" ? r.abort() : r.continue()));
+    await record(page, { amount: "9000", note: "tertahan" });
+    await goRiwayat(page);
+    await expect(row(page, /tertahan.*Menunggu terkirim/)).toBeVisible();
+    expect(await rowsFor(page)).toBe(0);
+  });
+});
+
+test.describe("Categories on two devices", () => {
+  test("Two devices add different categories at once and both appear", async ({ page, browser }) => {
+    const words = await signUp(page);
+    await openCatat(page);
+    const other = await newDevice(browser);
+    const second = await other.newPage();
+    await signIn(second, words);
+    await openCatat(second);
+    const add = async (p: Page, name: string) => {
+      await p.getByRole("button", { name: "Kelola kategori" }).click();
+      const d = p.getByRole("dialog", { name: "Kategori" });
+      await d.getByLabel("Kategori baru").fill(name);
+      await d.getByRole("button", { name: "Tambah" }).click();
+      await expect(d.getByRole("listitem").filter({ hasText: name })).toBeVisible();
+      await d.getByRole("button", { name: "Selesai" }).click();
+    };
+    await Promise.all([add(page, "Kopi"), add(second, "Pulsa")]);
+    for (const p of [page, second]) {
+      await p.reload();
+      const cats = p.getByRole("group", { name: "Kategori" });
+      await expect(cats.getByRole("button", { name: "Kopi", exact: true })).toBeVisible();
+      await expect(cats.getByRole("button", { name: "Pulsa", exact: true })).toBeVisible();
+    }
+    await other.close();
+  });
+
+  test("Rename keeps old entries, archive hides it for new entries only, and the keyboard reaches every action", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await record(page, { amount: "3000", category: "Hiburan", note: "film" });
+    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    const d = page.getByRole("dialog", { name: "Kategori" });
+    await d.getByRole("button", { name: "Ubah nama Hiburan" }).click();
+    await d.getByLabel("Nama baru untuk Hiburan").fill("Senang-senang");
+    await d.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(d.getByRole("listitem").filter({ hasText: "Senang-senang" })).toBeVisible();
+    await d.getByRole("button", { name: "Arsipkan Senang-senang" }).click();
+    await expect(d.getByRole("button", { name: "Pulihkan" })).toBeVisible();
+    await d.getByRole("button", { name: "Selesai" }).click();
+    await expect(page.getByRole("group", { name: "Kategori" }).getByRole("button", { name: "Senang-senang" })).toHaveCount(0);
+    await goRiwayat(page);
+    await expect(row(page, /Senang-senang.*film/)).toBeVisible();
+  });
+});
+
+test.describe("Export", () => {
+  test("CSV downloads with the header, BOM, and an injected formula is prefixed", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    await record(page, { amount: "15000", category: "Makan", note: "=1+1" });
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Profil" }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Ekspor CSV" }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^kas-harian-\d{4}-\d{2}-\d{2}\.csv$/);
+    const path = await download.path();
+    const text = (await import("node:fs")).readFileSync(path, "utf8");
+    expect(text.charCodeAt(0)).toBe(0xfeff);
+    const lines = text.slice(1).split("\r\n");
+    expect(lines[0]).toBe("tanggal,jenis,kategori,jumlah,catatan");
+    expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2},keluar,Makan,15000,'=1\+1$/);
+  });
+});
+
+test.describe("No plaintext on the server", () => {
+  test("After the full flow the database holds no note, amount, category name, or search text", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    const canaryNote = "CATATAN-CANARY-7731";
+    await record(page, { amount: "987654", category: "Kesehatan", note: canaryNote });
+    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    const d = page.getByRole("dialog", { name: "Kategori" });
+    await d.getByLabel("Kategori baru").fill("KategoriCanary");
+    await d.getByRole("button", { name: "Tambah" }).click();
+    await expect(d.getByRole("listitem").filter({ hasText: "KategoriCanary" })).toBeVisible();
+    await d.getByRole("button", { name: "Selesai" }).click();
+    await goRiwayat(page);
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("SEARCH-CANARY-55");
+    await expect(page.getByText("Tidak ada catatan yang cocok.")).toBeVisible();
+    await expect.poll(() => rowsFor(page)).toBe(1);
+    const found = await db(async (c) => {
+      const hits: string[] = [];
+      for (const t of ["users", "sessions", "vault", "entries", "invites"]) {
+        for (const r of (await c.query(`select * from ${t}`)).rows) {
+          for (const [col, val] of Object.entries(r)) {
+            const bytes = Buffer.isBuffer(val) ? val : Buffer.from(typeof val === "string" ? val : "", "utf8");
+            const needles = [canaryNote, "KategoriCanary", "SEARCH-CANARY-55", "Kesehatan", '"amt"'];
+            for (const n of needles) if (bytes.includes(Buffer.from(n))) hits.push(`${t}.${col}:${n}`);
+            if (Buffer.isBuffer(val) && bytes.includes(Buffer.from("987654"))) hits.push(`${t}.${col}:amount`);
+          }
+        }
+      }
+      return hits;
+    });
+    expect(found).toEqual([]);
+  });
+});
+
+test.describe("Accessible screens", () => {
+  test("axe passes on Catat, the date sheet, category settings, and Riwayat in each state", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    expect(await axe(page)).toEqual([]);
+
+    await page.getByRole("group", { name: "Tanggal" }).getByRole("button", { name: "Tanggal lain" }).click();
+    await expect(page.getByRole("dialog", { name: "Pilih tanggal" })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await expect(page.getByRole("dialog", { name: "Kategori" })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    await goRiwayat(page);
+    await expect(page.getByText("Belum ada catatan di bulan ini.")).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Catat" }).click();
+    await record(page, { amount: "15000", category: "Makan", note: "bakso" });
+    await record(page, { amount: "2000000", type: "Masuk", category: "Gaji" });
+    await goRiwayat(page);
+    await expect(row(page, /Makan/)).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("bakso");
+    await expect(page.getByText(/cocok/)).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("");
+
+    await row(page, /Makan/).click();
+    await expect(page.getByRole("dialog", { name: "Ubah catatan" })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await settle(page);
+  });
+
+  test("Tab bar shows only the screens that exist", async ({ page }) => {
+    await signUp(page);
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link")).toHaveText(["Catat", "Riwayat", "Profil"]);
+  });
+});

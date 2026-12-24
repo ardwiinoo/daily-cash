@@ -7,6 +7,10 @@
 }
 
 .toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  pointer-events: auto;
   margin: 0;
   padding: var(--space-3) var(--space-5);
   border: var(--border-chip) solid var(--lavender-ink);
@@ -15,6 +19,18 @@
   color: var(--lavender-ink);
   font-weight: var(--font-weight-medium);
   animation: fade-in var(--motion-base) var(--ease);
+}
+
+.action {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 @keyframes fade-in {

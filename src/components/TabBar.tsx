@@ -9,12 +9,16 @@ export const TABS = [
   { href: "/profil", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" },
 ] as const;
 
+/** Routes that exist so far. Tabs for screens that are not built yet stay hidden. */
+const BUILT = new Set(["/", "/riwayat", "/profil"]);
+
 /** Presentational bottom tab bar. `current` is the active pathname. */
-export function TabBar({ current }: { current: string }) {
+export function TabBar({ current, showAll = false }: { current: string; showAll?: boolean }) {
+  const tabs = TABS.filter((t) => showAll || BUILT.has(t.href));
   return (
     <nav aria-label="Navigasi utama" className={styles.bar}>
       <ul className={styles.list}>
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const active = t.href === "/" ? current === "/" : current.startsWith(t.href);
           return (
             <li key={t.href} className={styles.item}>

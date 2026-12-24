@@ -1,9 +1,11 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Field } from "@/components/Field";
 import { TabBar, TABS } from "@/components/TabBar";
+import { Numpad } from "@/components/Numpad";
+import { ACTION_DURATION_MS, ToastProvider, useToast } from "@/components/Toast";
 
 afterEach(cleanup);
 
@@ -43,7 +45,7 @@ describe("Accessible base components", () => {
 
 describe("Five tabs", () => {
   it("renders the five tabs in order with a label and an icon each", () => {
-    render(<TabBar current="/" />);
+    render(<TabBar current="/" showAll />);
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["Catat", "Ringkasan", "Riwayat", "Langganan", "Profil"]);
     expect(TABS).toHaveLength(5);
@@ -51,7 +53,7 @@ describe("Five tabs", () => {
   });
 
   it("marks only the active tab with aria-current=page", () => {
-    render(<TabBar current="/langganan" />);
+    render(<TabBar current="/langganan" showAll />);
     const current = screen.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
     expect(current.map((l) => l.textContent)).toEqual(["Langganan"]);
   });
@@ -62,8 +64,64 @@ describe("Five tabs", () => {
     expect(current.map((l) => l.textContent)).toEqual(["Catat"]);
   });
 
+  it("hides tabs whose screens are not built yet", () => {
+    render(<TabBar current="/" />);
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Catat", "Riwayat", "Profil"]);
+  });
+
   it("has a labelled navigation landmark", () => {
     render(<TabBar current="/" />);
     expect(screen.getByRole("navigation", { name: "Navigasi utama" })).toBeTruthy();
+  });
+});
+
+describe("Numpad", () => {
+  it("has twelve keys: 1-9, clear, 0, and backspace, each reporting what was pressed", () => {
+    const seen: string[] = [];
+    render(<Numpad onDigit={(d) => seen.push(String(d))} onBackspace={() => seen.push("<")} onClear={() => seen.push("C")} />);
+    const keys = screen.getAllByRole("button");
+    expect(keys).toHaveLength(12);
+    for (const k of keys) fireEvent.click(k);
+    expect(seen).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "<"]);
+  });
+  it("labels the non-digit keys for screen readers", () => {
+    render(<Numpad onDigit={() => undefined} onBackspace={() => undefined} onClear={() => undefined} />);
+    expect(screen.getByRole("button", { name: "Hapus satu angka" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hapus semua angka" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Papan angka" })).toBeTruthy();
+  });
+});
+
+describe("Toast with an action", () => {
+  function Demo({ onUndo }: { onUndo: () => void }) {
+    const toast = useToast();
+    return <button onClick={() => toast("Tersimpan.", { label: "Urungkan", onClick: onUndo })}>buka</button>;
+  }
+  it("shows an Urungkan button that runs once and closes the toast", () => {
+    let n = 0;
+    render(
+      <ToastProvider>
+        <Demo onUndo={() => n++} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText("buka"));
+    fireEvent.click(screen.getByRole("button", { name: "Urungkan" }));
+    expect(n).toBe(1);
+    expect(screen.queryByRole("button", { name: "Urungkan" })).toBeNull();
+  });
+  it("stays for six seconds, then goes away", () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider>
+        <Demo onUndo={() => undefined} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText("buka"));
+    expect(ACTION_DURATION_MS).toBe(6000);
+    act(() => void vi.advanceTimersByTime(5900));
+    expect(screen.getByRole("button", { name: "Urungkan" })).toBeTruthy();
+    act(() => void vi.advanceTimersByTime(200));
+    expect(screen.queryByRole("button", { name: "Urungkan" })).toBeNull();
+    vi.useRealTimers();
   });
 });

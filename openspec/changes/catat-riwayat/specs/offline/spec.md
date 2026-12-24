@@ -16,7 +16,7 @@ Saving, editing, or deleting an entry SHALL put an operation in a queue stored i
 - **THEN** the IndexedDB record contains no readable `bakso` or amount
 
 ### Requirement: Replay is idempotent and ordered
-When the connection returns (the `online` event, the page becoming visible, or app start) the queue SHALL be replayed one operation at a time using `PUT /api/entries/{id}` or `DELETE /api/entries/{id}`. An operation SHALL be removed only after a 2xx answer. A network failure or 5xx SHALL keep it for the next attempt with backoff. A 4xx answer other than 429 SHALL drop it and tell the user in Indonesian that one entry could not be saved. Replaying the same operation twice SHALL leave one row.
+When the connection returns (the `online` event, the page becoming visible, or app start) the queue SHALL be replayed one operation at a time using `PUT /api/entries/{id}` or `DELETE /api/entries/{id}`. An operation SHALL be removed only after a 2xx answer. A network failure or 5xx SHALL keep it for the next attempt with backoff. A 401 SHALL keep it until the same account signs in again. Any other 4xx answer except 429 SHALL drop it and tell the user in Indonesian that one entry could not be saved. Replaying the same operation twice SHALL leave one row.
 
 #### Scenario: Offline then online
 - **WHEN** the user saves three entries with no connection and the connection returns
