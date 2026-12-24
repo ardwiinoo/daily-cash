@@ -64,7 +64,6 @@ test.describe("Import reads v2 and v3 CSV files", () => {
 test.describe("Each row is validated and invalid rows are reported", () => {
   test("Invalid rows are listed with row numbers and valid rows still import", async ({ page }) => {
     await start(page);
-    const uid = await userIdOf(page);
     const d = await openSheet(page);
     await d.locator('input[type="file"]').setInputFiles(file("tanggal,jenis,kategori,jumlah,catatan\n2026-12-01,keluar,Makan,5000,ok\n2026-13-01,keluar,Makan,5000,bad\n2026-12-02,keluar,Makan,15.000,bad\n"));
     await expect(d.getByText("2 baris tidak valid dan dilewati.")).toBeVisible();
@@ -122,7 +121,6 @@ test.describe("Imported rows are real records", () => {
 
   test("Offline: the sheet says a connection is needed", async ({ page, context }) => {
     await start(page);
-    const uid = await userIdOf(page);
     const d = await openSheet(page);
     await expect(d.getByText(/Pilih file CSV/)).toBeVisible();
     await context.setOffline(true);
