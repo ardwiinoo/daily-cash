@@ -3,7 +3,7 @@ import { categoryName } from "./categories";
 import type { EntryView } from "./history";
 
 export const HEADER = "tanggal,jenis,kategori,jumlah,catatan";
-const TRIGGERS = ["=", "+", "-", "@", "\t", "\r"];
+export const TRIGGERS = ["=", "+", "-", "@", "\t", "\r"];
 
 /** Text cells starting with a formula character get a leading quote, then standard CSV quoting. */
 export function textCell(value: string): string {
