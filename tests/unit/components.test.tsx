@@ -66,7 +66,7 @@ describe("Five tabs", () => {
 
   it("hides tabs whose screens are not built yet", () => {
     render(<TabBar current="/" />);
-    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Catat", "Riwayat", "Profil"]);
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Catat", "Riwayat", "Langganan", "Profil"]);
   });
 
   it("has a labelled navigation landmark", () => {

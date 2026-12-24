@@ -296,6 +296,6 @@ test.describe("Accessible screens", () => {
 
   test("Tab bar shows only the screens that exist", async ({ page }) => {
     await signUp(page);
-    await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link")).toHaveText(["Catat", "Riwayat", "Profil"]);
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link")).toHaveText(["Catat", "Riwayat", "Langganan", "Profil"]);
   });
 });
