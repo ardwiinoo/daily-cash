@@ -16,11 +16,12 @@ import { erase } from "@/lib/client/erase";
 import { todayLocal } from "@/lib/domain/dates";
 
 const ProfileSheets = dynamic(() => import("./ProfileSheets").then((m) => m.ProfileSheets), { ssr: false });
+const ImportSheet = dynamic(() => import("@/components/app/ImportSheet").then((m) => m.ImportSheet), { ssr: false });
 const CategorySheet = dynamic(() => import("@/components/app/CategorySheet").then((m) => m.CategorySheet), { ssr: false });
 
 type Device = { id: string; device_label: string; created_at: string; last_used_at: string; current: boolean };
 type Invite = { created_at: string; expires_at: string; used: boolean };
-type Sheet = null | "data" | "account" | "invite" | "cat";
+type Sheet = null | "data" | "account" | "invite" | "cat" | "import";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
@@ -148,6 +149,7 @@ function Body() {
           <Button onClick={saveName} disabled={name.trim() === (app.vault?.name ?? "")}>Simpan nama</Button>
           <Button variant="secondary" onClick={() => setSheet("cat")}>Kelola kategori</Button>
           <Button variant="secondary" onClick={exportCsv} disabled={exporting}>Ekspor CSV</Button>
+          <Button variant="secondary" onClick={() => setSheet("import")}>Impor CSV</Button>
         </div>
         <p className={appStyles.muted}>File CSV dibuat di perangkatmu dan isinya tidak terenkripsi. Simpan di tempat yang aman.</p>
       </section>
@@ -208,7 +210,8 @@ function Body() {
       </section>
 
       {sheet === "cat" ? <CategorySheet onClose={close} /> : null}
-      {sheet && sheet !== "cat" ? (
+      {sheet === "import" ? <ImportSheet onClose={close} /> : null}
+      {sheet && sheet !== "cat" && sheet !== "import" ? (
         <ProfileSheets sheet={sheet} confirm={confirm} setConfirm={setConfirm} busy={busy} newToken={newToken} onClose={close} onWipe={wipe} />
       ) : null}
     </main>
