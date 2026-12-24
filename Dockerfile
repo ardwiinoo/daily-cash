@@ -17,6 +17,11 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3003
+# Patch OS packages and drop npm/npx/yarn: nothing here runs them, and the npm bundled in the base
+# image carries its own copy of node-tar that scanners flag. Less in the image, less to patch.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn-* \
+ /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # Files are owned by the numeric UID (not a group), so they stay readable if the GID differs.
 COPY --from=build --chown=10001 /app/.next/standalone ./
 COPY --from=build --chown=10001 /app/.next/static ./.next/static
@@ -37,6 +42,11 @@ RUN node -e "const p=require('/src/package.json');require('fs').writeFileSync('p
 FROM node:24-alpine AS migrate
 WORKDIR /app
 ENV NODE_ENV=production
+# Patch OS packages and drop npm/npx/yarn: nothing here runs them, and the npm bundled in the base
+# image carries its own copy of node-tar that scanners flag. Less in the image, less to patch.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn-* \
+ /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=migrate-deps --chown=10001 /m/node_modules ./node_modules
 COPY --chown=10001 prisma ./prisma
 COPY --chown=10001 prisma.config.ts ./
