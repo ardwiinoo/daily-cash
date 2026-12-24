@@ -1,11 +1,12 @@
 import { defaultCategories, type Category } from "./categories";
+import { cleanSkips, cleanSubs, type Subscription } from "./subscriptions";
 
 /** Vault content (v:1). Unknown fields are kept untouched on every write so changes and old clients never drop each other's data. */
 export type VaultContent = {
   v: 1;
   name: string;
   categories: Category[];
-  subs: unknown[];
+  subs: Subscription[];
   skips: Record<string, true>;
   prefs: Record<string, unknown>;
   [extra: string]: unknown;
@@ -31,8 +32,8 @@ export function parseVault(value: unknown): VaultContent | null {
     v: 1,
     name: o.name,
     categories: o.categories as Category[],
-    subs: Array.isArray(o.subs) ? o.subs : [],
-    skips: typeof o.skips === "object" && o.skips !== null ? (o.skips as Record<string, true>) : {},
+    subs: cleanSubs(o.subs),
+    skips: cleanSkips(o.skips),
     prefs: typeof o.prefs === "object" && o.prefs !== null ? (o.prefs as Record<string, unknown>) : {},
   };
 }
