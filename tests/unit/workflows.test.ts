@@ -125,7 +125,7 @@ describe("Deploy command shape", () => {
     expect(text).toContain("rm -f");
   });
   it("contains no inline secret values", () => {
-    for (const line of deployRaw.split("\n")) if (/secrets\.|vars\./.test(line)) expect(line).toMatch(/\$\{\{ (secrets|vars)\.[A-Z_]+ \}\}/);
+    for (const line of deployRaw.split("\n")) if (/secrets\.|vars\./.test(line)) expect(line).toMatch(/\$\{\{ (secrets|vars)\.[A-Z_]+( \|\| ('[^']*'|format\('[^']*', vars\.[A-Z_]+\)))? \}\}/);
   });
 });
 
@@ -146,5 +146,19 @@ describe("Missing image blocks redeploy", () => {
   it("passes the SHA through the environment, never interpolated into a script", () => {
     expect(String(deploy.jobs.deploy.env.SHA)).toContain("inputs.sha");
     for (const s of steps(deploy.jobs.deploy)) expect(s.run ?? "").not.toMatch(/\$\{\{\s*(inputs\.sha|github\.event\.workflow_run)/);
+  });
+});
+
+describe("Deploy defaults", () => {
+  it("falls back to Infisical Cloud when INFISICAL_DOMAIN is not set", () => {
+    const inf = steps(deploy.jobs.deploy).find((s) => s.uses?.startsWith("Infisical/secrets-action"));
+    expect(String(inf?.with?.domain)).toContain("vars.INFISICAL_DOMAIN || 'https://app.infisical.com'");
+  });
+  it("health check prefers NEXT_PUBLIC_SITE_URL, falls back to DEPLOY_PUBLIC_HOST, and reads it from env", () => {
+    const s = steps(deploy.jobs.deploy).find((x) => x.run?.includes("/api/healthz"));
+    expect(String(s?.env?.PUBLIC_URL)).toContain("vars.NEXT_PUBLIC_SITE_URL");
+    expect(String(s?.env?.PUBLIC_URL)).toContain("vars.DEPLOY_PUBLIC_HOST");
+    expect(s?.run).toContain('"${PUBLIC_URL%/}/api/healthz"');
+    expect(s?.run).not.toContain("${{");
   });
 });

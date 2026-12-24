@@ -33,7 +33,7 @@ The app never receives `MIGRATE_*`. Add a machine identity with OIDC trust bound
 
 Restrict the environment to the branches `v3` and `main` (`main` is still the v2 line until cutover; v3 deploys from `v3`). Names only, set the values yourself:
 
-- Variables: `INFISICAL_IDENTITY_ID`, `INFISICAL_DOMAIN`, `INFISICAL_PROJECT_SLUG`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_PUBLIC_HOST`.
+- Variables: `INFISICAL_IDENTITY_ID`, `INFISICAL_DOMAIN` (optional, defaults to `https://app.infisical.com`), `INFISICAL_PROJECT_SLUG`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_PUBLIC_HOST` (or `NEXT_PUBLIC_SITE_URL` as a full URL, which wins; used for the final health check).
 - Secret: `DEPLOY_SSH_KEY` (the key for the deploy user, restricted to app `kas`).
 
 ### 4. Container registry (GHCR)
