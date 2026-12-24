@@ -20,13 +20,18 @@ Glossary (statuses are lowercase identifiers here; UI labels are Indonesian): `p
 7. **Pure domain functions** in `subscriptions.ts`: `chargeDate`, `chargesIn`, `statusOf`, `groupsFor(month, today)`, `forecast(months)`, `sAndM(...)`, `subEntryId`. "Today" is always an argument.
 8. **Initial JS:** only the small date logic is in the initial bundle; the `/langganan` page, sheets, and forecast load lazily (150 KiB budget).
 
+9. **Subscription shape is explicit** (see the spec): `{ id, name, amt, cycle, day, month?, start, until?, cat }`; ids are 8 base36 characters like categories; skip key `id:period`. This is a data shape and needs the owner's approval before apply.
+10. **Category** is stored per subscription; if it is archived or gone, mark-paid falls back to the first active expense category (default "Tagihan" is not assumed).
+11. **Badge without extra routes:** after the shell is ready and only when `subs` is not empty, one lazy call loads entries for the previous two months and the current one (the 60-day window plus the current month), derives statuses, and feeds the tab badge. Nothing is loaded for users without subscriptions.
+12. **Existing code reused:** `mutateVault` for subs and skips, the offline queue and `sealEntry` for mark-paid (a put with the deterministic id), and a queued delete for undo; `dates.ts` for local dates. The vault model gets typed `subs`.
+
 ## Security impact
 
 Subscriptions and skips live only inside the encrypted vault; entries created from them are encrypted like any other (AAD binds `user_id`, `entry_id`, `key_version`, `v`). The deterministic id is derived from `subId` (random, client-side) and the period, so it leaks nothing the server could use beyond what `entries.id` already is.
 
 ## Risks / Trade-offs
 
-- A user forgets to mark a charge, so the balance looks higher. Mitigation: tab badge, and the Overdue group also shown on the Catat card.
+- A user forgets to mark a charge, so the balance looks higher. Mitigation: the tab badge (there is no Catat card for this).
 - Deleting a record from History silently returns the charge to overdue/pending. Accepted and explained by the Undo toast text.
 - Two devices marking with different amounts: the last write wins (upsert). Accepted.
 - A payment date in a different month than the period means the Subscriptions "paid" group (by period) and the month's expenses (by date) can differ. The UI must label it clearly: "Tagihan periode Desember".
@@ -37,5 +42,8 @@ No data migration (new v3 repo). The only cross-capability change: validation of
 
 ## Open Questions
 
-- May the amount of a record created by mark-paid be edited from History? (Proposal: yes; it stays `paid`.)
-- Does the row need a one-tap "paid at exact amount" shortcut? (Proposal: yes, a second button or swipe.)
+Proposed answers, to be confirmed by the owner:
+- Editing the amount or date of a mark-paid record from History is allowed; it stays `paid` because the id is unchanged.
+- Each row has a one-tap "Bayar sesuai nominal" button next to "Atur…" (opens the sheet).
+- The subscription shape in decision 9 (data shape, owner approval).
+- Fallback category rule in decision 10.

@@ -26,6 +26,8 @@ In v2, subscription charges are computed automatically from the subscription lis
 
 ## Impact
 
+- Builds on `catat-riwayat` (merged): `vault.subs` and `vault.skips` already exist as untyped fields in the vault model, `entry.sub` is already validated, and the server already accepts UUID versions 1 to 8. No server work remains.
+- There is no balance or summary screen yet; they arrive with `ringkasan-target`. This change proves the rule through History totals and pure functions.
 - Client only: `src/lib/domain/subscriptions.ts`, the `/langganan` page, the mark-paid sheet, the fifth navigation tab, and extended vault content (`subs`, `skips`) and entry content (`sub`).
 - Server: **no schema or route changes**. The server only needs to accept any well-formed UUID (version 8) for `entries.id`.
 - No data migration from v2.
