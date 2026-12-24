@@ -1,17 +1,17 @@
 ## 1. Pure crypto and phrase (client, no UI)
 
-- [ ] 1.1 Pin `@scure/bip39` and `@noble/hashes` exactly; add them to the pin check; read their current docs and note any API difference in `docs/DECISIONS.md`.
-- [ ] 1.2 `src/lib/crypto/phrase.ts`: generate (16 bytes from `getRandomValues`), validate (12 words, list, checksum), entropy decode, word normalization. Tests: "Recovery phrase generation" (entropy size, word count, checksum typo).
-- [ ] 1.3 `src/lib/crypto/keys.ts`: HKDF derivation with the locked salt and labels; base64url encoding. Tests: "Key derivation is locked and versioned" (fixed vector, independence, label drift).
-- [ ] 1.4 `src/lib/crypto/aad.ts`: entry and vault AAD builders from UUID strings. Tests: "Unambiguous AAD" (fixed vectors, moved ciphertext, entry versus vault).
-- [ ] 1.5 `src/lib/crypto/envelope.ts`: AES-GCM seal and open for entries and the vault, shape validation after decryption. Tests: "Entry encryption envelope" and "Vault encryption envelope" (fixed vector with an injected nonce, round trip, every single-bit flip over the whole envelope, nonce uniqueness, wrong shape).
+- [x] 1.1 Pin `@scure/bip39` and `@noble/hashes` exactly; add them to the pin check; read their current docs and note any API difference in `docs/DECISIONS.md`.
+- [x] 1.2 `src/lib/crypto/phrase.ts`: generate (16 bytes from `getRandomValues`), validate (12 words, list, checksum), entropy decode, word normalization. Tests: "Recovery phrase generation" (entropy size, word count, checksum typo).
+- [x] 1.3 `src/lib/crypto/keys.ts`: HKDF derivation with the locked salt and labels; base64url encoding. Tests: "Key derivation is locked and versioned" (fixed vector, independence, label drift).
+- [x] 1.4 `src/lib/crypto/aad.ts`: entry and vault AAD builders from UUID strings. Tests: "Unambiguous AAD" (fixed vectors, moved ciphertext, entry versus vault).
+- [x] 1.5 `src/lib/crypto/envelope.ts`: AES-GCM seal and open for entries and the vault, shape validation after decryption. Tests: "Entry encryption envelope" and "Vault encryption envelope" (fixed vector with an injected nonce, round trip, every single-bit flip over the whole envelope, nonce uniqueness, wrong shape).
 - [ ] 1.6 `src/lib/crypto/key-store.ts`: import as non-extractable `CryptoKey`, IndexedDB save, load, delete. Tests: "Key storage on the device" (export rejects, sign-out deletes, reload keeps).
 
 ## 2. Migration and database functions
 
-- [ ] 2.1 Additive migration: `users.is_owner`, `invites.created_by`, `invites.grants_owner`, and functions `register_user`, `login_lookup`, `create_invite`, `list_invites`, `delete_my_account` with fixed `search_path`, `REVOKE ... FROM PUBLIC`, and conditional grants.
-- [ ] 2.2 DB tests: functions behave as specified; invite consumption is atomic under two parallel callers; `kas_app` still cannot read or write `invites` directly; RLS on `users` still hides rows without identity; `check:migrations` is clean.
-- [ ] 2.3 Update the Prisma schema for the new columns; run `prisma validate`; confirm the generated client builds.
+- [x] 2.1 Additive migration: `users.is_owner`, `invites.created_by`, `invites.grants_owner`, and functions `register_user`, `login_lookup`, `create_invite`, `list_invites`, `delete_my_account` with fixed `search_path`, `REVOKE ... FROM PUBLIC`, and conditional grants.
+- [x] 2.2 DB tests: functions behave as specified; invite consumption is atomic under two parallel callers; `kas_app` still cannot read or write `invites` directly; RLS on `users` still hides rows without identity; `check:migrations` is clean.
+- [x] 2.3 Update the Prisma schema for the new columns; run `prisma validate`; confirm the generated client builds.
 
 ## 3. Server building blocks (pure, tested without HTTP)
 

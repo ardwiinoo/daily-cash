@@ -19,6 +19,7 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   lastSeenAt   DateTime? @map("last_seen_at") @db.Timestamptz(6)
   disabled     Boolean   @default(false)
+  isOwner      Boolean   @default(false) @map("is_owner")
 
   sessions          Session[]
   vault             Vault?
@@ -104,6 +105,8 @@ model Invite {
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
   usedBy    String?   @map("used_by") @db.Uuid
   usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdBy String?   @map("created_by") @db.Uuid // FK to users (ON DELETE SET NULL) lives in the migration
+  grantsOwner Boolean @default(false) @map("grants_owner")
 
   @@map("invites")
 }
