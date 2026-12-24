@@ -16,6 +16,7 @@ import { erase } from "@/lib/client/erase";
 import { todayLocal } from "@/lib/domain/dates";
 
 const ProfileSheets = dynamic(() => import("./ProfileSheets").then((m) => m.ProfileSheets), { ssr: false });
+const ReminderCard = dynamic(() => import("@/components/app/ReminderCard").then((m) => m.ReminderCard), { ssr: false });
 const CategorySheet = dynamic(() => import("@/components/app/CategorySheet").then((m) => m.CategorySheet), { ssr: false });
 
 type Device = { id: string; device_label: string; created_at: string; last_used_at: string; current: boolean };
@@ -151,6 +152,8 @@ function Body() {
         </div>
         <p className={appStyles.muted}>File CSV dibuat di perangkatmu dan isinya tidak terenkripsi. Simpan di tempat yang aman.</p>
       </section>
+
+      <ReminderCard />
 
       <section className={styles.section} aria-labelledby="devices-h">
         <h2 id="devices-h" className={styles.heading}>Perangkat aktif</h2>

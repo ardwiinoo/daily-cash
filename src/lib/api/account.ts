@@ -22,6 +22,8 @@ export async function deleteData(req: Request, deps: Deps): Promise<Response> {
     async (q) => {
       await q.query("delete from entries");
       await q.query("delete from vault");
+      await q.query("delete from push_subscriptions");
+      await q.query("update reminders set enabled = false, last_sent_on = null");
     },
     deps.pool,
   );

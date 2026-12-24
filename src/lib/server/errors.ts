@@ -13,6 +13,7 @@ export type ErrorCode =
   | "too_large"
   | "unsupported_media_type"
   | "rate_limited"
+  | "unavailable"
   | "server_error";
 
 const NO_STORE = { "cache-control": "no-store" };

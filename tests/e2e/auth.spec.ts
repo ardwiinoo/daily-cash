@@ -176,7 +176,7 @@ test.describe("Account screens", () => {
     const other = await device.newPage();
     await signIn(other, words);
     await page.reload();
-    await expect(page.getByText("Perangkat ini")).toHaveCount(1);
+    await expect(page.getByText("Perangkat ini", { exact: true })).toHaveCount(1);
     await expect(page.locator("main li").filter({ hasText: "Terakhir dipakai" })).toHaveCount(2);
 
     await page.getByRole("button", { name: "Keluar dari semua perangkat" }).click();
