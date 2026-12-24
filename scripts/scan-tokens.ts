@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 
 export type Violation = { file: string; line: number; kind: "hex" | "px" | "font-size" | "color-fn" };
 
@@ -22,8 +22,11 @@ export function scanText(file: string, text: string): Violation[] {
   return out;
 }
 
+// Accept both separators regardless of the host OS (a Windows path must work on Linux CI too).
+const toPosix = (p: string) => p.replace(/\\/g, "/");
+
 export function isTokenFile(file: string): boolean {
-  return file.split(sep).join("/").endsWith("src/styles/tokens.css");
+  return toPosix(file).endsWith("src/styles/tokens.css");
 }
 
 function walk(dir: string, acc: string[] = []): string[] {
@@ -37,7 +40,7 @@ function walk(dir: string, acc: string[] = []): string[] {
 
 export function scanDir(root: string): Violation[] {
   return walk(root)
-    .filter((f) => !isTokenFile(f) && !f.split(sep).includes("generated"))
+    .filter((f) => !isTokenFile(f) && !toPosix(f).split("/").includes("generated"))
     .flatMap((f) => scanText(relative(process.cwd(), f), readFileSync(f, "utf8")));
 }
 
