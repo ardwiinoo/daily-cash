@@ -10,10 +10,10 @@ export const TABS = [
 ] as const;
 
 /** Routes that exist so far. Tabs for screens that are not built yet stay hidden. */
-const BUILT = new Set(["/", "/riwayat", "/profil"]);
+const BUILT = new Set(["/", "/ringkasan", "/riwayat", "/langganan", "/profil"]);
 
 /** Presentational bottom tab bar. `current` is the active pathname. */
-export function TabBar({ current, showAll = false }: { current: string; showAll?: boolean }) {
+export function TabBar({ current, showAll = false, badges = {} }: { current: string; showAll?: boolean; badges?: Record<string, number> }) {
   const tabs = TABS.filter((t) => showAll || BUILT.has(t.href));
   return (
     <nav aria-label="Navigasi utama" className={styles.bar}>
@@ -26,7 +26,15 @@ export function TabBar({ current, showAll = false }: { current: string; showAll?
                 <svg viewBox="0 0 24 24" className={styles.icon} aria-hidden="true" focusable="false">
                   <path d={t.icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                <span>{t.label}</span>
+                <span>
+                  {t.label}
+                  {badges[t.href] ? (
+                    <>
+                      <span className={styles.badge} aria-hidden="true">{badges[t.href]}</span>
+                      <span className={styles.sr}>, {badges[t.href]} perlu perhatian</span>
+                    </>
+                  ) : null}
+                </span>
               </Link>
             </li>
           );

@@ -294,8 +294,8 @@ test.describe("Accessible screens", () => {
     await settle(page);
   });
 
-  test("Tab bar shows only the screens that exist", async ({ page }) => {
+  test("Tab bar shows all five screens", async ({ page }) => {
     await signUp(page);
-    await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link")).toHaveText(["Catat", "Riwayat", "Profil"]);
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link")).toHaveText(["Catat", "Ringkasan", "Riwayat", "Langganan", "Profil"]);
   });
 });
