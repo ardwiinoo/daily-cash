@@ -1,0 +1,134 @@
+.page {
+  max-width: var(--sheet-max-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+.word {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-chip) solid var(--lavender-ink);
+  border-radius: var(--radius-md);
+  background: var(--lavender-fill);
+  color: var(--lavender-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.num {
+  min-width: var(--space-6);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-chip) solid var(--mentega-ink);
+  border-radius: var(--radius-md);
+  background: var(--mentega-fill);
+  color: var(--mentega-ink);
+}
+
+.error {
+  margin: 0;
+  color: var(--mawar-ink);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--color-text-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.badge {
+  padding: 0 var(--space-2);
+  border: var(--border-chip) solid var(--mint-ink);
+  border-radius: var(--radius-pill);
+  background: var(--mint-fill);
+  color: var(--mint-ink);
+  font-size: var(--font-size-sm);
+}
+
+.token {
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-chip) solid var(--lavender-ink);
+  border-radius: var(--radius-md);
+  background: var(--lavender-fill);
+  color: var(--lavender-ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.link {
+  color: var(--color-primary);
+}

@@ -5,7 +5,7 @@
 - [x] 1.3 `src/lib/crypto/keys.ts`: HKDF derivation with the locked salt and labels; base64url encoding. Tests: "Key derivation is locked and versioned" (fixed vector, independence, label drift).
 - [x] 1.4 `src/lib/crypto/aad.ts`: entry and vault AAD builders from UUID strings. Tests: "Unambiguous AAD" (fixed vectors, moved ciphertext, entry versus vault).
 - [x] 1.5 `src/lib/crypto/envelope.ts`: AES-GCM seal and open for entries and the vault, shape validation after decryption. Tests: "Entry encryption envelope" and "Vault encryption envelope" (fixed vector with an injected nonce, round trip, every single-bit flip over the whole envelope, nonce uniqueness, wrong shape).
-- [ ] 1.6 `src/lib/crypto/key-store.ts`: import as non-extractable `CryptoKey`, IndexedDB save, load, delete. Tests: "Key storage on the device" (export rejects, sign-out deletes, reload keeps).
+- [x] 1.6 `src/lib/crypto/key-store.ts`: import as non-extractable `CryptoKey`, IndexedDB save, load, delete. Tests: "Key storage on the device" (export rejects, sign-out deletes, reload keeps).
 
 ## 2. Migration and database functions
 
@@ -41,22 +41,22 @@
 
 ## 6. Headers
 
-- [ ] 6.1 `src/proxy.ts`: nonce, CSP, and the other headers per the Next 16 docs; matcher. Tests: "Content Security Policy and headers" (nonce differs, policy content, no Service Worker) as unit tests on the proxy function plus an e2e check of the response headers.
-- [ ] 6.2 Make the layout read the nonce and confirm every screen and `/galeri` load with zero CSP violations (e2e listener).
+- [x] 6.1 `src/proxy.ts`: nonce, CSP, and the other headers per the Next 16 docs; matcher. Tests: "Content Security Policy and headers" (nonce differs, policy content, no Service Worker) as unit tests on the proxy function plus an e2e check of the response headers.
+- [x] 6.2 Make the layout read the nonce and confirm every screen and `/galeri` load with zero CSP violations (e2e listener).
 
 ## 7. Screens
 
-- [ ] 7.1 Auth client library: fetch wrappers with the Origin-safe calls, session bootstrap, sign-out that also deletes the stored key.
-- [ ] 7.2 `/daftar`: invite field, phrase display (shown once), 3-position re-entry check, then register; wrong word sends nothing. Lazy-loaded word list. Tests: "Phrase check gates account creation".
-- [ ] 7.3 `/masuk`: phrase entry, gentle error text. Tests: "Wrong phrase message".
-- [ ] 7.4 `/profil`: devices list, sign out, sign out everywhere, delete data and delete account sheets (typed HAPUS), invite creation for owners, honest-limits text. Tests: "Honest limits are shown".
-- [ ] 7.5 Redirect rules: `/` without a session goes to `/masuk`; auth pages with a session go to `/profil`.
+- [x] 7.1 Auth client library: fetch wrappers with the Origin-safe calls, session bootstrap, sign-out that also deletes the stored key.
+- [x] 7.2 `/daftar`: invite field, phrase display (shown once), 3-position re-entry check, then register; wrong word sends nothing. Lazy-loaded word list. Tests: "Phrase check gates account creation".
+- [x] 7.3 `/masuk`: phrase entry, gentle error text. Tests: "Wrong phrase message".
+- [x] 7.4 `/profil`: devices list, sign out, sign out everywhere, delete data and delete account sheets (typed HAPUS), invite creation for owners, honest-limits text. Tests: "Honest limits are shown".
+- [x] 7.5 Redirect rules: `/` without a session goes to `/masuk`; auth pages with a session go to `/profil`.
 
 ## 8. End to end and gates
 
-- [ ] 8.1 e2e (Asia/Jakarta, also `TZ=UTC`): sign up with an invite, re-entry check, sign out, sign in with the phrase, two browser contexts (two devices), sign out everywhere. "Sign-up then sign-in on a new device".
-- [ ] 8.2 e2e: save an entry with a canary note through the API from the page, then run the "no plaintext in database" dump check from 5.6 against the e2e database.
-- [ ] 8.3 axe on every auth screen and state (including the phrase sheet and delete sheets): "Accessible".
-- [ ] 8.4 `npm run budget`: each route at or under 150 KiB gzip; confirm the word list and crypto code are not in the initial chunks of other routes.
-- [ ] 8.5 Run all CI gates locally (lint, typecheck, unit, db, tokens, contrast, secrets, migrations, audit, build, budget, e2e, Trivy on both images); confirm no secret or phrase appears in any log.
-- [ ] 8.6 Update the README `[OWNER]` section (first invite procedure and the first-deploy checks), `AGENTS.md` if a rule changed, and `docs/DECISIONS.md`; write the final report (done, evidence, own decisions, what the owner must do).
+- [x] 8.1 e2e (Asia/Jakarta, also `TZ=UTC`): sign up with an invite, re-entry check, sign out, sign in with the phrase, two browser contexts (two devices), sign out everywhere. "Sign-up then sign-in on a new device".
+- [x] 8.2 e2e: save an entry with a canary note through the API from the page, then run the "no plaintext in database" dump check from 5.6 against the e2e database.
+- [x] 8.3 axe on every auth screen and state (including the phrase sheet and delete sheets): "Accessible".
+- [x] 8.4 `npm run budget`: each route at or under 150 KiB gzip; confirm the word list and crypto code are not in the initial chunks of other routes.
+- [x] 8.5 Run all CI gates locally (lint, typecheck, unit, db, tokens, contrast, secrets, migrations, audit, build, budget, e2e, Trivy on both images); confirm no secret or phrase appears in any log.
+- [x] 8.6 Update the README `[OWNER]` section (first invite procedure and the first-deploy checks), `AGENTS.md` if a rule changed, and `docs/DECISIONS.md`; write the final report (done, evidence, own decisions, what the owner must do).

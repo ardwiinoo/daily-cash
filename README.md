@@ -52,5 +52,17 @@ These behaviors belong to the server script and cannot be tested from this repo.
 - The app is published only at `127.0.0.1:3003` and `GET /api/healthz` answers 200.
 - If the migration fails, the deploy aborts and the previous container keeps running.
 - If the new container is not healthy in time, the server rolls back.
+- Caddy passes the `Host` header unchanged and appends the client IP as the last `X-Forwarded-For` entry (sign-in and sign-up rate limits and the `Origin` check depend on both).
+- The container stays under its memory limit while people sign in (each sign-in hashes with about 19 MiB of memory, at most two at a time).
+
+### 7. First invite (owner)
+
+Sign-up needs an invite, and the app role cannot create the first one. After the first deploy with `auth-e2ee`, run this on your own machine:
+
+```
+npx tsx scripts/make-invite.ts
+```
+
+It prints a token once and one SQL statement that holds only the token's hash. Run that statement on the production database as the `kas` role (the migration owner, not `kas_app`). Then open `/daftar`, enter the token, and write down your 12 words: that account becomes the owner and can create further invites in the app (Profil). Nothing is written to disk by the script, and no new Infisical variable is needed.
 
 Migrations must be backward compatible with the previous app version (expand/contract); see `AGENTS.md`.

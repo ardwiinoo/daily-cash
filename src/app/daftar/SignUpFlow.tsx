@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import styles from "@/components/auth/auth.module.css";
+import { Button } from "@/components/Button";
+import { Field } from "@/components/Field";
+import { signUp } from "@/lib/client/auth";
+import { generatePhrase, loadWordlist, normalizePhrase, pickCheckPositions } from "@/lib/crypto/phrase";
+
+type Step = "invite" | "phrase" | "check";
+
+/** The phrase lives in a ref and in state of this component only; it is dropped when the flow ends. */
+export function SignUpFlow() {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("invite");
+  const [invite, setInvite] = useState("");
+  const [words, setWords] = useState<string[]>([]);
+  const [positions, setPositions] = useState<number[]>([]);
+  const [answers, setAnswers] = useState<string[]>(["", "", ""]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const phrase = useRef("");
+
+  useEffect(() => () => void (phrase.current = ""), []);
+
+  async function showPhrase(e: React.FormEvent) {
+    e.preventDefault();
+    if (!invite.trim()) {
+      setError("Masukkan kode undangan dari pemilik.");
+      return;
+    }
+    setError("");
+    setBusy(true);
+    const list = await loadWordlist();
+    phrase.current = generatePhrase(list);
+    setWords(phrase.current.split(" "));
+    setStep("phrase");
+    setBusy(false);
+  }
+
+  function startCheck() {
+    setPositions(pickCheckPositions());
+    setAnswers(["", "", ""]);
+    setError("");
+    setStep("check");
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const right = positions.every((p, i) => normalizePhrase(answers[i]) === words[p]);
+    if (!right) {
+      setError("Ada kata yang belum cocok. Coba lagi, atau lihat frasanya sekali lagi.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const r = await signUp(invite, phrase.current);
+    setBusy(false);
+    if (r.ok) {
+      phrase.current = "";
+      setWords([]);
+      router.replace("/profil");
+      return;
+    }
+    setError(
+      r.reason === "limited"
+        ? "Terlalu banyak percobaan. Coba lagi sebentar lagi."
+        : r.reason === "network"
+          ? "Tidak ada sambungan. Coba lagi saat sinyal membaik."
+          : "Kode undangan tidak bisa dipakai. Mintalah kode baru dari pemilik.",
+    );
+    setStep("invite");
+  }
+
+  return (
+    <main className={styles.page}>
+      <h1 className={styles.title}>Buat akun</h1>
+      {step === "invite" ? (
+        <form className={styles.form} onSubmit={showPhrase}>
+          <p className={styles.lead}>Kas Harian hanya untuk yang diundang. Masukkan kode undangan dari pemilik.</p>
+          <Field label="Kode undangan" value={invite} onChange={(e) => setInvite(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          <Button type="submit" disabled={busy}>Lanjut</Button>
+          <p className={styles.meta}>
+            Sudah punya akun? <a className={styles.link} href="/masuk">Masuk</a>
+          </p>
+        </form>
+      ) : null}
+
+      {step === "phrase" ? (
+        <section className={styles.section}>
+          <p className={styles.lead}>
+            Ini 12 kata pemulihanmu. Tulis di kertas dan simpan di tempat aman. Kata-kata ini hanya ditampilkan sekali.
+          </p>
+          <ol className={styles.words} aria-label="Frasa pemulihan">
+            {words.map((w, i) => (
+              <li key={i} className={styles.word}>
+                <span className={styles.num}>{i + 1}.</span> {w}
+              </li>
+            ))}
+          </ol>
+          <p className={styles.notice}>Kalau frasa hilang, data tidak bisa dipulihkan oleh siapa pun, termasuk pemilik server.</p>
+          <Button onClick={startCheck}>Sudah kutulis</Button>
+        </section>
+      ) : null}
+
+      {step === "check" ? (
+        <form className={styles.form} onSubmit={submit}>
+          <p className={styles.lead}>Sebelum lanjut, cek dulu ya. Ketik kata yang diminta.</p>
+          {positions.map((p, i) => (
+            <Field
+              key={p}
+              label={`Kata ke-${p + 1}`}
+              value={answers[i]}
+              onChange={(e) => setAnswers((a) => a.map((x, j) => (j === i ? e.target.value : x)))}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+          ))}
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          <div className={styles.row}>
+            <Button type="submit" disabled={busy}>Buat akun</Button>
+            <Button variant="secondary" onClick={() => setStep("phrase")}>Lihat frasa lagi</Button>
+          </div>
+        </form>
+      ) : null}
+    </main>
+  );
+}

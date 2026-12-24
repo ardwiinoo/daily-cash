@@ -53,7 +53,7 @@ Today the app role cannot read or write `invites`. Proposal:
 - Token: 32 random bytes, base64url in the cookie; the database stores `sha256(token)` as `bytea`. `find_session` already resolves a hash to a user id; its filter on `expires_at` stays.
 - Cookie: `__Host-session`, `HttpOnly; Secure; SameSite=Lax; Path=/`, no `Domain`. `Max-Age` 30 days.
 - **Lifetimes (proposal, needs your approval):** idle expiry 30 days from last use; `expires_at` is pushed forward at most once per 24 hours (so reads do not write on every request); hard cap 180 days after `created_at`. No new column is needed: the cap is computed from `created_at`.
-- **Origin check:** every non-GET/HEAD request must have `Origin` equal to `https://` + `Host`. Caddy forwards `Host` unchanged. In development and tests (`NODE_ENV !== 'production'`) `http://localhost:<port>` is also accepted. `SameSite=Lax` plus the Origin check covers CSRF without tokens.
+- **Origin check:** every non-GET/HEAD request must have `Origin` equal to `https://` + `Host`. Caddy forwards `Host` unchanged. In development and tests (`NODE_ENV !== 'production'`) `http://<Host>` is also accepted. The e2e suite runs the production build over plain http, so it sets the test-only variable `KAS_E2E=1`, which has the same effect and also drops `upgrade-insecure-requests` from the CSP; the deployment never sets it. `SameSite=Lax` plus the Origin check covers CSRF without tokens.
 - `__Host-` requires `Secure`. Chromium accepts Secure cookies on `http://localhost`, so the Chromium e2e project works without TLS. Other browsers are not part of the e2e matrix.
 - **Device label:** a client-chosen string up to 40 chars (default from a short platform hint such as "Android" or "Komputer"); the full user-agent is not stored.
 
