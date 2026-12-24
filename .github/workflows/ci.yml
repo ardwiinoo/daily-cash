@@ -15,106 +15,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  gates:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: test_admin_pw # synthetic, CI-only database
-        ports:
-          - 54329:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check:pins
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run test:unit
-      - run: npm run test:db
-      - run: npm run tokens
-      - run: npm run contrast
-      - run: npm run scan:secrets
-      - run: npm run check:migrations
-      - run: npm run audit:high
-      - run: npm run build
-      - run: npm run budget
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - name: e2e again with the host zone set to UTC
-        run: TZ=UTC npm run test:e2e
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: |
-            test-results/
-            playwright-report/
-          retention-days: 7
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
 
-  image:
-    needs: gates
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  build:
+    needs: test
+    uses: ./.github/workflows/build.yml
     permissions:
       contents: read
       packages: write
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}
-      MIGRATE_IMAGE: ghcr.io/${{ github.repository }}-migrate
-      PUSH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v3') }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      # Build both targets into the local daemon first so the scans run BEFORE anything is pushed.
-      - name: Build app image (runner)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: runner
-          load: true
-          push: false
-          tags: ${{ env.IMAGE }}:${{ github.sha }}
-      - name: Build migration image (migrate)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: migrate
-          load: true
-          push: false
-          tags: ${{ env.MIGRATE_IMAGE }}:${{ github.sha }}
-      - name: Trivy scan app image (HIGH and CRITICAL fail the build)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
-          severity: HIGH,CRITICAL
-          exit-code: "1"
-          ignore-unfixed: true
-      - name: Trivy scan migration image (HIGH and CRITICAL fail the build)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ env.MIGRATE_IMAGE }}:${{ github.sha }}
-          severity: HIGH,CRITICAL
-          exit-code: "1"
-          ignore-unfixed: true
-      - uses: docker/login-action@v4
-        if: env.PUSH == 'true'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Push both images (v3 or main only, after both scans passed)
-        if: env.PUSH == 'true'
-        run: |
-          docker push "$IMAGE:$GITHUB_SHA"
-          docker push "$MIGRATE_IMAGE:$GITHUB_SHA"

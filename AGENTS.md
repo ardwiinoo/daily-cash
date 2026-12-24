@@ -73,5 +73,6 @@ Ke VPS core-01 dengan pola repo `infra` (`05-app-deploy.sh` v2). Kontrak server:
 - Pipeline menjalankan lewat SSH `deploy kas <sha40>` (forced command; kunci hanya untuk app `kas`) dan mengalirkan **satu** berkas env dari Infisical `prod` lewat stdin. Server memisahkan baris berawalan `MIGRATE_` ke `migrate.env` (hanya untuk kontainer migrasi) dan sisanya ke `app.env`. Aplikasi tidak pernah menerima `MIGRATE_*`.
 - Compose dibuat oleh server (service `web`, kontainer `kas`, `127.0.0.1:3003:3003`, healthcheck `/api/healthz`, rahasia di `/run/secrets`). Repo tidak punya `compose.yaml`; jangan menambahkannya.
 - Dua image per SHA: `ghcr.io/<repo>:<sha>` (target `runner`) dan `ghcr.io/<repo>-migrate:<sha>` (target `migrate`), keduanya dipindai Trivy sebelum push. Migrasi dijalankan sebelum penggantian kontainer; bila gagal, deploy dibatalkan dan versi lama tetap berjalan.
+- Pipeline berstage: `ci.yml` hanya memanggil `test.yml` (semua gerbang) lalu `build.yml` (build, Trivy, push); `deploy.yml` terpisah dan berjalan setelah `ci` sukses.
 - Cabang: CI dan deploy berjalan untuk `v3` dan `main` (v3 dideploy dari cabang `v3` sampai cutover); `workflow_dispatch` dengan input `sha` untuk redeploy dan rollback.
 - Rahasia dari Infisical lewat OIDC, tanpa berkas rahasia di server. Jangan menambah jalur deploy lain.
