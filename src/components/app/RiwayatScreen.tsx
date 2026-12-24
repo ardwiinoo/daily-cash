@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { nowDate } from "@/lib/client/clock";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Field } from "@/components/Field";
@@ -39,12 +39,17 @@ export function RiwayatScreen() {
   const vaultCats = app.vault?.categories;
   const cats = useMemo(() => vaultCats ?? [], [vaultCats]);
 
+  const latest = useRef(0);
+
   const reload = useCallback(async () => {
     if (!app.ctx) return;
+    const mine = ++latest.current; // only the newest load may write to the screen
     setLoading(true);
     setProgress(0);
     const queue = await app.store.all();
+    if (mine !== latest.current) return;
     const r = wide ? await loadAll(app.ctx, queue, setProgress) : await loadMonth(app.ctx, month, queue);
+    if (mine !== latest.current) return;
     setFailed(!r.ok);
     if (r.ok) setEntries(r.entries);
     setLoading(false);
