@@ -8,6 +8,9 @@ export function getPool(): Pool {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
     pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 2000 });
+    // An idle client can be dropped by the server (restart, failover). Without a handler that
+    // 'error' event would crash the process; the next query simply gets a fresh connection.
+    pool.on("error", () => undefined);
   }
   return pool;
 }

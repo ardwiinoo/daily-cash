@@ -130,7 +130,7 @@ The server SHALL take the acting user only from the session cookie. Routes SHALL
 - **THEN** every route except the public ones (`healthz`, `auth/register`, `auth/login`) appears in the IDOR test
 
 ### Requirement: Origin check on mutating requests
-The server SHALL reject every `POST`, `PUT`, `PATCH`, and `DELETE` request whose `Origin` header is missing or does not equal `https://` plus the request `Host` (in non-production builds `http://localhost` is also allowed), with 403 and `{"error":"bad_origin"}`, before reading the body or touching the database.
+The server SHALL reject every `POST`, `PUT`, `PATCH`, and `DELETE` request whose `Origin` header is missing or does not equal `https://` plus the request `Host` (in non-production builds, and when the test-only variable `KAS_E2E=1` is set, `http://` plus the `Host` is also allowed), with 403 and `{"error":"bad_origin"}`, before reading the body or touching the database.
 
 #### Scenario: Cross-site post
 - **WHEN** a mutating request arrives with `Origin: https://evil.example`

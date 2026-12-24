@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Inter } from "next/font/google";
 import "../styles/tokens.css";
 import "../styles/base.css";
@@ -15,7 +16,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// The CSP nonce is created per request, so every page renders dynamically.
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await connection();
   return (
     <html lang="id" className={inter.variable}>
       <body>{children}</body>

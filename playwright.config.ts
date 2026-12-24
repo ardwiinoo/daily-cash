@@ -1,9 +1,19 @@
 import { defineConfig } from "@playwright/test";
 
+// Same synthetic test database settings as tests/db/env.ts (kept inline: the Docker build context
+// has no tests/ directory, yet this file is type-checked there).
+const pg = {
+  host: process.env.TEST_PG_HOST ?? "127.0.0.1",
+  port: process.env.TEST_PG_PORT ?? "54329",
+};
+const e2eDatabaseUrl = `postgresql://kas_app:test_app_pw@${pg.host}:${pg.port}/kas_e2e`;
+
 // e2e is pinned to Asia/Jakarta and id-ID; also verified with TZ=UTC on the host
 // (the browser context stays on Jakarta, so results must not depend on the machine zone).
 export default defineConfig({
   testDir: "tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
+  workers: 2,
   fullyParallel: true,
   reporter: [["list"]],
   use: {
@@ -16,6 +26,13 @@ export default defineConfig({
     command: "npm run start",
     url: "http://127.0.0.1:3003/galeri",
     reuseExistingServer: !process.env.CI,
-    env: { KAS_GALLERY: "1", PORT: "3003", HOSTNAME: "127.0.0.1" },
+    env: {
+      KAS_GALLERY: "1",
+      KAS_E2E: "1", // accept an http Origin: the suite runs the production build on localhost
+      PORT: "3003",
+      HOSTNAME: "127.0.0.1",
+      // Synthetic local/CI database created by tests/e2e/global-setup.ts.
+      DATABASE_URL: e2eDatabaseUrl,
+    },
   },
 });
