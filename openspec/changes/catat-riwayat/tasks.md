@@ -1,12 +1,12 @@
 ## 1. Pure domain (no React, no clock, no storage)
 
-- [ ] 1.1 `money.ts`: `parseDigits`, `formatRupiah`, numpad reducer (digits only, leading zero, cap 9,999,999,999, backspace, clear). Tests: "Amounts are whole rupiah" (typing, backspace and clear, maximum, leading zero).
-- [ ] 1.2 `dates.ts`: `todayLocal(now)`, `addDays`, `isRealDate` (2000..2100), "Kemarin", Indonesian day labels. Tests: "Date chips and local dates" (month boundary, leap day, Jakarta versus UTC host, future refused), run with the Asia/Jakarta and `TZ=UTC` projects.
-- [ ] 1.3 `greeting.ts`. Tests: "Greeting" (boundary hours 3, 4, 10, 11, 14, 15, 17, 18; with and without a name).
-- [ ] 1.4 `categories.ts`: pure reducers add, rename, archive, restore, move; validation (trim, unique per type case-insensitive, 1..20 chars, max 30, last active category of a type); default list; unknown vault fields preserved. Tests: "Categories live in the vault", "Add and rename categories", "Archive instead of delete", "Order".
-- [ ] 1.5 `history.ts`: group by day with totals (readable only), search (note, category name, amount digits), filters (type, category, range), sort. Tests: "History grouped by day", "Search and filters on the device".
-- [ ] 1.6 `csv.ts`: encode, quoting, injection guard, BOM and CRLF, ordering, unreadable count. Tests: "CSV export on the device", "Formula injection protection" (each trigger character, harmless text untouched).
-- [ ] 1.7 `queue.ts` (pure collapse rules): one op per id, create-then-delete removes, replay result handling (2xx remove, 5xx keep, 4xx drop, 429 keep). Tests: "One pending operation per entry", "Replay is idempotent and ordered" (logic part).
+- [x] 1.1 `money.ts`: `parseDigits`, `formatRupiah`, numpad reducer (digits only, leading zero, cap 9,999,999,999, backspace, clear). Tests: "Amounts are whole rupiah" (typing, backspace and clear, maximum, leading zero).
+- [x] 1.2 `dates.ts`: `todayLocal(now)`, `addDays`, `isRealDate` (2000..2100), "Kemarin", Indonesian day labels. Tests: "Date chips and local dates" (month boundary, leap day, Jakarta versus UTC host, future refused), run with the Asia/Jakarta and `TZ=UTC` projects.
+- [x] 1.3 `greeting.ts`. Tests: "Greeting" (boundary hours 3, 4, 10, 11, 14, 15, 17, 18; with and without a name).
+- [x] 1.4 `categories.ts`: pure reducers add, rename, archive, restore, move; validation (trim, unique per type case-insensitive, 1..20 chars, max 30, last active category of a type); default list; unknown vault fields preserved. Tests: "Categories live in the vault", "Add and rename categories", "Archive instead of delete", "Order".
+- [x] 1.5 `history.ts`: group by day with totals (readable only), search (note, category name, amount digits), filters (type, category, range), sort. Tests: "History grouped by day", "Search and filters on the device".
+- [x] 1.6 `csv.ts`: encode, quoting, injection guard, BOM and CRLF, ordering, unreadable count. Tests: "CSV export on the device", "Formula injection protection" (each trigger character, harmless text untouched).
+- [x] 1.7 `queue.ts` (pure collapse rules): one op per id, create-then-delete removes, replay result handling (2xx remove, 5xx keep, 4xx drop, 429 keep). Tests: "One pending operation per entry", "Replay is idempotent and ordered" (logic part).
 
 ## 2. Client layers
 
