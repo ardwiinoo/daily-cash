@@ -1,3 +1,4 @@
+import { cleanAlerts, cleanTargets, type Alerts } from "./budget";
 import { defaultCategories, type Category } from "./categories";
 import { cleanSkips, cleanSubs, type Subscription } from "./subscriptions";
 
@@ -9,11 +10,14 @@ export type VaultContent = {
   subs: Subscription[];
   skips: Record<string, true>;
   prefs: Record<string, unknown>;
+  target: number;
+  catTargets: Record<string, number>;
+  alerts: Alerts;
   [extra: string]: unknown;
 };
 
 export function defaultVault(makeId?: () => string): VaultContent {
-  return { v: 1, name: "", categories: defaultCategories(makeId), subs: [], skips: {}, prefs: {} };
+  return { v: 1, name: "", categories: defaultCategories(makeId), subs: [], skips: {}, prefs: {}, target: 0, catTargets: {}, alerts: {} };
 }
 
 /** Shape check after decryption; null means "unreadable, do not overwrite". */
@@ -34,6 +38,8 @@ export function parseVault(value: unknown): VaultContent | null {
     categories: o.categories as Category[],
     subs: cleanSubs(o.subs),
     skips: cleanSkips(o.skips),
+    ...cleanTargets(o.target, o.catTargets),
+    alerts: cleanAlerts(o.alerts),
     prefs: typeof o.prefs === "object" && o.prefs !== null ? (o.prefs as Record<string, unknown>) : {},
   };
 }

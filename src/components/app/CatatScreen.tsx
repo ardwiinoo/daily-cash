@@ -53,7 +53,18 @@ export function CatatScreen() {
     setAmount(0);
     setNote("");
     setMode("today");
-    toast("Tersimpan.", { label: "Urungkan", onClick: () => void app.save({ id, kind: "delete", ts: nowMs() }) });
+    let message = "Tersimpan.";
+    const v = app.vault;
+    // Only expenses in the current month can cross a target; the check code loads only when a target exists.
+    if (v && type === "out" && date.slice(0, 7) === today.slice(0, 7) && (v.target > 0 || Object.keys(v.catTargets).length > 0)) {
+      const { checkAfterSaving, recordAlerts } = await import("@/lib/client/summary-data");
+      const res = await checkAfterSaving(app.ctx, await app.store.all(), v, today).catch(() => null);
+      if (res?.message) {
+        message = `Tersimpan. ${res.message}`;
+        void recordAlerts(app.changeVault, res.record, today);
+      }
+    }
+    toast(message, { label: "Urungkan", onClick: () => void app.save({ id, kind: "delete", ts: nowMs() }) });
   }
 
   return (

@@ -10,7 +10,7 @@ export const TABS = [
 ] as const;
 
 /** Routes that exist so far. Tabs for screens that are not built yet stay hidden. */
-const BUILT = new Set(["/", "/riwayat", "/langganan", "/profil"]);
+const BUILT = new Set(["/", "/ringkasan", "/riwayat", "/langganan", "/profil"]);
 
 /** Presentational bottom tab bar. `current` is the active pathname. */
 export function TabBar({ current, showAll = false, badges = {} }: { current: string; showAll?: boolean; badges?: Record<string, number> }) {
