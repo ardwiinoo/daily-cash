@@ -5,6 +5,8 @@ import { parse } from "yaml";
 const ciRaw = readFileSync(".github/workflows/ci.yml", "utf8");
 const deployRaw = readFileSync(".github/workflows/deploy.yml", "utf8");
 const ci = parse(ciRaw);
+const test = parse(readFileSync(".github/workflows/test.yml", "utf8"));
+const build = parse(readFileSync(".github/workflows/build.yml", "utf8"));
 const deploy = parse(deployRaw);
 
 type Step = { uses?: string; with?: Record<string, unknown>; run?: string; if?: string; env?: Record<string, string> };
@@ -13,10 +15,32 @@ const run = (job: { steps: Step[] }) => steps(job).map((s) => s.run ?? "").join(
 
 describe("CI quality gates", () => {
   it("runs every gate from AGENTS.md", () => {
-    const text = run(ci.jobs.gates);
+    const text = run(test.jobs.run);
     for (const cmd of ["lint", "typecheck", "test:unit", "test:db", "test:e2e", "tokens", "budget", "scan:secrets", "audit:high", "check:pins", "check:migrations"])
       expect(text, cmd).toContain(`npm run ${cmd}`);
     expect(text).toMatch(/TZ=UTC npm run test:e2e/);
+  });
+});
+
+describe("Pipeline is organized in stages", () => {
+  it("ci only orchestrates: a test job and a build job that call the stage files, build needs test", () => {
+    expect(Object.keys(ci.jobs).sort()).toEqual(["build", "test"]);
+    expect(ci.jobs.test.uses).toBe("./.github/workflows/test.yml");
+    expect(ci.jobs.build.uses).toBe("./.github/workflows/build.yml");
+    expect(ci.jobs.build.needs).toBe("test");
+    for (const j of Object.values<{ steps?: unknown }>(ci.jobs)) expect(j.steps).toBeUndefined();
+  });
+  it("stage files are only callable (no triggers of their own, so they never run twice)", () => {
+    expect(Object.keys(test.on)).toEqual(["workflow_call"]);
+    expect(Object.keys(build.on)).toEqual(["workflow_call"]);
+  });
+  it("build gets packages: write from ci, test stays read-only", () => {
+    expect(ci.jobs.build.permissions.packages).toBe("write");
+    expect(ci.jobs.test.permissions).toEqual({ contents: "read" });
+  });
+  it("deploy still starts from the workflow named ci", () => {
+    expect(ci.name).toBe("ci");
+    expect(deploy.on.workflow_run.workflows).toEqual(["ci"]);
   });
 });
 
@@ -38,17 +62,17 @@ describe("Trigger branches", () => {
     expect(cond).toContain("event == 'push'");
   });
   it("images are pushed only for pushes to main or v3", () => {
-    const push = String(ci.jobs.image.env.PUSH);
+    const push = String(build.jobs.run.env.PUSH);
     expect(push).toContain("github.event_name == 'push'");
     expect(push).toContain("refs/heads/main");
     expect(push).toContain("refs/heads/v3");
-    for (const s of steps(ci.jobs.image).filter((x) => x.run?.includes("docker push") || x.uses?.startsWith("docker/login-action")))
+    for (const s of steps(build.jobs.run).filter((x) => x.run?.includes("docker push") || x.uses?.startsWith("docker/login-action")))
       expect(s.if).toContain("PUSH == 'true'");
   });
 });
 
 describe("Both images are scanned before any push", () => {
-  const list = steps(ci.jobs.image);
+  const list = steps(build.jobs.run);
   const idx = (pred: (s: Step) => boolean) => list.findIndex(pred);
   const builds = list.filter((s) => s.uses?.startsWith("docker/build-push-action"));
   const trivy = list.filter((s) => s.uses?.startsWith("aquasecurity/trivy-action"));
@@ -74,8 +98,8 @@ describe("Both images are scanned before any push", () => {
     const push = idx((s) => !!s.run?.includes("docker push"));
     const lastScan = Math.max(...trivy.map((t) => list.indexOf(t)));
     expect(push).toBeGreaterThan(lastScan);
-    expect(ci.jobs.image.env.IMAGE).toBe("ghcr.io/${{ github.repository }}");
-    expect(ci.jobs.image.env.MIGRATE_IMAGE).toBe("ghcr.io/${{ github.repository }}-migrate");
+    expect(build.jobs.run.env.IMAGE).toBe("ghcr.io/${{ github.repository }}");
+    expect(build.jobs.run.env.MIGRATE_IMAGE).toBe("ghcr.io/${{ github.repository }}-migrate");
     expect(list[push].run).toContain('"$IMAGE:$GITHUB_SHA"');
     expect(list[push].run).toContain('"$MIGRATE_IMAGE:$GITHUB_SHA"');
   });
