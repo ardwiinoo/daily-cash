@@ -8,21 +8,28 @@ export interface QueueStore {
   /** The account this queue belongs to. */
   owner(): Promise<string | null>;
   setOwner(userId: string): Promise<void>;
+  /** The last sealed vault (ciphertext), so categories exist offline. */
+  vaultCopy(): Promise<string | null>;
+  setVaultCopy(blob: string): Promise<void>;
   clear(): Promise<void>;
 }
 
 export function memoryQueueStore(): QueueStore {
   let ops = new Map<string, QueueOp>();
   let who: string | null = null;
+  let copy: string | null = null;
   return {
     all: async () => [...ops.values()],
     put: async (op) => void ops.set(op.id, op),
     remove: async (id) => void ops.delete(id),
     owner: async () => who,
     setOwner: async (u) => void (who = u),
+    vaultCopy: async () => copy,
+    setVaultCopy: async (b) => void (copy = b),
     clear: async () => {
       ops = new Map();
       who = null;
+      copy = null;
     },
   };
 }
@@ -65,6 +72,8 @@ export function indexedDbQueueStore(): QueueStore {
     remove: async (id) => void (await tx([OPS], "readwrite", (t) => t.objectStore(OPS).delete(id))),
     owner: async () => ((await tx<string | undefined>([META], "readonly", (t) => t.objectStore(META).get("owner"))) ?? null) as string | null,
     setOwner: async (u) => void (await tx([META], "readwrite", (t) => t.objectStore(META).put(u, "owner"))),
+    vaultCopy: async () => ((await tx<string | undefined>([META], "readonly", (t) => t.objectStore(META).get("vault"))) ?? null) as string | null,
+    setVaultCopy: async (b) => void (await tx([META], "readwrite", (t) => t.objectStore(META).put(b, "vault"))),
     clear: async () =>
       void (await tx([OPS, META], "readwrite", (t) => {
         t.objectStore(OPS).clear();

@@ -6,7 +6,13 @@ const pg = {
   host: process.env.TEST_PG_HOST ?? "127.0.0.1",
   port: process.env.TEST_PG_PORT ?? "54329",
 };
-const e2eDatabaseUrl = `postgresql://kas_app:test_app_pw@${pg.host}:${pg.port}/kas_e2e`;
+const url = new URL("postgresql://localhost");
+url.hostname = pg.host;
+url.port = pg.port;
+url.username = "kas_app";
+url.password = "test_app_pw";
+url.pathname = "/kas_e2e";
+const e2eDatabaseUrl = url.toString();
 
 // e2e is pinned to Asia/Jakarta and id-ID; also verified with TZ=UTC on the host
 // (the browser context stays on Jakarta, so results must not depend on the machine zone).

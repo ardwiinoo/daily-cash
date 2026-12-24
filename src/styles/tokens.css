@@ -55,6 +55,8 @@
 
   /* sizes */
   --touch-min: 44px;
+  --numpad-key-height: 56px;
+  --amount-font-size: 36px;
   --border-chip: 1.5px;
   --border-hairline: 1px;
   --outline-width: 2px;

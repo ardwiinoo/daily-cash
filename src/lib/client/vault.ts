@@ -4,7 +4,8 @@ import { openJson, sealJson } from "@/lib/crypto/envelope";
 import { defaultVault, parseVault, type VaultContent } from "@/lib/domain/vault-model";
 import { KEY_VERSION, type Ctx } from "./ctx";
 
-export type VaultState = { version: number; content: VaultContent };
+/** `blob` is the sealed vault (base64), kept on the device so categories are available offline. */
+export type VaultState = { version: number; content: VaultContent; blob: string };
 export type VaultLoad = { ok: true; state: VaultState } | { ok: false; reason: "missing" | "unreadable" | "network" | "failed" };
 
 const MAX_TRIES = 3;
@@ -13,15 +14,22 @@ const MAX_TRIES = 3;
 export async function readVault(ctx: Ctx): Promise<VaultLoad> {
   const r = await ctx.http<{ version: number; blob: string }>("GET", "/api/vault");
   if (!r.ok) return { ok: false, reason: r.status === 404 ? "missing" : r.status === 0 ? "network" : "failed" };
-  const bytes = fromBase64(r.data.blob);
-  if (!bytes) return { ok: false, reason: "unreadable" };
-  const content = parseVault(await openJson(ctx.key, bytes, vaultAad(ctx.userId, KEY_VERSION, 1)));
-  return content ? { ok: true, state: { version: r.data.version, content } } : { ok: false, reason: "unreadable" };
+  const content = await openVaultBlob(ctx, r.data.blob);
+  return content ? { ok: true, state: { version: r.data.version, content, blob: r.data.blob } } : { ok: false, reason: "unreadable" };
+}
+
+/** Decrypts a sealed vault; null when it cannot be opened or has the wrong shape. */
+export async function openVaultBlob(ctx: Ctx, blob: string): Promise<VaultContent | null> {
+  const bytes = fromBase64(blob);
+  if (!bytes) return null;
+  return parseVault(await openJson(ctx.key, bytes, vaultAad(ctx.userId, KEY_VERSION, 1)));
 }
 
 async function write(ctx: Ctx, content: VaultContent, expected: number) {
   const sealed = await sealJson(ctx.key, content, vaultAad(ctx.userId, KEY_VERSION, 1));
-  return ctx.http<{ version: number }>("PUT", "/api/vault", { expected_version: expected, blob: toBase64(sealed) });
+  const blob = toBase64(sealed);
+  const r = await ctx.http<{ version: number }>("PUT", "/api/vault", { expected_version: expected, blob });
+  return { r, blob };
 }
 
 export type Mutation = { ok: true; state: VaultState } | { ok: false; reason: "unreadable" | "network" | "failed" | "conflict" | "refused"; detail?: string };
@@ -48,8 +56,8 @@ export async function mutateVault(
 
     const next = fn(base);
     if (!next.ok) return { ok: false, reason: "refused", detail: next.reason };
-    const w = await write(ctx, next.value, version);
-    if (w.ok) return { ok: true, state: { version: w.data.version, content: next.value } };
+    const { r: w, blob } = await write(ctx, next.value, version);
+    if (w.ok) return { ok: true, state: { version: w.data.version, content: next.value, blob } };
     if (w.status === 409) continue; // someone else wrote first: read again and re-apply
     return { ok: false, reason: w.status === 0 ? "network" : "failed" };
   }

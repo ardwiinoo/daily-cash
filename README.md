@@ -6,6 +6,14 @@ A PWA for tracking daily money. Next.js, TypeScript, Prisma, Postgres. Spec-driv
 
 See the "Perintah" section of `AGENTS.md`. Typical loop: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit`.
 
+## Using the app (catat-riwayat)
+
+- **Catat** (`/`): type the amount on the number pad, pick a category and a date, add an optional note, press Simpan. "Urungkan" in the toast undoes it for 6 seconds.
+- **Riwayat** (`/riwayat`): one month at a time; search and filters look through all entries on the device (nothing about a search is sent to the server).
+- **Offline**: entries are sealed on the device and queued; they are sent when the connection returns. Changing categories needs a connection.
+- **Profil**: your name for the greeting, category settings, and "Ekspor CSV" (a plain file made on the device; keep it somewhere safe).
+- The server only holds ciphertext plus the entry date; categories, amounts, and notes are readable only on your devices.
+
 ## Deploy interface (owner steps)
 
 Deploys go through one path: the `deploy` workflow runs `deploy kas <sha40>` over SSH as the restricted deploy user. The server script (`infra` repo, `05-app-deploy.sh`) generates the compose file, runs migrations from a second image, then swaps the container. This repo contains no compose file. No secret value belongs in this repository, in logs, or in PRs.

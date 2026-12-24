@@ -1,9 +1,8 @@
 import { deriveKeys } from "@/lib/crypto/keys";
 import { importEncKey } from "@/lib/crypto/envelope";
-import { deleteKey, saveKey } from "@/lib/crypto/key-store";
+import { saveKey } from "@/lib/crypto/key-store";
 import { isValidPhrase, loadWordlist, phraseToEntropy } from "@/lib/crypto/phrase";
 import { api, deviceLabel } from "./api";
-import { indexedDbQueueStore } from "./queue-store";
 
 export type AuthOutcome = { ok: true; userId: string; isOwner: boolean } | { ok: false; reason: "invalid_phrase" | "failed" | "limited" | "network"; retryAfter?: number };
 
@@ -56,15 +55,4 @@ export async function signIn(phrase: string): Promise<AuthOutcome> {
   return out;
 }
 
-/** Ends this session on the server and always removes the key from this device. */
-export async function signOut(everywhere = false): Promise<void> {
-  await api("POST", everywhere ? "/api/auth/logout-all" : "/api/auth/logout");
-  await deleteKey();
-  await indexedDbQueueStore().clear().catch(() => {});
-}
-
-/** After deleting the account or all data, the key goes too. */
-export async function forgetKey(): Promise<void> {
-  await deleteKey();
-  await indexedDbQueueStore().clear().catch(() => {});
-}
+export { forgetKey, signOut } from "./leave";

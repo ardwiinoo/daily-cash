@@ -241,6 +241,31 @@ describe("Replay is idempotent and ordered", () => {
   });
 });
 
+describe("Undo reaches the server even while the create is being sent", () => {
+  it("A delete queued during the send is kept and sent next", async () => {
+    const a = await newAccount(server, admin);
+    const { id, op } = await put(a);
+    const store = memoryQueueStore();
+    await enqueueOp(store, op);
+    const real = a.first.client.http;
+    let injected = false;
+    const client = {
+      ...a.first.client,
+      http: (async (method: string, path: string, body?: unknown) => {
+        const out = await real(method, path, body);
+        if (method === "PUT" && !injected) {
+          injected = true;
+          await enqueueOp(store, { id, kind: "delete", ts: Date.now() + 1 }); // the user pressed Urungkan
+        }
+        return out;
+      }) as typeof real,
+    };
+    await replay(client, store);
+    expect(await store.all()).toHaveLength(0);
+    expect(await rows(a.account.userId)).toBe(0);
+  });
+});
+
 describe("Rejected entry", () => {
   it("A 4xx answer drops the operation and reports it, while later ones still go out", async () => {
     const a = await newAccount(server, admin);

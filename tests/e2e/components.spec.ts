@@ -144,3 +144,26 @@ test.describe("Test environment", () => {
     expect(env).toEqual({ tz: "Asia/Jakarta", locale: "id-ID", offset: -420 });
   });
 });
+
+test.describe("Numpad and undo toast", () => {
+  test("Numpad keys are at least 44px, type digits, and pass axe; the undo toast works from the keyboard", async ({ page }) => {
+    await page.goto("/galeri");
+    const pad = page.getByRole("group", { name: "Papan angka" });
+    for (const b of await pad.getByRole("button").all()) {
+      const box = (await b.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await pad.getByRole("button", { name: "1", exact: true }).click();
+    await pad.getByRole("button", { name: "5", exact: true }).click();
+    await expect(page.getByTestId("pad-value")).toHaveText("15");
+    await pad.getByRole("button", { name: "Hapus satu angka" }).click();
+    await expect(page.getByTestId("pad-value")).toHaveText("1");
+    await page.getByRole("button", { name: "Toast dengan urungkan" }).click();
+    await page.getByRole("button", { name: "Urungkan", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Sudah diurungkan.")).toBeVisible();
+    const results = await new (await import("@axe-core/playwright")).default({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(results.violations).toEqual([]);
+  });
+});
