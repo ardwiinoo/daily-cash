@@ -10,10 +10,10 @@
 
 ## 2. Client layers
 
-- [ ] 2.1 `client/vault.ts`: load, create default with `expected_version` 0 (409 means read), `mutateVault` with re-apply and 3 retries, never overwrite an unreadable vault. DB-backed test with two simulated devices: "First use creates the vault" (two devices), "Vault edits survive concurrent devices" (different names, same name, unreadable vault).
-- [ ] 2.2 `client/entries.ts`: seal and open with AAD, `saveEntry`, `deleteEntry`, `loadMonth`, `loadAll` with progress, chunked decryption, unreadable entries marked. Tests: round trip against the real API handlers; "Plaintext never leaves the device" (spy on fetch).
-- [ ] 2.3 `client/queue.ts`: IndexedDB store, enqueue-before-send, replay triggers (`online`, visible, start, backoff), clear on sign-out and both delete actions. Tests: "Queue holds no plaintext", "Queue belongs to the signed-in account", "Rejected entry".
-- [ ] 2.4 Wire `signOut`, delete data, and delete account in the client to clear the queue, in-memory entries, and the vault copy. Test: "Delete all data and delete account on the client" (queue emptied, fresh start).
+- [x] 2.1 `client/vault.ts`: load, create default with `expected_version` 0 (409 means read), `mutateVault` with re-apply and 3 retries, never overwrite an unreadable vault. DB-backed test with two simulated devices: "First use creates the vault" (two devices), "Vault edits survive concurrent devices" (different names, same name, unreadable vault).
+- [x] 2.2 `client/entries.ts`: seal and open with AAD, `saveEntry`, `deleteEntry`, `loadMonth`, `loadAll` with progress, chunked decryption, unreadable entries marked. Tests: round trip against the real API handlers; "Plaintext never leaves the device" (spy on fetch).
+- [x] 2.3 `client/queue.ts`: IndexedDB store, enqueue-before-send, replay triggers (`online`, visible, start, backoff), clear on sign-out and both delete actions. Tests: "Queue holds no plaintext", "Queue belongs to the signed-in account", "Rejected entry".
+- [x] 2.4 Wire `signOut`, delete data, and delete account in the client to clear the queue, in-memory entries, and the vault copy. Test: "Delete all data and delete account on the client" (queue emptied, fresh start).
 
 ## 3. Screens and components
 

@@ -13,6 +13,11 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   } catch {
     return { ok: false, status: 0, error: "network" };
   }
+  return toResult<T>(res);
+}
+
+/** Turns a fetch Response into an ApiResult (also used by tests that call the handlers directly). */
+export async function toResult<T>(res: Response): Promise<ApiResult<T>> {
   if (res.status === 204) return { ok: true, status: 204, data: undefined as T };
   let data: unknown;
   try {
