@@ -1,5 +1,16 @@
 ## ADDED Requirements
 
+### Requirement: Subscription data shape
+The system SHALL keep each subscription in `vault.subs` as `{ id, name, amt, cycle, day, month?, start, until?, cat }`: `id` is 8 lowercase base36 characters generated on the device; `name` is 1 to 30 characters; `amt` is a whole-rupiah integer from 1 to 9.999.999.999; `cycle` is `monthly` or `yearly`; `day` is 1 to 31; `month` (1 to 12) is required for `yearly` and absent for `monthly`; `start` and `until` are real calendar dates `YYYY-MM-DD`; `cat` is a category id. A skip key SHALL be the string `id:period` with value `true` in `vault.skips`. Unknown fields SHALL be preserved.
+
+#### Scenario: Category archived or missing
+- **WHEN** a charge is marked paid and the subscription's `cat` is archived or no longer exists
+- **THEN** the record uses the first active expense category, and the subscription keeps its stored `cat` untouched
+
+#### Scenario: Shape validation
+- **WHEN** a subscription has a yearly cycle without `month`, a `day` of 0 or 32, or a non-integer amount
+- **THEN** it is dropped when the vault is read, without throwing
+
 ### Requirement: Subscriptions do not deduct from the balance automatically
 The system SHALL treat subscription charges as forecasts. The system SHALL NOT create an expense record, or change the balance, summary, donut, or a budget target's "spent" figure, merely because a due date has arrived or passed.
 
@@ -32,7 +43,7 @@ The system SHALL determine the status of every charge (subscription, period `YYY
 - **THEN** the charge is not shown on the Subscriptions page and is not counted in any figure
 
 ### Requirement: Marking a charge paid creates a real expense record
-When the user marks a `pending` or `overdue` charge as paid, the system SHALL create one expense record with id `subEntryId(subId, period)`, the amount confirmed by the user (default: the subscription amount), the date chosen by the user (default: today), the subscription's category, a note containing the subscription name, and the reference `sub: { id, period }`. That record SHALL count in the balance, summary, donut, and the target's "spent" figure in the month of the record's date.
+Until the summary screen exists (`ringkasan-target`), "counts in the balance, summary, donut, and target" is verified through History (day and month totals) and through the pure functions that those screens will call; the rule itself is unchanged. When the user marks a `pending` or `overdue` charge as paid, the system SHALL create one expense record with id `subEntryId(subId, period)`, the amount confirmed by the user (default: the subscription amount), the date chosen by the user (default: today), the subscription's category, a note containing the subscription name, and the reference `sub: { id, period }`. That record SHALL count in the balance, summary, donut, and the target's "spent" figure in the month of the record's date.
 
 #### Scenario: Mark paid with default values
 - **WHEN** the user taps "Sudah dibayar" on the December Netflix charge (Rp 186.000) and saves without changing any field on 2026-12-12
