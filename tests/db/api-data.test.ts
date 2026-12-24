@@ -7,6 +7,7 @@ import { deleteData, deleteAccount } from "@/lib/api/account";
 import { listSessions, login, logout, logoutAll, register, revokeSession, session } from "@/lib/api/auth";
 import { deleteEntry, listEntries, putEntry } from "@/lib/api/entries";
 import { createInvite, listInvites } from "@/lib/api/invites";
+import { getReminders, putReminders, subscribePush, testPush, unsubscribePush } from "@/lib/api/reminders";
 import { getVault, putVault } from "@/lib/api/vault";
 import { adminClient } from "./helpers";
 import { FAKE_ENVELOPE, makeCtx, newEntryId, request, run, signUp, type Account, type Ctx } from "./api-helpers";
@@ -292,6 +293,11 @@ describe("Identity only from the cookie", () => {
     ["GET /api/entries", "entries", () => run(ctx, "x", listEntries, request("GET", "/api/entries"))],
     ["PUT /api/entries/[id]", "entries/[id]", () => run(ctx, "x", (r, d) => putEntry(r, d, newEntryId()), request("PUT", "/api/entries/x", { body: entryBody() }))],
     ["DELETE /api/entries/[id]", "entries/[id]", () => run(ctx, "x", (r, d) => deleteEntry(r, d, newEntryId()), request("DELETE", "/api/entries/x"))],
+    ["GET /api/reminders", "reminders", () => run(ctx, "x", getReminders, request("GET", "/api/reminders"))],
+    ["PUT /api/reminders", "reminders", () => run(ctx, "x", putReminders, request("PUT", "/api/reminders", { body: { enabled: true, time: "20:00", days: 127, tz: "Asia/Jakarta" } }))],
+    ["POST /api/push", "push", () => run(ctx, "x", subscribePush, request("POST", "/api/push", { body: {} }))],
+    ["DELETE /api/push", "push", () => run(ctx, "x", unsubscribePush, request("DELETE", "/api/push", { body: { endpoint: "https://fcm.googleapis.com/x" } }))],
+    ["POST /api/push/test", "push/test", () => run(ctx, "x", testPush, request("POST", "/api/push/test"))],
     ["DELETE /api/data", "data", () => run(ctx, "x", deleteData, request("DELETE", "/api/data", { body: { confirm: "HAPUS" } }))],
     ["DELETE /api/account", "account", () => run(ctx, "x", deleteAccount, request("DELETE", "/api/account", { body: { confirm: "HAPUS" } }))],
   ];

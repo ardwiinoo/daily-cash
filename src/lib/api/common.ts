@@ -4,6 +4,7 @@ import { errorResponse } from "@/lib/server/errors";
 import { logEvent } from "@/lib/server/log";
 import { checkOrigin } from "@/lib/server/origin";
 import type { RateLimiter } from "@/lib/server/rate-limit";
+import type { Sender, Vapid } from "@/lib/server/push";
 import { clearCookie, decide, hashToken, readToken } from "@/lib/server/session";
 
 export type Deps = {
@@ -13,6 +14,10 @@ export type Deps = {
   production: boolean;
   /** Where log lines go. Tests replace it to prove nothing sensitive is written. */
   log: (line: string) => void;
+  /** Push settings; undefined means read them from the environment. Tests inject their own. */
+  vapid?: Vapid | null;
+  /** Sends one push message; undefined means the real sender. Tests inject a fake. */
+  sender?: Sender;
 };
 
 export type Auth = { userId: string; sessionId: string; tokenHash: Buffer };

@@ -45,10 +45,12 @@ describe("Content Security Policy and headers", () => {
   });
 });
 
-describe("No Service Worker", () => {
-  it("the source registers none", async () => {
+describe("Service Worker is push only", () => {
+  it("only the push helper touches the Service Worker API, and nothing caches", async () => {
     const { execSync } = await import("node:child_process");
-    const out = execSync("git grep -n -i \"serviceWorker\\|navigator.serviceWorker\" -- src public || true").toString();
-    expect(out.trim()).toBe("");
+    const files = execSync("git grep -l -i \"serviceWorker\" -- src public || true").toString().trim().split("\n").filter(Boolean);
+    expect(files).toEqual(["src/lib/client/push.ts"]);
+    const caches = execSync("git grep -n -E \"caches\\.|\\bcaches\\b\" -- src public || true").toString();
+    expect(caches.trim()).toBe("");
   });
 });

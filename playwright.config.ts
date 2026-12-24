@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
 // Same synthetic test database settings as tests/db/env.ts (kept inline: the Docker build context
@@ -39,6 +40,11 @@ export default defineConfig({
       HOSTNAME: "127.0.0.1",
       // Synthetic local/CI database created by tests/e2e/global-setup.ts.
       DATABASE_URL: e2eDatabaseUrl,
+      // Throwaway push settings so the card shows as configured. No scheduler runs in the suite and nothing is ever sent.
+      VAPID_PUBLIC_KEY: randomBytes(65).toString("base64url"),
+      VAPID_PRIVATE_KEY: randomBytes(32).toString("base64url"),
+      VAPID_SUBJECT: "mailto:uji@example.test",
+      KAS_NO_SCHEDULER: "1",
     },
   },
 });

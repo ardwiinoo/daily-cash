@@ -11,7 +11,7 @@ See the "Perintah" section of `AGENTS.md`. Typical loop: `npm ci`, `npm run lint
 - **Catat** (`/`): type the amount on the number pad, pick a category and a date, add an optional note, press Simpan. "Urungkan" in the toast undoes it for 6 seconds.
 - **Riwayat** (`/riwayat`): one month at a time; search and filters look through all entries on the device (nothing about a search is sent to the server).
 - **Offline**: entries are sealed on the device and queued; they are sent when the connection returns. Changing categories needs a connection.
-- **Profil**: your name for the greeting, category settings, "Ekspor CSV" (a plain file made on the device; keep it somewhere safe), and "Impor CSV" (v2 or v3 files, with a preview and duplicate detection).
+- **Profil**: your name for the greeting, category settings, "Ekspor CSV" (a plain file made on the device; keep it somewhere safe), and "Impor CSV" (v2 or v3 files, with a preview and duplicate detection). "Pengingat harian" (Web Push, optional: needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` in the server environment; generate a pair with `npm run vapid`).
 - The server only holds ciphertext plus the entry date; categories, amounts, and notes are readable only on your devices.
 
 ## Deploy interface (owner steps)
