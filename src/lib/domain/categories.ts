@@ -28,7 +28,7 @@ export function defaultCategories(makeId: () => string = newCategoryId): Categor
   ].map((c, order) => ({ id: id(), name: c.name, type: c.type, archived: false, order }));
 }
 
-const key = (s: string) => s.trim().toLocaleLowerCase("id-ID");
+export const nameKey = (s: string) => s.trim().toLocaleLowerCase("id-ID");
 const overlaps = (a: CategoryType, b: CategoryType) => a === b || a === "both" || b === "both";
 const fits = (c: Category, t: "out" | "in") => c.type === t || c.type === "both";
 
@@ -41,7 +41,7 @@ function checkName(list: Category[], name: string, type: CategoryType, exceptId?
   const n = name.trim();
   if (!n) return "empty";
   if ([...n].length > MAX_NAME) return "too_long";
-  const clash = list.some((c) => c.id !== exceptId && !c.archived && overlaps(c.type, type) && key(c.name) === key(n));
+  const clash = list.some((c) => c.id !== exceptId && !c.archived && overlaps(c.type, type) && nameKey(c.name) === nameKey(n));
   return clash ? "duplicate" : null;
 }
 
