@@ -94,14 +94,14 @@ jobs:
           push: false
           tags: ${{ env.MIGRATE_IMAGE }}:${{ github.sha }}
       - name: Trivy scan app image (HIGH and CRITICAL fail the build)
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGE }}:${{ github.sha }}
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
       - name: Trivy scan migration image (HIGH and CRITICAL fail the build)
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.MIGRATE_IMAGE }}:${{ github.sha }}
           severity: HIGH,CRITICAL
