@@ -62,7 +62,7 @@ jobs:
         with:
           method: oidc
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          domain: ${{ vars.INFISICAL_DOMAIN }}
+          domain: ${{ vars.INFISICAL_DOMAIN || 'https://app.infisical.com' }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
           env-slug: prod
           export-type: file
@@ -88,9 +88,12 @@ jobs:
         run: rm -f "$GITHUB_WORKSPACE/.deploy.env" ~/.ssh/id_deploy
 
       - name: Verify health through the public address
+        env:
+          # Full site URL (NEXT_PUBLIC_SITE_URL) wins; DEPLOY_PUBLIC_HOST (bare host) is the fallback.
+          PUBLIC_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || format('https://{0}', vars.DEPLOY_PUBLIC_HOST) }}
         run: |
           for i in $(seq 1 12); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://${{ vars.DEPLOY_PUBLIC_HOST }}/api/healthz" || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL%/}/api/healthz" || true)
             [ "$code" = "200" ] && exit 0
             sleep 5
           done
