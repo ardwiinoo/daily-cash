@@ -61,7 +61,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         {step.name === "choose" ? (
           <>
             <p className={styles.muted}>Pilih file CSV dari ekspor Kas Harian (v2 atau v3). File dibaca di perangkatmu dan dienkripsi sebelum dikirim.</p>
-            <label className={styles.label}>
+            <label className={`${styles.label} ${styles.pick}`}>
               File CSV
               <input type="file" accept=".csv,text/csv" onChange={(e) => void pick(e.target.files?.[0])} />
             </label>

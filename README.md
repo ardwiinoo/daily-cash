@@ -74,3 +74,7 @@ npx tsx scripts/make-invite.ts
 It prints a token once and one SQL statement that holds only the token's hash. Run that statement on the production database as the `kas` role (the migration owner, not `kas_app`). Then open `/daftar`, enter the token, and write down your 12 words: that account becomes the owner and can create further invites in the app (Profil). Nothing is written to disk by the script, and no new Infisical variable is needed.
 
 Migrations must be backward compatible with the previous app version (expand/contract); see `AGENTS.md`.
+
+## Installing and quality gates
+
+On a phone, open the site and use "Add to Home screen" (Android Chrome) or Share, then "Add to Home Screen" (iOS Safari). The icons in `public/icons/` come from `npm run icons`; replace the PNGs (same names) to change them. The quality gates are `npm run budget` (initial JS per route), the axe sweeps and touch-target checks in `tests/e2e/quality.spec.ts`, and the throttled LCP/CLS checks in `tests/e2e/perf.spec.ts`.

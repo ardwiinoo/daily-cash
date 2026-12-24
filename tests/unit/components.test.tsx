@@ -125,3 +125,21 @@ describe("Toast with an action", () => {
     vi.useRealTimers();
   });
 });
+
+describe("Offline limits are stated in the UI (tab bar)", () => {
+  it("Offline: tapping another tab does not navigate and reports the limit; the current tab is untouched", () => {
+    const onOffline = vi.fn();
+    render(<TabBar current="/" online={false} onOffline={onOffline} />);
+    const other = screen.getByRole("link", { name: "Riwayat" });
+    const notPrevented = fireEvent.click(other);
+    expect([notPrevented, onOffline.mock.calls.length]).toEqual([false, 1]);
+    fireEvent.click(screen.getByRole("link", { name: "Catat" }));
+    expect(onOffline.mock.calls.length).toBe(1);
+  });
+  it("Back online: the click is left to the router", () => {
+    const onOffline = vi.fn();
+    render(<TabBar current="/" online onOffline={onOffline} />);
+    expect(fireEvent.click(screen.getByRole("link", { name: "Riwayat" }))).toBe(true);
+    expect(onOffline).not.toHaveBeenCalled();
+  });
+});

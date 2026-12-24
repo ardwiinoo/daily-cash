@@ -53,7 +53,7 @@ While the device is offline, choosing another screen SHALL be answered with a sh
 - **THEN** tapping a tab navigates normally
 
 ### Requirement: Every screen has its own title
-The system SHALL give each route a distinct title in the form "<Screen> · Kas Harian" (Catat uses "Kas Harian"), so assistive technology and the task switcher can tell screens apart.
+The system SHALL give each route a distinct title in the form "<Screen> · Kas Harian" (Catat is "Catat · Kas Harian"), so assistive technology and the task switcher can tell screens apart.
 
 #### Scenario: Titles
 - **WHEN** each route is opened
