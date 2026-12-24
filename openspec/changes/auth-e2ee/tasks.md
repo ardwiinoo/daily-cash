@@ -15,29 +15,29 @@
 
 ## 3. Server building blocks (pure, tested without HTTP)
 
-- [ ] 3.1 `src/lib/server/argon.ts`: hash and verify with `node:crypto` argon2id (`m=19456, t=2, p=1`), PHC format, constant-time compare, dummy hash, concurrency cap 2. Tests: "Stored hash format", "Dummy verification work", parameters read from the string.
-- [ ] 3.2 `src/lib/server/session.ts`: token creation, hashing, lifetime rules with an injected clock. Tests: "Session cookie and token" (attributes, idle expiry, daily renewal, 180-day cap, hash only).
-- [ ] 3.3 `src/lib/server/rate-limit.ts` and `src/lib/api/client-ip.ts` use: windows, hashed keys, 429 with `Retry-After`. Tests: "Rate limits without raw IPs" (11th attempt, spoofed first entry, per-account failures, no raw IP anywhere).
-- [ ] 3.4 `src/lib/server/origin.ts`, `body.ts` (size, content type), `errors.ts`, `log.ts`. Tests: "Origin check on mutating requests", "Request size and shape limits", logger shape.
+- [x] 3.1 `src/lib/server/argon.ts`: hash and verify with `node:crypto` argon2id (`m=19456, t=2, p=1`), PHC format, constant-time compare, dummy hash, concurrency cap 2. Tests: "Stored hash format", "Dummy verification work", parameters read from the string.
+- [x] 3.2 `src/lib/server/session.ts`: token creation, hashing, lifetime rules with an injected clock. Tests: "Session cookie and token" (attributes, idle expiry, daily renewal, 180-day cap, hash only).
+- [x] 3.3 `src/lib/server/rate-limit.ts` and `src/lib/api/client-ip.ts` use: windows, hashed keys, 429 with `Retry-After`. Tests: "Rate limits without raw IPs" (11th attempt, spoofed first entry, per-account failures, no raw IP anywhere).
+- [x] 3.4 `src/lib/server/origin.ts`, `body.ts` (size, content type), `errors.ts`, `log.ts`. Tests: "Origin check on mutating requests", "Request size and shape limits", logger shape.
 
 ## 4. Auth API
 
-- [ ] 4.1 `POST /api/auth/register`: invite and atomic user creation, session, uniform error. DB tests: "Invite-only sign-up" (valid, single use, expired, hash only, simultaneous), "Uniform errors" (sign-up causes).
-- [ ] 4.2 `POST /api/auth/login`, `GET /api/auth/session`: proof verification, uniform error, disabled account. DB tests: "Sign-in by phrase proof", "Uniform errors" (unknown versus wrong secret, identical responses).
-- [ ] 4.3 `POST /api/auth/logout`, `POST /api/auth/logout-all`, `GET /api/sessions`, `DELETE /api/sessions/{id}`. DB tests: "Active devices and sign-out" (list, revoke other, foreign session 404, everywhere, label length).
-- [ ] 4.4 `POST /api/invites`, `GET /api/invites`: owner only. DB tests: "Owner creates invites" (in-app, non-owner 403, owner flag on first account).
-- [ ] 4.5 `scripts/make-invite.ts`: prints token once and the `INSERT`, writes no file. Test: "Owner script output" and that the output has no token in the SQL.
-- [ ] 4.6 `DELETE /api/data` and `DELETE /api/account` with `HAPUS`. DB tests: "Delete data and delete account".
-- [ ] 4.7 "Identity only from the cookie" tests: ignored client identity, no cookie, and the route-coverage test that compares routes under `src/app/api` to the IDOR list.
+- [x] 4.1 `POST /api/auth/register`: invite and atomic user creation, session, uniform error. DB tests: "Invite-only sign-up" (valid, single use, expired, hash only, simultaneous), "Uniform errors" (sign-up causes).
+- [x] 4.2 `POST /api/auth/login`, `GET /api/auth/session`: proof verification, uniform error, disabled account. DB tests: "Sign-in by phrase proof", "Uniform errors" (unknown versus wrong secret, identical responses).
+- [x] 4.3 `POST /api/auth/logout`, `POST /api/auth/logout-all`, `GET /api/sessions`, `DELETE /api/sessions/{id}`. DB tests: "Active devices and sign-out" (list, revoke other, foreign session 404, everywhere, label length).
+- [x] 4.4 `POST /api/invites`, `GET /api/invites`: owner only. DB tests: "Owner creates invites" (in-app, non-owner 403, owner flag on first account).
+- [x] 4.5 `scripts/make-invite.ts`: prints token once and the `INSERT`, writes no file. Test: "Owner script output" and that the output has no token in the SQL.
+- [x] 4.6 `DELETE /api/data` and `DELETE /api/account` with `HAPUS`. DB tests: "Delete data and delete account".
+- [x] 4.7 "Identity only from the cookie" tests: ignored client identity, no cookie, and the route-coverage test that compares routes under `src/app/api` to the IDOR list.
 
 ## 5. Data API
 
-- [ ] 5.1 `GET /api/vault`, `PUT /api/vault`. DB tests: "Vault read and write with optimistic concurrency" (first write, update, concurrent writers, size limit, missing).
-- [ ] 5.2 `PUT /api/entries/{id}`, `DELETE /api/entries/{id}`. DB tests: "Entries upsert is idempotent" (same id twice, replace, size limit, malformed id, impossible date, id of another user) and delete idempotence.
-- [ ] 5.3 `GET /api/entries` with range, keyset paging, and limit cap. DB tests: "Entries list and delete" (range, paging 450 entries, limit cap).
-- [ ] 5.4 Entry count limit with an advisory lock. DB tests: "Entry count limit" (at 50,000 new versus replace; use a bulk insert to set up).
-- [ ] 5.5 IDOR and RLS tests with two users for every route: "Cross-user isolation on every data route" (reads, writes, reused connection).
-- [ ] 5.6 "No readable data on the server" test: run the flows, dump all tables, assert the canary strings are absent; assert log lines have no content.
+- [x] 5.1 `GET /api/vault`, `PUT /api/vault`. DB tests: "Vault read and write with optimistic concurrency" (first write, update, concurrent writers, size limit, missing).
+- [x] 5.2 `PUT /api/entries/{id}`, `DELETE /api/entries/{id}`. DB tests: "Entries upsert is idempotent" (same id twice, replace, size limit, malformed id, impossible date, id of another user) and delete idempotence.
+- [x] 5.3 `GET /api/entries` with range, keyset paging, and limit cap. DB tests: "Entries list and delete" (range, paging 450 entries, limit cap).
+- [x] 5.4 Entry count limit with an advisory lock. DB tests: "Entry count limit" (at 50,000 new versus replace; use a bulk insert to set up).
+- [x] 5.5 IDOR and RLS tests with two users for every route: "Cross-user isolation on every data route" (reads, writes, reused connection).
+- [x] 5.6 "No readable data on the server" test: run the flows, dump all tables, assert the canary strings are absent; assert log lines have no content.
 
 ## 6. Headers
 
