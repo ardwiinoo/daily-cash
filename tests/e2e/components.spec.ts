@@ -1,31 +1,23 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { axe } from "./helpers";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-type Page = import("@playwright/test").Page;
-// Let CSS animations finish first: axe reads mid-fade colors otherwise.
-const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-const axe = async (page: Page) => {
-  await settle(page);
-  return new AxeBuilder({ page }).withTags(TAGS).analyze();
-};
 
 test.describe("Accessible base components", () => {
   test("Axe in all states: normal, focus, disabled, error, and Sheet open", async ({ page }) => {
     await page.goto("/galeri");
     // normal (includes disabled button and field in error state)
-    expect((await axe(page)).violations).toEqual([]);
+    expect(await axe(page)).toEqual([]);
     // focus
     await page.getByRole("button", { name: "Simpan" }).first().focus();
-    expect((await axe(page)).violations).toEqual([]);
+    expect(await axe(page)).toEqual([]);
     // toast visible
     await page.getByRole("button", { name: "Tampilkan toast" }).click();
     await expect(page.getByRole("status")).toContainText("Tersimpan");
-    expect((await axe(page)).violations).toEqual([]);
+    expect(await axe(page)).toEqual([]);
     // sheet open
     await page.getByRole("button", { name: "Buka sheet" }).click();
     await expect(page.getByRole("dialog", { name: "Contoh sheet" })).toBeVisible();
-    expect((await axe(page)).violations).toEqual([]);
+    expect(await axe(page)).toEqual([]);
   });
 
   test("touch targets of interactive controls are at least 44px", async ({ page }) => {
@@ -163,7 +155,6 @@ test.describe("Numpad and undo toast", () => {
     await page.getByRole("button", { name: "Urungkan", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Sudah diurungkan.")).toBeVisible();
-    const results = await new (await import("@axe-core/playwright")).default({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-    expect(results.violations).toEqual([]);
+    expect(await axe(page)).toEqual([]);
   });
 });

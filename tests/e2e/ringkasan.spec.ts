@@ -94,7 +94,7 @@ test.describe("The breakdown reads as a list", () => {
     const csv = "tanggal,jenis,kategori,jumlah,catatan\n2026-12-01,keluar,Kebutuhan rumah tgg,12500000,\n2026-12-02,keluar,Transport,155000,\n2026-12-03,keluar,Makan,9000,\n";
     await d.locator('input[type="file"]').setInputFiles({ name: "kas.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     await d.getByRole("button", { name: "Impor 3 catatan" }).click();
-    await expect(d.getByText(/Selesai/)).toBeVisible();
+    await expect(d.getByText(/Selesai\./)).toBeVisible();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/ringkasan");
@@ -131,7 +131,7 @@ test.describe("The breakdown reads as a list", () => {
       const d = page.getByRole("dialog", { name: "Impor CSV" });
       await d.locator('input[type="file"]').setInputFiles({ name: "kas.csv", mimeType: "text/csv", buffer: Buffer.from(`tanggal,jenis,kategori,jumlah,catatan\n2026-12-0${n},keluar,Makan,${amount},\n`) });
       await d.getByRole("button", { name: "Impor 1 catatan" }).click();
-      await expect(d.getByText(/Selesai/)).toBeVisible();
+      await expect(d.getByText(/Selesai\./)).toBeVisible();
       await page.goto("/ringkasan");
       const total = page.getByText("Total keluar", { exact: true }).locator("xpath=following-sibling::strong");
       await expect(total).toHaveText(shown);

@@ -2,25 +2,32 @@
 
 import dynamic from "next/dynamic";
 import { nowDate, nowIso, nowMs } from "@/lib/client/clock";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Field } from "@/components/Field";
+import { Icon } from "@/components/Icon";
 import { LazySheet } from "@/components/LazySheet";
 import { Numpad } from "@/components/Numpad";
+import palette from "@/components/palette.module.css";
 import { useToast } from "@/components/Toast";
 import { newEntryId, sealEntry } from "@/lib/client/entries";
 import { activeFor } from "@/lib/domain/categories";
 import { dayLabel, isAllowedDate, todayLocal, yesterday } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
+import { type Tone, toneFor } from "@/lib/domain/look";
 import { backspace, formatRupiah, pressDigit } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
 import { ArtNote, Empty } from "./Empty";
 import styles from "./app.module.css";
+import { CategoryBadge } from "./Badge";
+import look from "./badge.module.css";
 import { useGuide } from "./useGuide";
 
 const Calendar = dynamic(() => import("@/components/Calendar").then((m) => m.Calendar), { ssr: false });
 const CategorySheet = dynamic(() => import("./CategorySheet").then((m) => m.CategorySheet), { ssr: false });
+
+const TILES = 8;
 
 type Mode = "today" | "yesterday" | "other";
 
@@ -33,7 +40,7 @@ export function CatatBody() {
   const [mode, setMode] = useState<Mode>("today");
   const [other, setOther] = useState("");
   const [note, setNote] = useState("");
-  const [sheet, setSheet] = useState<null | "date" | "cat">(null);
+  const [sheet, setSheet] = useState<null | "date" | "all" | "cat">(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -55,7 +62,8 @@ export function CatatBody() {
 
   const now = nowDate();
   const today = todayLocal(now);
-  const cats = activeFor(app.vault?.categories ?? [], type);
+  const known = app.vault?.categories ?? [];
+  const cats = activeFor(known, type);
   const chosen = cats.find((c) => c.id === catId) ?? cats[0];
   const date = mode === "today" ? today : mode === "yesterday" ? yesterday(today) : other;
 
@@ -87,8 +95,18 @@ export function CatatBody() {
     toast(message, { label: "Urungkan", onClick: () => void app.save({ id, kind: "delete", ts: nowMs() }) });
   }
 
+  // Two rows of four. The last place always leads to the rest: the full list, or the settings when everything is in view.
+  const all = cats.length > TILES - 1;
+  const tiles = cats.slice(0, TILES - 1);
+  if (chosen && !tiles.includes(chosen)) tiles[tiles.length - 1] = chosen;
+
+  const pickDay = (d: string) => {
+    setOther(d);
+    setMode(d === today ? "today" : d === yesterday(today) ? "yesterday" : "other");
+  };
+
   return (
-    <main className={`${styles.page} ${styles.enter}`}>
+    <main className={`${styles.page} ${styles.catat} ${styles.enter}`} data-toast="top">
       <h1 className={styles.title}>{greeting(now.getHours(), app.vault?.name ?? "")}</h1>
 
       {!app.online ? <p className={styles.notice}>Kamu sedang offline. Catatan tetap tersimpan di perangkat dan dikirim nanti. Mengubah kategori butuh koneksi.</p> : null}
@@ -102,26 +120,33 @@ export function CatatBody() {
       <p className={styles.amount} data-testid="amount">
         <span className={styles.sr}>Nominal </span>Rp {formatRupiah(amount)}
       </p>
+      {error ? <p role="alert" className={styles.error}>{error}</p> : null}
 
-      <div className={styles.row} role="group" aria-label="Kategori">
-        {cats.map((c) => (
-          <Chip key={c.id} tone="lavender" pressed={c.id === chosen?.id} onClick={() => setCatId(c.id)}>{c.name}</Chip>
+      <div className={look.tiles} role="group" aria-label="Kategori">
+        {tiles.map((c) => (
+          <Tile key={c.id} tone={toneFor(known, c.id)} pressed={c.id === chosen?.id} onClick={() => setCatId(c.id)} label={c.name}>
+            <CategoryBadge cats={known} id={c.id} small />
+          </Tile>
         ))}
-        <Button variant="ghost" onClick={() => setSheet("cat")}>Kelola kategori</Button>
+        <button type="button" className={look.tile} onClick={() => setSheet(all ? "all" : "cat")}>
+          <Icon name={all ? "grid" : "settings"} className={styles.icon} />
+          <span className={look.label}>{all ? "Semua" : "Kelola"}<span className={styles.sr}> kategori</span></span>
+        </button>
       </div>
 
       <div className={styles.row} role="group" aria-label="Tanggal">
-        <Chip tone="langit" pressed={mode === "today"} onClick={() => setMode("today")}>Hari ini</Chip>
-        <Chip tone="langit" pressed={mode === "yesterday"} onClick={() => setMode("yesterday")}>Kemarin</Chip>
-        <Chip tone="langit" pressed={mode === "other"} onClick={() => setSheet("date")}>{mode === "other" && other ? dayLabel(other, today) : "Tanggal lain"}</Chip>
+        <Chip pressed={mode === "today"} onClick={() => setMode("today")}>Hari ini</Chip>
+        <Chip pressed={mode === "yesterday"} onClick={() => setMode("yesterday")}>Kemarin</Chip>
+        <Chip pressed={mode === "other"} onClick={() => setSheet("date")}>{mode === "other" && other ? dayLabel(other, today) : "Tanggal lain"}</Chip>
       </div>
 
-      <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} hint={[...note].length > 150 ? `${[...note].length}/200` : undefined} autoComplete="off" />
+      <Field label="Catatan (boleh kosong)" hideLabel placeholder="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} hint={[...note].length > 150 ? `${[...note].length}/200` : undefined} autoComplete="off" />
 
-      <Numpad onDigit={(d) => setAmount((a) => pressDigit(a, d))} onBackspace={() => setAmount((a) => backspace(a))} onClear={() => setAmount(0)} />
+      <Numpad onDigit={(d) => { setError(""); setAmount((a) => pressDigit(a, d)); }} onBackspace={() => setAmount((a) => backspace(a))} onClear={() => setAmount(0)} />
 
-      {error ? <p role="alert" className={styles.error}>{error}</p> : null}
-      <Button onClick={save} disabled={busy}>Simpan</Button>
+      <div className={styles.save}>
+        <Button onClick={save} busy={busy}>Simpan</Button>
+      </div>
 
       {invite ? (
         <Empty art={<ArtNote />} text="Belum ada catatan bulan ini. Mulai dari satu pengeluaran hari ini ya.">
@@ -132,19 +157,30 @@ export function CatatBody() {
       {guide.sheet}
       {sheet === "date" ? (
         <LazySheet open onClose={() => setSheet(null)} title="Pilih tanggal">
-          <Calendar
-            value={other}
-            today={today}
-            max={today}
-            onPick={(d) => {
-              setOther(d);
-              setMode(d === today ? "today" : d === yesterday(today) ? "yesterday" : "other");
-              setSheet(null);
-            }}
-          />
+          <Calendar value={other} today={today} max={today} onPick={(d) => { pickDay(d); setSheet(null); }} />
+        </LazySheet>
+      ) : null}
+      {sheet === "all" ? (
+        <LazySheet open onClose={() => setSheet(null)} title="Pilih kategori" actions={<Button variant="secondary" onClick={() => setSheet("cat")}>Kelola kategori</Button>}>
+          <div className={look.tiles} role="group" aria-label="Semua kategori">
+            {cats.map((c) => (
+              <Tile key={c.id} tone={toneFor(known, c.id)} pressed={c.id === chosen?.id} onClick={() => { setCatId(c.id); setSheet(null); }} label={c.name}>
+                <CategoryBadge cats={known} id={c.id} small />
+              </Tile>
+            ))}
+          </div>
         </LazySheet>
       ) : null}
       {sheet === "cat" ? <CategorySheet onClose={() => setSheet(null)} /> : null}
     </main>
+  );
+}
+
+function Tile({ tone, pressed, onClick, label, children }: { tone: Tone; pressed: boolean; onClick: () => void; label: string; children: ReactNode }) {
+  return (
+    <button type="button" className={`${look.tile} ${palette[tone]}`} aria-pressed={pressed} onClick={onClick}>
+      {children}
+      <span className={look.label}>{label}</span>
+    </button>
   );
 }

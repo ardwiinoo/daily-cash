@@ -2,6 +2,10 @@
   padding: var(--space-4) var(--space-4) calc(var(--touch-min) * 3);
 }
 
+@media (min-width: 768px) { /* token-ok: breakpoint */
+  .page { padding-left: calc(var(--rail-width) + var(--space-6)); }
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

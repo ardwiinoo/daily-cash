@@ -169,7 +169,10 @@ test.describe("Subscriptions are encrypted and bounded", () => {
     await page.getByRole("button", { name: "Tambah langganan" }).click();
     const d = page.getByRole("dialog", { name: "Tambah langganan" });
     await d.getByRole("button", { name: "Simpan" }).click();
-    await expect(d.getByRole("alert")).toContainText("Nama harus diisi");
+    const name = d.getByLabel("Nama");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(name).toHaveAccessibleDescription(/Nama harus diisi/);
   });
 });
 

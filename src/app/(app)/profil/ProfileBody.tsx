@@ -219,7 +219,7 @@ export function ProfileBody() {
               </li>
             ))}
           </ul> : null}
-          <div className={appStyles.row}><Button onClick={makeInvite} disabled={busy}>Buat undangan</Button></div>
+          <div className={appStyles.row}><Button onClick={makeInvite} busy={busy}>Buat undangan</Button></div>
         </section>
       ) : null}
 
@@ -234,8 +234,8 @@ export function ProfileBody() {
       <section className={appStyles.col} aria-labelledby="danger-h">
         <h2 id="danger-h" className={appStyles.heading}>Hapus</h2>
         <div className={appStyles.row}>
-          <Button variant="secondary" onClick={() => setSheet("data")}>Hapus semua data</Button>
-          <Button variant="secondary" onClick={() => setSheet("account")}>Hapus akun</Button>
+          <Button variant="danger" onClick={() => setSheet("data")}>Hapus semua data</Button>
+          <Button variant="danger" onClick={() => setSheet("account")}>Hapus akun</Button>
         </div>
       </section>
 

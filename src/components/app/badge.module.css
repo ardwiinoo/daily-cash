@@ -1,0 +1,210 @@
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--badge);
+  height: var(--badge);
+  border: var(--border-chip) solid var(--tone);
+  border-radius: var(--radius-pill);
+  background: var(--tone-fill);
+  color: var(--tone);
+}
+
+.small {
+  width: var(--badge-small);
+  height: var(--badge-small);
+}
+
+.glyph {
+  width: 60%;
+  height: 60%;
+}
+
+/* Categories on Catat: four in a row, a picture over the name. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(var(--tile-height), auto));
+  gap: var(--space-2);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1);
+  border: var(--border-chip) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--motion-fast) var(--ease);
+}
+
+.tile:active {
+  transform: scale(0.97);
+}
+
+.tile > .label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Selected swaps ink and fill, like a chip. */
+.tile[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--color-surface);
+}
+
+/* Settings: one row per category. */
+.sortRow {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: var(--color-surface);
+}
+
+/* Only while something is held: after the drop the rows already stand where they belong. */
+[data-sorting] > .sortRow {
+  transition: transform var(--motion-base) var(--ease);
+}
+
+[data-sorting] > .sortRow[data-held="true"] {
+  z-index: 1;
+  box-shadow: var(--shadow-lifted);
+  transition: none;
+}
+
+.grip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:focus-visible,
+.open:focus-visible {
+  outline-offset: calc(-1 * var(--outline-width));
+}
+
+.grip[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-primary);
+}
+
+.gripIcon {
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: currentcolor;
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: calc(var(--touch-min) + var(--space-2));
+  padding: var(--space-1) var(--space-4) var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.open > .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.chevron {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+/* Choosing a look */
+.preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.colors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.color {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--border-chip) solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--tone-fill);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.color[aria-pressed="true"] {
+  background: var(--tone);
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch-min), 1fr));
+  gap: var(--space-1);
+}
+
+.iconChoice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--border-chip) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.iconChoice > svg,
+.color > svg {
+  width: var(--space-6);
+  height: var(--space-6);
+}
+
+.iconChoice[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone-fill);
+  color: var(--tone);
+}

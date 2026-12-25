@@ -1,15 +1,19 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { barShare, dayTicks, donutArcs, sliceTones, slotAt } from "@/lib/domain/chart";
+import { useId, useState, type CSSProperties } from "react";
+import palette from "@/components/palette.module.css";
+import type { Category } from "@/lib/domain/categories";
+import { barShare, dayTicks, donutArcs } from "@/lib/domain/chart";
 import { MONTHS, MONTHS_LONG } from "@/lib/domain/dates";
+import { sliceTones } from "@/lib/domain/look";
 import { formatRupiah } from "@/lib/domain/money";
 import type { DayBar, MonthBar, Slice } from "@/lib/domain/summary";
+import { Badge } from "./Badge";
 import styles from "./charts.module.css";
 import { Count } from "./Count";
+import { Plot } from "./Plot";
 import { useDraw } from "./useDraw";
 
-const TONES = ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"] as const;
 const rp = (n: number) => `Rp ${formatRupiah(n)}`;
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 /** useId() may contain characters that are not valid inside url(#...). */
@@ -18,14 +22,14 @@ const keyOf = (s: Slice) => s.id ?? s.name;
 const sizeFor = (n: number) => (n >= 1_000_000_000 ? styles.totalTiny : n >= 100_000_000 ? styles.totalSmall : undefined);
 
 /** Expenses by category: a ring with the total, or the chosen category, inside, and a list that carries the same numbers. */
-export function Donut({ slices, total, order, month }: { slices: Slice[]; total: number; order: string[]; month: string }) {
+export function Donut({ slices, total, cats, month }: { slices: Slice[]; total: number; cats: Category[]; month: string }) {
   const id = useSvgId();
   const signature = `${month}:${slices.map((s) => `${keyOf(s)}=${s.amount}`).join()}`;
   const { ref, phase } = useDraw(signature);
   const [chosen, setChosen] = useState<{ month: string; key: string } | null>(null);
   const picked = chosen?.month === month ? slices.find((s) => keyOf(s) === chosen.key) : undefined;
   const arcs = donutArcs(slices.map((s) => s.amount), 50, 50, 46, 33);
-  const tones = sliceTones(slices, order);
+  const tones = sliceTones(slices, cats);
   const toggle = (s: Slice) => setChosen(picked === s ? null : { month, key: keyOf(s) });
   return (
     <div
@@ -43,7 +47,7 @@ export function Donut({ slices, total, order, month }: { slices: Slice[]; total:
             {arcs.map((a, i) => {
               const s = slices[i];
               if (!a.path) return null;
-              return <path key={keyOf(s)} d={a.path} data-slice={s.name} data-tone={TONES[tones[i]]} data-off={picked ? picked !== s : undefined} data-on={picked === s || undefined} className={`${styles.slice} ${styles[TONES[tones[i]]]}`} onClick={() => toggle(s)} />;
+              return <path key={keyOf(s)} d={a.path} data-slice={s.name} data-tone={tones[i]} data-off={picked ? picked !== s : undefined} data-on={picked === s || undefined} className={`${styles.slice} ${palette[tones[i]]}`} onClick={() => toggle(s)} />;
             })}
           </g>
         </svg>
@@ -66,7 +70,7 @@ export function Donut({ slices, total, order, month }: { slices: Slice[]; total:
         {slices.map((s, i) => (
           <li key={keyOf(s)}>
             <button type="button" className={styles.legendItem} aria-pressed={picked === s} onClick={() => toggle(s)}>
-              <span className={`${styles.swatch} ${styles[TONES[tones[i]]]}`} aria-hidden="true" />
+              <Badge look={cats.find((c) => c.id === s.id) ?? null} tone={tones[i]} small />
               <span className={styles.legendText}>{s.name}</span>
               <span className={styles.legendAmount}>{rp(s.amount)}</span>
               <span className={styles.legendPct}>{s.pct}%</span>
@@ -74,85 +78,6 @@ export function Donut({ slices, total, order, month }: { slices: Slice[]; total:
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-type PlotProps = {
-  label: string;
-  /** What each place reads as, for the line above the chart and for assistive technology. */
-  texts: string[];
-  max: number;
-  month: string;
-  signature: string;
-  bars: ReactNode;
-  axis: ReactNode;
-  legend?: ReactNode;
-};
-
-/**
- * The frame both bar charts share: a line with the chosen value, the highest amount, the plot, and its labels.
- * The whole plot is one control. A single day is very narrow on a phone, so the nearest place is chosen.
- */
-function Plot({ label, texts, max, month, signature, bars, axis, legend }: PlotProps) {
-  const { ref, phase } = useDraw(signature);
-  const [chosen, setChosen] = useState<{ month: string; at: number } | null>(null);
-  const [preview, setPreview] = useState<number | null>(null);
-  const before = useRef(chosen);
-  const picked = chosen?.month === month && chosen.at < texts.length ? chosen.at : null;
-  const at = preview !== null && preview < texts.length ? preview : picked;
-  const choose = (i: number) => setChosen({ month, at: Math.max(0, Math.min(texts.length - 1, i)) });
-  const under = (e: PointerEvent<HTMLElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    return slotAt(e.clientX - box.left, box.width, texts.length);
-  };
-
-  function onKeyDown(e: KeyboardEvent) {
-    const now = picked ?? -1;
-    if (e.key === "Escape") return setChosen(null);
-    const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, Home: 0, End: texts.length - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    choose(to);
-  }
-
-  return (
-    <div className={styles.chart}>
-      <p className={styles.readout} data-empty={at === null} aria-hidden="true">{at === null ? "Sentuh grafik untuk melihat angkanya." : texts[at]}</p>
-      {legend}
-      <p className={styles.top}><span className={styles.sr}>Tertinggi </span>{rp(max)}</p>
-      <div
-        ref={ref}
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={1}
-        aria-valuemax={texts.length}
-        aria-valuenow={(picked ?? 0) + 1}
-        aria-valuetext={picked === null ? "Belum ada yang dipilih" : texts[picked]}
-        className={styles.plot}
-        data-phase={phase}
-        onKeyDown={onKeyDown}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          before.current = chosen;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          choose(under(e));
-        }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) choose(under(e));
-          else if (e.pointerType === "mouse") setPreview(under(e));
-        }}
-        onPointerLeave={() => setPreview(null)}
-        // The finger turned out to scroll the page: nothing was chosen.
-        onPointerCancel={() => setChosen(before.current)}
-      >
-        <svg className={styles.bars} aria-hidden="true" focusable="false">
-          {at === null ? null : <rect x={`${(at / texts.length) * 100}%`} y="0" width={`${100 / texts.length}%`} height="100%" className={styles.band} />}
-          <g data-picked={at !== null || undefined}>{bars}</g>
-        </svg>
-      </div>
-      {axis}
     </div>
   );
 }

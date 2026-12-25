@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
-import { Chip, type Tone } from "@/components/Chip";
+import { Chip } from "@/components/Chip";
 import { Field } from "@/components/Field";
 import { LazySheet } from "@/components/LazySheet";
 import { Numpad } from "@/components/Numpad";
 import { TabBar } from "@/components/TabBar";
+import { COLORS } from "@/lib/domain/look";
 import { ToastProvider, useToast } from "@/components/Toast";
 import styles from "./gallery.module.css";
-
-const TONES: Tone[] = ["mint", "mawar", "lavender", "mentega", "langit", "persik", "sage", "muda"];
 
 function Inner() {
   const [open, setOpen] = useState(false);
@@ -28,6 +27,8 @@ function Inner() {
         <Button variant="secondary">Batal</Button>
         <Button variant="ghost">Lewati</Button>
         <Button disabled>Tidak aktif</Button>
+        <Button busy>Menyimpan</Button>
+        <Button variant="danger">Hapus</Button>
         <Button onClick={() => toast("Tersimpan. Santai saja.")}>Tampilkan toast</Button>
         <Button onClick={() => toast("Tersimpan.", { label: "Urungkan", onClick: () => setUndone(true) })}>Toast dengan urungkan</Button>
         {undone ? <p>Sudah diurungkan.</p> : null}
@@ -38,7 +39,7 @@ function Inner() {
 
       <section aria-labelledby="g-chip" className={styles.row}>
         <h2 id="g-chip">Chip</h2>
-        {TONES.map((t) => (
+        {COLORS.map((t) => (
           <Chip key={t} tone={t}>
             {t}
           </Chip>

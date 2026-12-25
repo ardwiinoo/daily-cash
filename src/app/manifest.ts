@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 /** Colors equal the tokens --color-bg and --color-primary; a unit test keeps them in step. */
-export const BRAND = { background: "#fbf8f3", theme: "#4c417f" }; // token-ok
+export const BRAND = { background: "#fbf8f3", theme: "#2d5f86" }; // token-ok
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

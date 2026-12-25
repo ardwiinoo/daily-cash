@@ -44,8 +44,10 @@ const nav = async (page: Page, name: string) => {
 };
 
 test.describe("Accessibility is a standing gate", () => {
-  test("Axe sweep, touch targets, and field sizes on every signed-in screen and sheet", async ({ page }) => {
+  for (const [width, height] of [[360, 740], [1280, 800]])
+  test(`Axe sweep, touch targets, and field sizes on every signed-in screen and sheet at ${width} px`, async ({ page }) => {
     test.setTimeout(180_000);
+    await page.setViewportSize({ width, height });
     await signUp(page);
     await page.clock.setFixedTime(NOW);
     const findings: string[] = [];

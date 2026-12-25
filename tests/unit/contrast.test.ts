@@ -22,7 +22,7 @@ describe("Pastel palette with verified contrast", () => {
     expect(css).toMatch(/--color-bg:\s*#fbf8f3/i);
     expect(css).toMatch(/--color-text:\s*#2b2520/i);
     expect(css).toMatch(/--color-text-secondary:\s*#6f675b/i);
-    expect(css).toMatch(/--color-primary:\s*#4c417f/i);
+    expect(css).toMatch(/--color-primary:\s*#2d5f86/i);
     expect(css).toMatch(/--mint-fill:\s*#cdebdd/i);
     expect(css).toMatch(/--muda-ink:\s*#8a3f69/i);
   });

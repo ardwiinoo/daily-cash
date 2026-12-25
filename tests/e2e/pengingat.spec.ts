@@ -20,6 +20,7 @@ test.describe("Reminder settings belong to the user", () => {
     await c.getByLabel("Nyalakan pengingat harian").check();
     await c.getByRole("button", { name: "Jam pengingat" }).click();
     const clock = page.getByRole("dialog", { name: "Jam pengingat" });
+    await expect(clock).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await clock.getByRole("button", { name: "Jam 19" }).click();
     await clock.getByRole("button", { name: "Menit 30" }).click();

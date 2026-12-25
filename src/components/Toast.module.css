@@ -1,6 +1,7 @@
 .region {
   position: fixed;
-  inset: auto 0 calc(var(--touch-min) + var(--space-8)) 0;
+  z-index: 2;
+  inset: auto 0 calc(var(--tabbar-height) + var(--space-3) + env(safe-area-inset-bottom)) 0;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -13,10 +14,10 @@
   pointer-events: auto;
   margin: 0;
   padding: var(--space-3) var(--space-5);
-  border: var(--border-chip) solid var(--lavender-ink);
+  border: var(--border-chip) solid var(--color-text);
   border-radius: var(--radius-pill);
-  background: var(--lavender-fill);
-  color: var(--lavender-ink);
+  background: var(--color-text);
+  color: var(--color-surface);
   font-weight: var(--font-weight-medium);
   animation: fade-in var(--motion-base) var(--ease);
 }
@@ -40,6 +41,18 @@
 
   to {
     opacity: 1;
+  }
+}
+
+/* On Catat the save button and the keys stay free for the next entry. */
+:global(body):has([data-toast="top"]) .region {
+  inset: calc(var(--space-2) + env(safe-area-inset-top)) 0 auto;
+}
+
+@media (min-width: 768px) { /* token-ok: breakpoint */
+  .region {
+    bottom: var(--space-6);
+    left: var(--rail-width);
   }
 }
 

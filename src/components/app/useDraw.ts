@@ -1,15 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { motionMs } from "@/components/motion";
 
 /** hidden: not seen yet. enter: first drawing. change: new values. still: nothing moves. */
 export type Phase = "hidden" | "enter" | "change" | "still";
-
-/** A duration token in ms; 0 under reduced motion. */
-export function motionMs(name: string): number {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v.endsWith("ms") ? parseFloat(v) : (parseFloat(v) || 0) * 1000;
-}
 
 const quiet = () => typeof IntersectionObserver === "undefined" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 

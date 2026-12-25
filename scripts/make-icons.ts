@@ -1,9 +1,9 @@
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-// Draws the app icons (a cream coin ring on the brand purple) with plain math and writes PNGs.
+// Draws the app icons (a cream coin ring on the brand blue) with plain math and writes PNGs.
 // No dependency: only run this to regenerate public/icons/. Artwork can be replaced by dropping PNGs of the same names.
-const PURPLE = [0x4c, 0x41, 0x7f]; // token-ok: same value as --color-primary
+const BLUE = [0x2d, 0x5f, 0x86]; // token-ok: same value as --color-primary
 const CREAM = [0xfb, 0xf8, 0xf3]; // token-ok: same value as --color-bg
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -54,7 +54,7 @@ export function drawIcon(size: number, rounded: number, mark: number): Buffer {
       const i = y * (size * 4 + 1) + 1 + x * 4;
       const a = cov / total;
       const t = cov ? cream / cov : 0;
-      for (let c = 0; c < 3; c++) raw[i + c] = Math.round(PURPLE[c] * (1 - t) + CREAM[c] * t);
+      for (let c = 0; c < 3; c++) raw[i + c] = Math.round(BLUE[c] * (1 - t) + CREAM[c] * t);
       raw[i + 3] = Math.round(a * 255);
     }
   }

@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // so that env(safe-area-inset-*) has values
+  interactiveWidget: "resizes-content", // the on-screen keyboard shrinks the page instead of covering it
   themeColor: BRAND.theme,
 };
 

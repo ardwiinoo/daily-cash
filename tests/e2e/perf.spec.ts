@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fillAccount, importRows, monthRows, signUp } from "./helpers";
+import { fillAccount, finger, importRows, monthRows, signUp } from "./helpers";
 
 // Mid-range phone on slow 4G: CPU slowed 4x, about 1.6 Mbps down, 150 ms round trip.
 const LCP_MAX_MS = 2500;
@@ -78,6 +78,7 @@ test.describe("Performance is a standing gate", () => {
 
   test("Smooth entrance: charts of a full month draw at a good frame rate without a layout shift", async ({ page }) => {
     test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
     await signUp(page);
     await importRows(page, monthRows());
     await observe(page);
@@ -114,6 +115,50 @@ test.describe("Performance is a standing gate", () => {
     console.log(`perf charts: bars=${bars.toFixed(1)}fps change=${change.toFixed(1)}fps cls=${shift.toFixed(3)}`);
     expect(Math.min(bars, change)).toBeGreaterThan(30); // shared CI machines vary; the target on the reference profile is 55
     expect(shift).toBeLessThanOrEqual(0.001);
+  });
+
+  test.describe("by touch", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    test("Sheets are smooth: dragging a sheet, swiping a row, and sorting keep a good frame rate", async ({ page }) => {
+      test.setTimeout(90_000);
+      await signUp(page);
+      await fillAccount(page);
+      const cdp = await page.context().newCDPSession(page);
+      const f = await finger(page);
+      const rate = async (a: { x: number; y: number }, b: { x: number; y: number }) => {
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+        await page.evaluate(() => {
+          const w = window as unknown as { __f: number[]; __on: boolean };
+          w.__f = [];
+          w.__on = true;
+          const step = (t: number) => { w.__f.push(t); if (w.__on) requestAnimationFrame(step); };
+          requestAnimationFrame(step);
+        });
+        await f.drag(a, b, 40);
+        const fps = await page.evaluate(() => {
+          const w = window as unknown as { __f: number[]; __on: boolean };
+          w.__on = false;
+          return ((w.__f.length - 1) * 1000) / (w.__f.at(-1)! - w.__f[0]);
+        });
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+        return fps;
+      };
+      await page.goto("/riwayat");
+      const row = (await page.locator("main section li").nth(1).boundingBox())!;
+      const swipe = await rate({ x: 370, y: row.y + 20 }, { x: 200, y: row.y + 20 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Kelola kategori" }).click();
+      const d = page.getByRole("dialog", { name: "Kategori", exact: true });
+      await expect(d).toBeVisible();
+      await page.waitForTimeout(600);
+      const grip = (await d.getByRole("button", { name: "Geser Makan" }).boundingBox())!;
+      const x = grip.x + grip.width / 2;
+      const sort = await rate({ x, y: grip.y + 20 }, { x, y: grip.y + 200 });
+      const top = (await d.boundingBox())!.y;
+      const sheet = await rate({ x: 195, y: top + 15 }, { x: 195, y: top + 95 });
+      console.log(`perf touch: swipe=${swipe.toFixed(1)}fps sort=${sort.toFixed(1)}fps sheet=${sheet.toFixed(1)}fps`);
+      expect(Math.min(swipe, sort, sheet)).toBeGreaterThan(30); // shared CI machines vary; the target is 50
+    });
   });
 
   test("The sign-in screen stays within CLS and LCP", async ({ page }) => {

@@ -1,5 +1,5 @@
 .shell {
-  padding-bottom: calc(var(--touch-min) + var(--space-8) + var(--space-8));
+  padding-bottom: calc(var(--tabbar-height) + var(--space-4) + env(safe-area-inset-bottom));
 }
 
 .page {
@@ -50,8 +50,9 @@
  * Entrance of a screen: everything except the title (already visible in the skeleton) fades and slides in,
  * one after another for the first six. No fill after the end, so no transform stays behind.
  */
-.enter > :not(h1, dialog, .region),
-.enter > .first > * {
+.enter > :not(h1, dialog, .region, .split, .columns),
+.enter > .split > .side,
+.enter .first > * {
   animation: enter var(--motion-slow) var(--ease) calc(var(--i) * var(--motion-stagger)) backwards;
 }
 
@@ -88,8 +89,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter > :not(h1, dialog, .region),
-  .enter > .first > * {
+  .enter > :not(h1, dialog, .region, .split, .columns),
+.enter > .split > .side,
+  .enter .first > * {
     animation: none;
   }
 }
@@ -157,10 +159,10 @@
   display: block;
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border: var(--border-chip) solid var(--lavender-ink);
+  border: var(--border-hairline) solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: var(--lavender-fill);
-  color: var(--lavender-ink);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-size: var(--amount-font-size);
   font-weight: var(--font-weight-bold);
   text-align: right;
@@ -329,14 +331,6 @@
   white-space: nowrap;
 }
 
-.catrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-}
-
 .week > * > button {
   justify-content: center;
   width: 100%;
@@ -358,15 +352,6 @@
   justify-self: start;
 }
 
-.catrow > .grow {
-  flex-basis: 100%;
-}
-
-/* The quiet actions under a name start at the same edge as the name. */
-.catrow > .grow + .tight {
-  margin-left: calc(-1 * var(--space-3));
-}
-
 /* Quiet actions of a row: less air around the text, the same touch height. */
 .tight {
   padding: 0 var(--space-3);
@@ -382,4 +367,97 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--touch-min), 1fr));
   gap: var(--space-2);
+}
+
+.withBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Catat: everything for one entry on one phone screen, and the save button always above the tab bar. */
+.catat {
+  gap: var(--catat-gap);
+  padding-block: var(--catat-pad) 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--catat-gap);
+}
+
+.save {
+  position: sticky;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  margin-inline: calc(-1 * var(--space-1));
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  background: var(--color-bg);
+}
+
+/* Two groups of sections, side by side when there is room. */
+.columns,
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.split {
+  gap: var(--space-4);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) { /* token-ok: breakpoint */
+  .shell {
+    padding: 0 0 var(--space-6) calc(var(--rail-width) + env(safe-area-inset-left));
+  }
+
+  .page {
+    max-width: var(--content-max);
+  }
+
+  .catat {
+    max-width: var(--sheet-max-width);
+  }
+
+  .save {
+    bottom: 0;
+  }
+}
+
+@media (min-width: 1024px) { /* token-ok: breakpoint */
+  .wide {
+    max-width: var(--wide-max);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: var(--side-width) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .side {
+    position: sticky;
+    top: var(--space-6);
+  }
 }

@@ -1,9 +1,9 @@
 import { useId, type InputHTMLAttributes } from "react";
 import styles from "./Field.module.css";
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string };
+type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; hideLabel?: boolean; error?: string; hint?: string };
 
-export function Field({ label, error, hint, id, ...rest }: Props) {
+export function Field({ label, hideLabel, error, hint, id, ...rest }: Props) {
   const auto = useId();
   const inputId = id ?? auto;
   const hintId = `${inputId}-hint`;
@@ -11,12 +11,15 @@ export function Field({ label, error, hint, id, ...rest }: Props) {
   const describedBy = [hint ? hintId : null, error ? errId : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className={styles.field}>
-      <label htmlFor={inputId} className={styles.label}>
-        {label}
-      </label>
+      {hideLabel ? null : (
+        <label htmlFor={inputId} className={styles.label}>
+          {label}
+        </label>
+      )}
       <input
         id={inputId}
         className={styles.input}
+        aria-label={hideLabel ? label : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         {...rest}

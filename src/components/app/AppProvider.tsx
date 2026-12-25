@@ -27,6 +27,8 @@ export type App = {
   problem: string;
   /** Which step failed; a fixed word that is safe to show. */
   code: StepCode | "";
+  /** The data cannot be read with the key on this device. */
+  wrongKey: boolean;
   ctx: Ctx | null;
   vault: VaultContent | null;
   online: boolean;
@@ -51,7 +53,7 @@ export function useApp(): App {
 export function AppProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [status, setStatus] = useState<Status>("loading");
-  const [failure, setFailure] = useState<{ code: StepCode | ""; problem: string }>({ code: "", problem: "" });
+  const [failure, setFailure] = useState<{ code: StepCode | ""; problem: string; wrongKey: boolean }>({ code: "", problem: "", wrongKey: false });
   const [store, setStore] = useState<QueueStore | null>(null);
   const [ctx, setCtx] = useState<Ctx | null>(null);
   const [vault, setVault] = useState<VaultContent | null>(null);
@@ -111,7 +113,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settled = true;
       clearTimeout(limit);
       if (r.kind === "stuck") {
-        setFailure({ code: r.code, problem: r.problem });
+        setFailure({ code: r.code, problem: r.problem, wrongKey: r.wrongKey ?? false });
         return setStatus("stuck");
       }
       ctxRef.current = r.ctx;

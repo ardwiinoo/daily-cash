@@ -8,12 +8,13 @@ import { MonthNav } from "@/components/MonthNav";
 import { nowDate } from "@/lib/client/clock";
 import { loadEverything, loadRange, paidFrom, sixMonthRange } from "@/lib/client/summary-data";
 import { figures } from "@/lib/domain/budget";
-import { categoryName, sorted } from "@/lib/domain/categories";
+import { categoryName } from "@/lib/domain/categories";
 import { dayLabel, monthLabel, todayLocal } from "@/lib/domain/dates";
 import type { EntryView } from "@/lib/domain/history";
 import { formatRupiah } from "@/lib/domain/money";
 import { balance, biggest, categoryShares, dailySeries, monthlySeries, monthTotals, shiftMonth, unreadableCount } from "@/lib/domain/summary";
 import { useApp } from "./AppProvider";
+import { CategoryBadge } from "./Badge";
 import { DailyBars, Donut, MonthBars } from "./Charts";
 import { Count } from "./Count";
 import { ArtChart, Empty } from "./Empty";
@@ -108,11 +109,12 @@ export function RingkasanBody() {
     setFailed(false);
     setMonth((m) => (shiftMonth(m, by) > current ? m : shiftMonth(m, by))); // quick taps add up
   };
-  const order = sorted(cats).map((c) => c.id);
   const empty = data.every((e) => !e.occurredOn.startsWith(month));
 
+  const column = `${styles.region} ${first ? styles.first : ""}`;
+
   return (
-    <main className={`${styles.page} ${styles.enter}`}>
+    <main className={`${styles.page} ${styles.wide} ${styles.enter}`}>
       <h1 className={styles.title}>Ringkasan</h1>
 
       <MonthNav onPrevious={() => step(-1)} onNext={() => step(1)} nextDisabled={isCurrent}>
@@ -128,8 +130,9 @@ export function RingkasanBody() {
       ) : null}
       {loaded && unreadable > 0 ? <p className={styles.muted}>{unreadable} catatan tidak bisa dibuka dan tidak ikut dihitung.</p> : null}
 
-      <div className={`${styles.region} ${first ? styles.first : ""}`} aria-busy={loading}>
-      {loading ? <SummaryShapes /> : null}
+      {loading ? <div aria-busy="true"><SummaryShapes /></div> : null}
+      <div className={styles.columns}>
+      <div className={column}>
       {loaded ? (
       <section aria-labelledby="cards-h" className={styles.col}>
         <h2 id="cards-h" className={styles.heading}>Bulan ini dalam angka</h2>
@@ -176,7 +179,7 @@ export function RingkasanBody() {
                 return (
                   <li key={id} className={styles.col}>
                     <div className={chart.rowSplit}>
-                      <span>{categoryName(cats, id)}: {rp(used)} dari {rp(t)}</span>
+                      <span className={styles.withBadge}><CategoryBadge cats={cats} id={id} small />{categoryName(cats, id)}: {rp(used)} dari {rp(t)}</span>
                       <span>{Math.round((used / t) * 100)}%</span>
                     </div>
                     <Meter value={used} max={t} label={`Terpakai dari target ${categoryName(cats, id)}`} />
@@ -200,12 +203,15 @@ export function RingkasanBody() {
           </Empty>
         )
       ) : (
-        <>
-          <section aria-labelledby="donut-h" className={styles.col}>
-            <h2 id="donut-h" className={styles.heading}>Pengeluaran per kategori</h2>
-            {shares.total === 0 ? <p className={styles.muted}>Belum ada pengeluaran di bulan ini.</p> : <Donut slices={shares.slices} total={shares.total} order={order} month={month} />}
-          </section>
+        <section aria-labelledby="donut-h" className={styles.col}>
+          <h2 id="donut-h" className={styles.heading}>Pengeluaran per kategori</h2>
+          {shares.total === 0 ? <p className={styles.muted}>Belum ada pengeluaran di bulan ini.</p> : <Donut slices={shares.slices} total={shares.total} cats={cats} month={month} />}
+        </section>
+      )}
+      </div>
 
+      {loaded && !empty ? (
+        <div className={column}>
           {shares.total > 0 ? (
             <section aria-labelledby="daily-h" className={styles.col}>
               <h2 id="daily-h" className={styles.heading}>Pengeluaran harian</h2>
@@ -227,9 +233,8 @@ export function RingkasanBody() {
               </ul>
             </section>
           ) : null}
-        </>
-      )}
-
+        </div>
+      ) : null}
       </div>
       {sheet ? <TargetSheet onClose={() => setSheet(false)} /> : null}
     </main>

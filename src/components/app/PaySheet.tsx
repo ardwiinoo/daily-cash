@@ -5,7 +5,9 @@ import { Button } from "@/components/Button";
 import { DateField } from "@/components/DateField";
 import { Field } from "@/components/Field";
 import { LazySheet } from "@/components/LazySheet";
+import { dismiss } from "@/components/dismiss";
 import { useToast } from "@/components/Toast";
+import { useFormError } from "@/components/useFormError";
 import { markPaid, undoPaid } from "@/lib/client/charges";
 import { nowDate, nowIso, nowMs } from "@/lib/client/clock";
 import { isAllowedDate, todayLocal } from "@/lib/domain/dates";
@@ -21,12 +23,12 @@ export function PaySheet({ charge, onClose }: { charge: Charge; onClose: () => v
   const today = todayLocal(nowDate());
   const [amount, setAmount] = useState(String(charge.sub.amt));
   const [date, setDate] = useState(today);
-  const [error, setError] = useState("");
+  const { ref: fields, ...err } = useFormError<"amount" | "date">();
 
   async function save() {
     const amt = parseDigits(amount);
-    if (!amt || amt <= 0) return setError("Isi nominal dengan angka lebih dari nol.");
-    if (!isAllowedDate(date, today)) return setError("Tanggalnya belum bisa dipakai. Pilih hari ini atau sebelumnya.");
+    if (!amt || amt <= 0) return err.fail("Isi nominal dengan angka lebih dari nol.", "amount");
+    if (!isAllowedDate(date, today)) return err.fail("Tanggalnya belum bisa dipakai. Pilih hari ini atau sebelumnya.", "date");
     if (!app.ctx || !app.vault) return;
     await markPaid(app.ctx, app.save, app.vault.categories, charge, amt, date, { ts: nowIso(), ms: nowMs() });
     onClose();
@@ -34,16 +36,22 @@ export function PaySheet({ charge, onClose }: { charge: Charge; onClose: () => v
   }
 
   return (
-    <LazySheet open onClose={onClose} title={`Bayar ${charge.sub.name}`}>
-      <div className={styles.form}>
-        <p className={styles.muted}>Tagihan periode {charge.period}. Catatan pengeluaran baru dibuat setelah kamu menyimpan.</p>
-        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
-        <DateField label="Tanggal bayar" value={date} max={today} onChange={setDate} />
-        {error ? <p role="alert" className={styles.error}>{error}</p> : null}
-        <div className={styles.row}>
+    <LazySheet
+      open
+      onClose={onClose}
+      dirty={amount !== String(charge.sub.amt) || date !== today}
+      title={`Bayar ${charge.sub.name}`}
+      actions={
+        <>
           <Button onClick={save}>Simpan</Button>
-          <Button variant="ghost" onClick={onClose}>Batal</Button>
-        </div>
+          <Button variant="ghost" onClick={dismiss}>Batal</Button>
+        </>
+      }
+    >
+      <div ref={fields} className={styles.form}>
+        <p className={styles.muted}>Tagihan periode {charge.period}. Catatan pengeluaran baru dibuat setelah kamu menyimpan.</p>
+        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} error={err.at("amount")} onChange={(e) => { setAmount(e.target.value); err.clear(); }} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
+        <DateField label="Tanggal bayar" value={date} max={today} error={err.at("date")} onChange={(d) => { setDate(d); err.clear(); }} />
       </div>
     </LazySheet>
   );

@@ -7,7 +7,7 @@
 .key {
   min-height: var(--numpad-key-height);
   min-width: var(--touch-min);
-  border: var(--border-chip) solid var(--lavender-ink);
+  border: var(--border-hairline) solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -18,10 +18,9 @@
 }
 
 .key:active {
-  background: var(--lavender-fill);
+  background: var(--color-accent);
 }
 
 .aux {
-  background: var(--lavender-fill);
-  color: var(--lavender-ink);
+  background: var(--color-neutral);
 }

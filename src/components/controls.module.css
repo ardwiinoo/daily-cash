@@ -43,7 +43,7 @@
   font: inherit;
   font-weight: var(--font-weight-bold);
   text-decoration: underline;
-  text-decoration-color: var(--lavender-ink);
+  text-decoration-color: var(--color-primary);
   text-underline-offset: var(--space-1);
   cursor: pointer;
 }
@@ -61,6 +61,12 @@
 
 .trigger > .icon {
   color: var(--color-primary);
+}
+
+.shown {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .placeholder {
@@ -95,8 +101,8 @@
 }
 
 .option[aria-selected="true"] {
-  background: var(--lavender-fill);
-  color: var(--lavender-ink);
+  background: var(--color-accent);
+  color: var(--color-primary);
   font-weight: var(--font-weight-bold);
 }
 
@@ -142,12 +148,12 @@
 }
 
 .cell[aria-current="date"] {
-  border-color: var(--lavender-ink);
+  border-color: var(--color-primary);
 }
 
 .cell[data-on="true"],
 .cell[aria-pressed="true"] {
-  background: var(--lavender-ink);
+  background: var(--color-primary);
   color: var(--color-surface);
   font-weight: var(--font-weight-bold);
 }
@@ -163,7 +169,7 @@
 
 .cell[data-on="true"]:focus-visible,
 .cell[aria-pressed="true"]:focus-visible {
-  outline-color: var(--lavender-fill);
+  outline-color: var(--color-accent);
   outline-offset: calc(-2 * var(--outline-width));
 }
 

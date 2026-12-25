@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import controls from "@/components/controls.module.css";
+import field from "@/components/Field.module.css";
 import numpad from "@/components/Numpad.module.css";
 import styles from "./app.module.css";
+import look from "./badge.module.css";
 import { BillRows, ButtonShape, ChipShape, DeviceRows, EntryRows, FieldShape, HeadingShape, Line, ReminderShapes, Shapes, SummaryShapes } from "./SkeletonParts";
 import sk from "./skeleton.module.css";
 
@@ -31,18 +33,15 @@ const MonthBar = () => (
 export function CatatSkeleton() {
   // The greeting depends on the device's clock and the name, so the server only keeps its place.
   return (
-    <Frame title={<h1 className={styles.title}><span className={styles.sr}>Catat</span><span className={sk.group} aria-hidden="true"><Line like="Selamat pagi" /></span></h1>}>
+    <Frame page={`${styles.page} ${styles.catat}`} title={<h1 className={styles.title}><span className={styles.sr}>Catat</span><span className={sk.group} aria-hidden="true"><Line like="Selamat pagi" /></span></h1>}>
       <Shapes>
         <div className={styles.row}><ChipShape like="Keluar" /><ChipShape like="Masuk" /></div>
         <span className={`${styles.amount} ${sk.shape}`}><span className={sk.ghost}>Rp 0</span></span>
-        <div className={styles.row}>
-          {["Makan", "Transport", "Belanja", "Tagihan", "Hiburan", "Kesehatan", "Lainnya"].map((c) => <ChipShape key={c} like={c} />)}
-          <ButtonShape like="Kelola kategori" />
-        </div>
+        <div className={look.tiles}>{Array.from({ length: 8 }, (_, i) => <span key={i} className={`${look.tile} ${sk.shape}`} />)}</div>
         <div className={styles.row}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>
-        <FieldShape label="Catatan (boleh kosong)" />
+        <span className={`${field.input} ${sk.shape}`} />
         <div className={numpad.pad} data-skeleton="numpad">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`${numpad.key} ${sk.shape}`} />)}</div>
-        <ButtonShape like="Simpan" />
+        <div className={styles.save}><ButtonShape like="Simpan" /></div>
       </Shapes>
     </Frame>
   );
@@ -50,20 +49,24 @@ export function CatatSkeleton() {
 
 export function RiwayatSkeleton() {
   return (
-    <Frame title={<h1 className={styles.title}>Riwayat</h1>}>
+    <Frame page={`${styles.page} ${styles.wide}`} title={<h1 className={styles.title}>Riwayat</h1>}>
+      <div className={styles.split}>
+      <div className={styles.side}>
       <Shapes>
         <div className={styles.search}><div className={styles.grow}><FieldShape label="Cari catatan" /></div><ButtonShape like="⋯⋯ Filter" /></div>
         <div className={styles.row}>{["Semua", "Keluar", "Masuk"].map((c) => <ChipShape key={c} like={c} />)}</div>
       </Shapes>
       <MonthBar />
-      <EntryRows />
+      </div>
+      <div className={styles.region}><EntryRows /></div>
+      </div>
     </Frame>
   );
 }
 
 export function RingkasanSkeleton() {
   return (
-    <Frame title={<h1 className={styles.title}>Ringkasan</h1>}>
+    <Frame page={`${styles.page} ${styles.wide}`} title={<h1 className={styles.title}>Ringkasan</h1>}>
       <MonthBar />
       <SummaryShapes />
     </Frame>

@@ -128,7 +128,7 @@ export function ReminderCard() {
           <div role="group" aria-label="Hari pengingat" className={styles.week}>
             {DAYS.map(([short, full], i) => (
               <span key={short} title={full}>
-                <Chip pressed={hasDay(days, i)} onClick={() => setDays((d) => d ^ (1 << i))} tone="lavender">
+                <Chip pressed={hasDay(days, i)} onClick={() => setDays((d) => d ^ (1 << i))}>
                   <span aria-hidden="true">{short}</span>
                   <span className={styles.sr}>{full}</span>
                 </Chip>
@@ -136,7 +136,7 @@ export function ReminderCard() {
             ))}
           </div>
           <div className={styles.row}>
-            <Button onClick={save} disabled={busy}>Simpan pengingat</Button>
+            <Button onClick={save} busy={busy}>Simpan pengingat</Button>
           </div>
 
           <h3 className={styles.heading}>Notifikasi di sini</h3>

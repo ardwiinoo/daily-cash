@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, db, newDevice, openCatat, record, settle, signIn, signUp } from "./helpers";
+import { addCategory, axe, db, newDevice, openCatat, record, settle, signIn, signUp } from "./helpers";
 
 const goRiwayat = async (page: Page) => {
   await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Riwayat" }).click();
@@ -144,12 +144,14 @@ test.describe("Honest offline limits", () => {
     await signUp(page);
     await openCatat(page);
     await page.getByRole("button", { name: "Kelola kategori" }).click();
-    const dialog = page.getByRole("dialog", { name: "Kategori" });
+    const dialog = page.getByRole("dialog", { name: "Kategori", exact: true });
     await expect(dialog).toBeVisible();
     await context.setOffline(true);
-    await dialog.getByLabel("Kategori baru").fill("Kopi");
-    await dialog.getByRole("button", { name: "Tambah" }).click();
-    await expect(dialog.getByRole("alert")).toContainText("Butuh koneksi");
+    await dialog.getByRole("button", { name: "Tambah kategori" }).click();
+    const form = page.getByRole("dialog", { name: "Tambah kategori" });
+    await form.getByLabel("Nama").fill("Kopi");
+    await form.getByRole("button", { name: "Simpan" }).click();
+    await expect(form.getByRole("alert")).toContainText("Butuh koneksi");
   });
 
   test("History shows a pending entry with a mark while the server cannot be reached", async ({ page }) => {
@@ -173,18 +175,19 @@ test.describe("Categories on two devices", () => {
     await openCatat(second);
     const add = async (p: Page, name: string) => {
       await p.getByRole("button", { name: "Kelola kategori" }).click();
-      const d = p.getByRole("dialog", { name: "Kategori" });
-      await d.getByLabel("Kategori baru").fill(name);
-      await d.getByRole("button", { name: "Tambah" }).click();
+      const d = p.getByRole("dialog", { name: "Kategori", exact: true });
+      await addCategory(p, name);
       await expect(d.getByRole("listitem").filter({ hasText: name })).toBeVisible();
       await d.getByRole("button", { name: "Selesai" }).click();
     };
     await Promise.all([add(page, "Kopi"), add(second, "Pulsa")]);
     for (const p of [page, second]) {
       await p.reload();
-      const cats = p.getByRole("group", { name: "Kategori" });
-      await expect(cats.getByRole("button", { name: "Kopi", exact: true })).toBeVisible();
-      await expect(cats.getByRole("button", { name: "Pulsa", exact: true })).toBeVisible();
+      const cats = p.getByRole("group", { name: "Kategori", exact: true });
+      await cats.getByRole("button", { name: "Semua kategori" }).click(); // more than the form has room for
+      const all = p.getByRole("dialog", { name: "Pilih kategori" });
+      await expect(all.getByRole("button", { name: "Kopi", exact: true })).toBeVisible();
+      await expect(all.getByRole("button", { name: "Pulsa", exact: true })).toBeVisible();
     }
     await other.close();
   });
@@ -194,15 +197,18 @@ test.describe("Categories on two devices", () => {
     await openCatat(page);
     await record(page, { amount: "3000", category: "Hiburan", note: "film" });
     await page.getByRole("button", { name: "Kelola kategori" }).click();
-    const d = page.getByRole("dialog", { name: "Kategori" });
-    await d.getByRole("button", { name: "Ubah nama Hiburan" }).click();
-    await d.getByLabel("Nama baru untuk Hiburan").fill("Senang-senang");
-    await d.getByRole("button", { name: "Simpan", exact: true }).click();
+    const d = page.getByRole("dialog", { name: "Kategori", exact: true });
+    await d.getByRole("button", { name: "Ubah Hiburan" }).click();
+    const form = page.getByRole("dialog", { name: "Ubah kategori" });
+    await form.getByLabel("Nama").fill("Senang-senang");
+    await form.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(d.getByRole("listitem").filter({ hasText: "Senang-senang" })).toBeVisible();
-    await d.getByRole("button", { name: "Arsipkan Senang-senang" }).click();
-    await expect(d.getByRole("button", { name: "Pulihkan" })).toBeVisible();
+    await d.getByRole("button", { name: "Ubah Senang-senang" }).press("Enter");
+    await form.getByRole("button", { name: "Arsipkan" }).press("Enter");
+    await d.getByText("Diarsipkan (1)").click();
+    await expect(d.getByRole("button", { name: "Pulihkan Senang-senang" })).toBeVisible();
     await d.getByRole("button", { name: "Selesai" }).click();
-    await expect(page.getByRole("group", { name: "Kategori" }).getByRole("button", { name: "Senang-senang" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Kategori", exact: true }).getByRole("button", { name: "Senang-senang" })).toHaveCount(0);
     await goRiwayat(page);
     await expect(row(page, /Senang-senang.*film/)).toBeVisible();
   });
@@ -232,9 +238,8 @@ test.describe("No plaintext on the server", () => {
     const canaryNote = "CATATAN-CANARY-7731";
     await record(page, { amount: "987654", category: "Kesehatan", note: canaryNote });
     await page.getByRole("button", { name: "Kelola kategori" }).click();
-    const d = page.getByRole("dialog", { name: "Kategori" });
-    await d.getByLabel("Kategori baru").fill("KategoriCanary");
-    await d.getByRole("button", { name: "Tambah" }).click();
+    const d = page.getByRole("dialog", { name: "Kategori", exact: true });
+    await addCategory(page, "KategoriCanary");
     await expect(d.getByRole("listitem").filter({ hasText: "KategoriCanary" })).toBeVisible();
     await d.getByRole("button", { name: "Selesai" }).click();
     await goRiwayat(page);
@@ -271,7 +276,7 @@ test.describe("Accessible screens", () => {
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "Kelola kategori" }).click();
-    await expect(page.getByRole("dialog", { name: "Kategori" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Kategori", exact: true })).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await page.keyboard.press("Escape");
 

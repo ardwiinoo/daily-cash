@@ -10,7 +10,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -54,3 +54,10 @@ jobs:
             test-results/
             playwright-report/
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: layar
+          path: screens/
+          if-no-files-found: warn
+          retention-days: 14

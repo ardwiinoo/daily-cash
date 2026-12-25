@@ -19,7 +19,7 @@ export const ArtNote = () => (
 export const ArtSearch = () => (
   <Svg>
     <path d="M14 78h40" className={a.line} />
-    <circle cx="44" cy="40" r="22" className={a.lavender} />
+    <circle cx="44" cy="40" r="22" className={a.main} />
     <path d="M60 56l20 20M36 40h16" className={a.line} />
   </Svg>
 );
@@ -29,7 +29,7 @@ export const ArtChart = () => (
   <Svg>
     <path d="M14 78h68" className={a.line} />
     <rect x="22" y="58" width="12" height="20" rx="3" className={a.mint} />
-    <rect x="42" y="42" width="12" height="36" rx="3" className={a.lavender} />
+    <rect x="42" y="42" width="12" height="36" rx="3" className={a.main} />
     <rect x="62" y="26" width="12" height="52" rx="3" className={a.mentega} />
   </Svg>
 );

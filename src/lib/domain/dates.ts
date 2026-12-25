@@ -42,6 +42,9 @@ export function dateShort(date: string): string {
   return `${WEEKDAYS[weekday(date)]}, ${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** "20 Des 2026" */
+export const dateBrief = (date: string) => dateShort(date).split(", ")[1];
+
 /** "Sabtu, 20 Desember 2026" */
 export function dateLong(date: string): string {
   const [y, m, d] = date.split("-").map(Number);

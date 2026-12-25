@@ -30,6 +30,8 @@
 }
 
 .slice {
+  fill: var(--tone-fill);
+  stroke: var(--tone);
   stroke-width: var(--border-chip);
   vector-effect: non-scaling-stroke;
   fill-rule: evenodd;
@@ -56,15 +58,6 @@
   from { stroke-dashoffset: 100; }
   to { stroke-dashoffset: 0; }
 }
-
-.s0 { fill: var(--mint-fill); stroke: var(--mint-ink); }
-.s1 { fill: var(--lavender-fill); stroke: var(--lavender-ink); }
-.s2 { fill: var(--mentega-fill); stroke: var(--mentega-ink); }
-.s3 { fill: var(--langit-fill); stroke: var(--langit-ink); }
-.s4 { fill: var(--persik-fill); stroke: var(--persik-ink); }
-.s5 { fill: var(--muda-fill); stroke: var(--muda-ink); }
-.s6 { fill: var(--sage-fill); stroke: var(--sage-ink); }
-.s7 { fill: var(--mawar-fill); stroke: var(--mawar-ink); }
 
 /* Long amounts still have to fit in the hole. */
 .totalSmall { font-size: var(--font-size-sm); }
@@ -123,8 +116,8 @@ li:first-child > .legendItem {
 button.legendItem { cursor: pointer; }
 
 .legendItem[aria-pressed="true"] {
-  background: var(--lavender-fill);
-  box-shadow: inset var(--space-1) 0 0 var(--lavender-ink);
+  background: var(--color-accent);
+  box-shadow: inset var(--space-1) 0 0 var(--color-primary);
   padding-left: var(--space-2);
 }
 
@@ -147,15 +140,6 @@ button.legendItem { cursor: pointer; }
   border: var(--border-chip) solid;
   border-radius: var(--radius-md);
 }
-
-.swatch.s0 { background: var(--mint-fill); border-color: var(--mint-ink); }
-.swatch.s1 { background: var(--lavender-fill); border-color: var(--lavender-ink); }
-.swatch.s2 { background: var(--mentega-fill); border-color: var(--mentega-ink); }
-.swatch.s3 { background: var(--langit-fill); border-color: var(--langit-ink); }
-.swatch.s4 { background: var(--persik-fill); border-color: var(--persik-ink); }
-.swatch.s5 { background: var(--muda-fill); border-color: var(--muda-ink); }
-.swatch.s6 { background: var(--sage-fill); border-color: var(--sage-ink); }
-.swatch.s7 { background: var(--mawar-fill); border-color: var(--mawar-ink); }
 
 .legendText {
   overflow-wrap: anywhere;
@@ -230,9 +214,45 @@ button.legendItem { cursor: pointer; }
 }
 
 .band {
-  fill: var(--lavender-fill);
-  stroke: var(--lavender-ink);
+  fill: var(--color-accent);
+  stroke: var(--color-primary);
   stroke-width: var(--border-hairline);
+}
+
+.balance {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.guess { stroke-dasharray: 5 4; }
+.quiet { stroke: var(--color-text-secondary); }
+.zero { stroke: var(--mawar-ink); stroke-width: 1; }
+
+.lines {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* A line is uncovered from the left. */
+.plot .lines { transition: clip-path var(--motion-chart-total) var(--ease); clip-path: inset(-5% 0 -5% 0); }
+[data-phase="hidden"] .lines { clip-path: inset(-5% 100% -5% 0); }
+
+.previewLines {
+  display: block;
+  width: 100%;
+  height: var(--space-16);
+  overflow: visible;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
 }
 
 .barOut { fill: var(--mawar-fill); stroke: var(--mawar-ink); }
@@ -349,6 +369,10 @@ button.legendItem { cursor: pointer; }
   gap: var(--space-2);
 }
 
+@media (min-width: 1024px) { /* token-ok: breakpoint */
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .stat {
   display: flex;
   flex-direction: column;
@@ -360,7 +384,7 @@ button.legendItem { cursor: pointer; }
 
 .statIn { background: var(--mint-fill); color: var(--mint-ink); }
 .statOut { background: var(--mawar-fill); color: var(--mawar-ink); }
-.statDiff { background: var(--lavender-fill); color: var(--lavender-ink); }
+.statDiff { border-color: var(--color-line); background: var(--color-surface); color: var(--color-text); }
 
 .statLabel { font-size: var(--font-size-xs); }
 .statValue { font-weight: var(--font-weight-bold); white-space: nowrap; }

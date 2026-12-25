@@ -191,3 +191,35 @@ test.describe("Loading never hangs", () => {
     await device.close();
   });
 });
+
+test.describe("Unreadable data offers a way out", () => {
+  test("Sign out from the error screen; with an entry waiting it asks first", async ({ page }) => {
+    const words = await signUp(page);
+    await page.goto("/");
+    await landOnCatat(page);
+    await page.route("**/api/entries/**", (r) => r.abort());
+    await typeAmount(page, "7000");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByText("1 catatan menunggu terkirim.")).toBeVisible();
+    // One changed byte: the settings cannot be opened with this key.
+    const uid = await page.evaluate(async () => (await (await fetch("/api/auth/session")).json()).user_id as string);
+    const turn = (by: number) => db((c) => c.query("update vault set blob = set_byte(blob, 20, (get_byte(blob, 20) + $2::int) % 256) where user_id = $1", [uid, by]));
+    await turn(1);
+    await page.goto("/");
+    await expect(stuck(page)).toBeVisible();
+    await page.getByRole("button", { name: "Keluar", exact: true }).click();
+    await expect(page.locator("main").getByText("1 catatan belum terkirim", { exact: false })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await page.getByRole("button", { name: "Tidak jadi" }).click();
+    expect(await page.evaluate(async () => (await fetch("/api/auth/session")).ok)).toBe(true);
+    await page.getByRole("button", { name: "Keluar", exact: true }).click();
+    await page.getByRole("button", { name: "Tetap keluar" }).click();
+    await page.waitForURL("**/masuk**");
+    await expect(page.getByLabel("Frasa pemulihan")).toBeVisible();
+    expect((await page.request.get("/api/vault")).status()).toBe(401);
+    // Nothing was changed on the server: with the settings repaired, the same phrase opens the account.
+    await turn(255);
+    await page.unroute("**/api/entries/**");
+    await signIn(page, words);
+  });
+});
