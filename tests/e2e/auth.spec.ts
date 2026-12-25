@@ -165,7 +165,8 @@ test.describe("Honest limits and accessibility", () => {
   test("Profile shows the notices and passes axe in every state", async ({ page }) => {
     await watchCsp(page);
     await signUp(page, await addInvite(true));
-    await expect(page.getByText("pemilik server secara teori bisa mengirim kode berbahaya")).toBeVisible();
+    await expect(page.getByText("Isi catatanmu dienkripsi di perangkat")).toBeVisible();
+    await expect(page.getByText(/pemilik server|kode berbahaya/)).toHaveCount(0);
     await expect(page.getByText("Kalau frasa hilang, data tidak bisa dipulihkan oleh siapa pun.")).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await page.getByRole("button", { name: "Hapus akun" }).click();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, openCatat, record, signUp, typeAmount } from "./helpers";
+import { axe, openCatat, record, signUp, typeAmount, pickDate } from "./helpers";
 
 const NOW = new Date("2026-12-12T03:00:00Z"); // 10:00 on 12 December 2026 in Jakarta
 
@@ -90,7 +90,7 @@ test.describe("Accessibility is a standing gate", () => {
     await d.getByLabel("Nama").fill("Netflix Uji");
     await d.getByLabel("Nominal (Rp)").fill("186000");
     await d.getByLabel("Tanggal tagihan (1–31)").fill("5");
-    await d.getByLabel("Mulai").fill("2026-12-01");
+    await pickDate(d, "Mulai", "2026-12-01");
     await d.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByRole("status")).toContainText("Langganan tersimpan.");
     await check("Langganan dengan data");

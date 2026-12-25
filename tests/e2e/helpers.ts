@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { createHash, randomBytes } from "node:crypto";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { e2eAdminUrl } from "./global-setup";
 
@@ -143,7 +143,44 @@ export async function fillAccount(page: Page) {
   await sub.getByLabel("Nama").fill("Netflix Uji");
   await sub.getByLabel("Nominal (Rp)").fill("186000");
   await sub.getByLabel("Tanggal tagihan (1–31)").fill("5");
-  await sub.getByLabel("Mulai").fill("2026-12-01");
+  await pickDate(sub, "Mulai", "2026-12-01");
   await sub.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("status")).toContainText("Langganan tersimpan.");
+}
+
+/** Sets a date field through its calendar. `date` is "YYYY-MM-DD". */
+export async function pickDate(scope: Page | Locator, label: string, date: string) {
+  const page = "page" in scope ? scope.page() : scope;
+  await scope.getByRole("button", { name: label }).click();
+  const cal = page.getByRole("dialog", { name: label, exact: true });
+  const [y, m, d] = date.split("-").map(Number);
+  const names = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  await cal.getByRole("button", { name: /ganti bulan atau tahun/ }).click();
+  for (;;) {
+    const shown = Number(await cal.locator("strong").textContent());
+    if (shown === y) break;
+    await cal.getByRole("button", { name: shown > y ? "Tahun sebelumnya" : "Tahun berikutnya" }).click();
+  }
+  await cal.getByRole("button", { name: `${names[m - 1]} ${y}` }).click();
+  await cal.getByRole("button", { name: new RegExp(`, ${d} ${names[m - 1]} ${y}$`) }).click();
+  await expect(cal).toBeHidden();
+}
+
+/** Expenses in 6 categories on every day of November 2026 and on 1 to 12 December, as CSV rows. */
+export const monthRows = () => {
+  const cats = ["Makan", "Transport", "Belanja", "Tagihan", "Hiburan", "Kesehatan"];
+  return Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")},keluar,${cats[i % 6]},${(i + 1) * 1000},`).concat(
+    Array.from({ length: 12 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")},keluar,${cats[i % 6]},${(i + 1) * 5000},`),
+  );
+};
+
+/** From any signed-in screen: imports CSV rows (tanggal,jenis,kategori,jumlah,catatan). Sets the clock to `NOW`. */
+export async function importRows(page: Page, rows: string[]) {
+  await page.clock.setFixedTime(NOW);
+  await page.goto("/profil");
+  await page.getByRole("button", { name: "Impor CSV" }).click();
+  const d = page.getByRole("dialog", { name: "Impor CSV" });
+  await d.locator('input[type="file"]').setInputFiles({ name: "kas.csv", mimeType: "text/csv", buffer: Buffer.from(["tanggal,jenis,kategori,jumlah,catatan", ...rows, ""].join("\n"), "utf8") });
+  await d.getByRole("button", { name: `Impor ${rows.length} catatan` }).click();
+  await expect(d.getByText(/Selesai/)).toBeVisible();
 }

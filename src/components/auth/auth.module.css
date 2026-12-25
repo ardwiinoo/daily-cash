@@ -110,6 +110,8 @@
 }
 
 .badge {
+  display: inline-block;
+  white-space: nowrap;
   padding: 0 var(--space-2);
   border: var(--border-chip) solid var(--mint-ink);
   border-radius: var(--radius-pill);

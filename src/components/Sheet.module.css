@@ -4,7 +4,7 @@
   width: 100%;
   max-width: var(--sheet-max-width);
   margin: 0 auto;
-  padding: var(--space-6);
+  padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
   border: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-surface);

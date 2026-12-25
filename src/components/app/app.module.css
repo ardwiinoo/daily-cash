@@ -76,10 +76,15 @@
 }
 
 /* The part of a screen that waits for data. `first` is only there while the first data enters. */
-.region {
+.page > section + section {
+  margin-top: var(--space-2);
+}
+
+.region,
+.sections {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -161,25 +166,82 @@
   text-align: right;
 }
 
-.select {
-  min-height: var(--touch-min);
-  padding: 0 var(--space-3);
-  border: var(--border-chip) solid var(--lavender-ink);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+/* Search and the filter button on one line. */
+.search {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* Rows of one list share a card with thin dividers. */
+.card {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.card > * + *,
+.card > .entry + .entry {
+  border-top: var(--border-hairline) solid var(--color-line);
+}
+
+.cardRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-4);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.flush {
+  margin: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.day {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -193,11 +255,13 @@
 }
 
 .dayhead h2 {
+  white-space: nowrap;
   margin: 0;
   font-size: var(--font-size-md);
 }
 
 .totals {
+  text-align: right;
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
 }
@@ -208,15 +272,23 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: var(--touch-min);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hairline) solid var(--color-text-secondary);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  min-height: calc(var(--touch-min) + var(--space-3));
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
   color: var(--color-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.entry:active {
+  background: var(--color-bg);
+}
+
+.entry:focus-visible {
+  border-radius: var(--radius-lg);
+  outline-offset: calc(-1 * var(--outline-width));
 }
 
 .entryText {
@@ -260,8 +332,44 @@
 .catrow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.week > * > button {
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+}
+
+/* One main action over two equal quiet ones. */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+}
+
+.actions > :first-child:not(:only-child) {
+  grid-column: 1 / -1;
+}
+
+.actions > :only-child {
+  justify-self: start;
+}
+
+.catrow > .grow {
+  flex-basis: 100%;
+}
+
+/* The quiet actions under a name start at the same edge as the name. */
+.catrow > .grow + .tight {
+  margin-left: calc(-1 * var(--space-3));
+}
+
+/* Quiet actions of a row: less air around the text, the same touch height. */
+.tight {
+  padding: 0 var(--space-3);
 }
 
 .grow {
@@ -269,10 +377,9 @@
   min-width: 0;
 }
 
-/* A checkbox or file picker with its text: the whole label is the touch target. */
-.pick {
-  display: flex;
-  align-items: center;
+/* Seven weekdays on one line, also. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--touch-min), 1fr));
   gap: var(--space-2);
-  min-height: var(--touch-min);
 }

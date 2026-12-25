@@ -15,13 +15,13 @@ export function LanggananExtras({ subs, skips, month, today, onEdit }: Props) {
     <>
       <section aria-labelledby="list-h" className={styles.col}>
         <h2 id="list-h" className={styles.heading}>Daftar langganan</h2>
-        <ul className={styles.list}>
+        <ul className={styles.card}>
           {subs.map((s) => (
-            <li key={s.id} className={styles.dayhead}>
-              <span>
-                {s.name} <span className={styles.muted}>· Rp {formatRupiah(s.amt)} {s.cycle === "yearly" ? "per tahun" : "per bulan"}{s.until && s.until < today ? " · berakhir" : ""}</span>
+            <li key={s.id} className={styles.cardRow}>
+              <span className={styles.entryText}>
+                <span>{s.name}</span> <span className={styles.entryNote}>Rp {formatRupiah(s.amt)} {s.cycle === "yearly" ? "per tahun" : "per bulan"}{s.until && s.until < today ? " · berakhir" : ""}</span>
               </span>
-              <Button variant="ghost" onClick={() => onEdit(s)} aria-label={`Ubah ${s.name}`}>Ubah</Button>
+              <Button variant="ghost" className={styles.tight} onClick={() => onEdit(s)} aria-label={`Ubah ${s.name}`}>Ubah</Button>
             </li>
           ))}
         </ul>
@@ -31,9 +31,9 @@ export function LanggananExtras({ subs, skips, month, today, onEdit }: Props) {
       {subs.length > 0 ? (
         <section aria-labelledby="fc-h" className={styles.col}>
           <h2 id="fc-h" className={styles.heading}>Perkiraan 12 bulan</h2>
-          <ul className={styles.list}>
+          <ul className={styles.card}>
             {plan.map((p) => (
-              <li key={p.period} className={styles.dayhead}>
+              <li key={p.period} className={styles.cardRow}>
                 <span>{monthLabel(periodStart(p.period))}</span>
                 <span>Rp {formatRupiah(p.total)}</span>
               </li>
@@ -41,7 +41,6 @@ export function LanggananExtras({ subs, skips, month, today, onEdit }: Props) {
           </ul>
         </section>
       ) : null}
-
 
     </>
   );

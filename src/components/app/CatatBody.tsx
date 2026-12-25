@@ -19,6 +19,7 @@ import { ArtNote, Empty } from "./Empty";
 import styles from "./app.module.css";
 import { useGuide } from "./useGuide";
 
+const Calendar = dynamic(() => import("@/components/Calendar").then((m) => m.Calendar), { ssr: false });
 const CategorySheet = dynamic(() => import("./CategorySheet").then((m) => m.CategorySheet), { ssr: false });
 
 type Mode = "today" | "yesterday" | "other";
@@ -115,7 +116,7 @@ export function CatatBody() {
         <Chip tone="langit" pressed={mode === "other"} onClick={() => setSheet("date")}>{mode === "other" && other ? dayLabel(other, today) : "Tanggal lain"}</Chip>
       </div>
 
-      <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} hint={`${[...note].length}/200`} autoComplete="off" />
+      <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} hint={[...note].length > 150 ? `${[...note].length}/200` : undefined} autoComplete="off" />
 
       <Numpad onDigit={(d) => setAmount((a) => pressDigit(a, d))} onBackspace={() => setAmount((a) => backspace(a))} onClear={() => setAmount(0)} />
 
@@ -131,18 +132,16 @@ export function CatatBody() {
       {guide.sheet}
       {sheet === "date" ? (
         <LazySheet open onClose={() => setSheet(null)} title="Pilih tanggal">
-          <div className={styles.col}>
-            <Field label="Tanggal" type="date" value={other} max={today} onChange={(e) => setOther(e.target.value)} />
-            <Button
-              disabled={!isAllowedDate(other, today)}
-              onClick={() => {
-                setMode("other");
-                setSheet(null);
-              }}
-            >
-              Pakai tanggal ini
-            </Button>
-          </div>
+          <Calendar
+            value={other}
+            today={today}
+            max={today}
+            onPick={(d) => {
+              setOther(d);
+              setMode(d === today ? "today" : d === yesterday(today) ? "yesterday" : "other");
+              setSheet(null);
+            }}
+          />
         </LazySheet>
       ) : null}
       {sheet === "cat" ? <CategorySheet onClose={() => setSheet(null)} /> : null}

@@ -4,17 +4,20 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
+import { MonthNav } from "@/components/MonthNav";
 import { nowDate } from "@/lib/client/clock";
 import { loadEverything, loadRange, paidFrom, sixMonthRange } from "@/lib/client/summary-data";
 import { figures } from "@/lib/domain/budget";
-import { categoryName } from "@/lib/domain/categories";
+import { categoryName, sorted } from "@/lib/domain/categories";
 import { dayLabel, monthLabel, todayLocal } from "@/lib/domain/dates";
 import type { EntryView } from "@/lib/domain/history";
 import { formatRupiah } from "@/lib/domain/money";
 import { balance, biggest, categoryShares, dailySeries, monthlySeries, monthTotals, shiftMonth, unreadableCount } from "@/lib/domain/summary";
 import { useApp } from "./AppProvider";
 import { DailyBars, Donut, MonthBars } from "./Charts";
+import { Count } from "./Count";
 import { ArtChart, Empty } from "./Empty";
+import { Meter } from "./Meter";
 import { SummaryShapes } from "./SkeletonParts";
 import styles from "./app.module.css";
 import chart from "./charts.module.css";
@@ -22,6 +25,7 @@ import { useFirst } from "./useFirst";
 
 const TargetSheet = dynamic(() => import("./TargetSheet").then((m) => m.TargetSheet), { ssr: false });
 const rp = (n: number) => `Rp ${formatRupiah(Math.abs(n))}`;
+const signed = (n: number) => `${n < 0 ? "−" : ""}${rp(n)}`;
 
 export function RingkasanBody() {
   const app = useApp();
@@ -32,12 +36,12 @@ export function RingkasanBody() {
   const [everything, setEverything] = useState<EntryView[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  /** Figures of at least one load are here; before that there is nothing true to show. */
-  const [loaded, setLoaded] = useState(false);
+  /** The dates `range` covers. Months outside are unknown, which is not the same as empty. */
+  const [covered, setCovered] = useState<{ from: string; to: string } | null>(null);
   const [progress, setProgress] = useState(0);
   const [sheet, setSheet] = useState(false);
   const lastRange = useRef(0);
+  const known = useRef<{ from: string; to: string } | null>(null);
   const lastAll = useRef(0);
 
   const loadMonthData = useCallback(async () => {
@@ -49,11 +53,13 @@ export function RingkasanBody() {
     const lost = r.ok && r.offline && navigator.onLine; // the request got no answer although there is a connection
     setFailed(!r.ok || lost);
     if (r.ok) setOffline(r.offline && !lost);
-    if (r.ok && !lost) {
-      setRange(r.entries);
-      setLoaded(true);
-    }
-    setLoading(false);
+    if (!r.ok || lost) return;
+    const has = known.current;
+    // Offline the answer holds only what waits to be sent; figures that are already here are better than that.
+    if (r.offline && has && has.from <= from && has.to >= to) return;
+    known.current = { from, to };
+    setRange(r.entries);
+    setCovered({ from, to });
   }, [app.ctx, app.store, month]);
 
   const loadBalance = useCallback(async () => {
@@ -78,6 +84,9 @@ export function RingkasanBody() {
 
   const cats = app.vault?.categories ?? [];
   const data = everything ?? range;
+  const need = sixMonthRange(month);
+  const loaded = everything !== null || (covered !== null && covered.from <= need.from && covered.to >= need.to);
+  const loading = !loaded && !failed;
   const totals = monthTotals(data, month);
   const shares = categoryShares(data, cats, month);
   const days = dailySeries(data, month);
@@ -91,52 +100,55 @@ export function RingkasanBody() {
   const usedByCat = (id: string) => data.reduce((n, e) => (e.content?.type === "out" && e.content.cat === id && e.occurredOn.startsWith(month) ? n + e.content.amt : n), 0);
   const first = useFirst(loaded);
   const retry = () => {
-    if (!loaded) setLoading(true);
+    setFailed(false);
     void loadMonthData();
     if (!everything) void loadBalance();
   };
+  const step = (by: number) => {
+    setFailed(false);
+    setMonth((m) => (shiftMonth(m, by) > current ? m : shiftMonth(m, by))); // quick taps add up
+  };
+  const order = sorted(cats).map((c) => c.id);
   const empty = data.every((e) => !e.occurredOn.startsWith(month));
 
   return (
     <main className={`${styles.page} ${styles.enter}`}>
       <h1 className={styles.title}>Ringkasan</h1>
 
-      <div className={styles.dayhead}>
-        <Button variant="ghost" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Bulan sebelumnya">‹</Button>
+      <MonthNav onPrevious={() => step(-1)} onNext={() => step(1)} nextDisabled={isCurrent}>
         <h2 className={styles.heading}>{monthLabel(`${month}-01`)}</h2>
-        <Button variant="ghost" onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} aria-label="Bulan berikutnya">›</Button>
-      </div>
+      </MonthNav>
 
       {offline ? <p className={styles.notice}>Kamu sedang offline. Angka di bawah mungkin belum lengkap.</p> : null}
-      {failed && !loading ? (
+      {failed ? (
         <div className={styles.col}>
           <p role="alert" className={styles.error}>Belum bisa memuat ringkasan. Coba lagi sebentar lagi ya.</p>
           <div className={styles.row}><Button variant="secondary" onClick={retry}>Coba lagi</Button></div>
         </div>
       ) : null}
-      {unreadable > 0 ? <p className={styles.muted}>{unreadable} catatan tidak bisa dibuka dan tidak ikut dihitung.</p> : null}
+      {loaded && unreadable > 0 ? <p className={styles.muted}>{unreadable} catatan tidak bisa dibuka dan tidak ikut dihitung.</p> : null}
 
       <div className={`${styles.region} ${first ? styles.first : ""}`} aria-busy={loading}>
-      {loading && !loaded ? <SummaryShapes /> : null}
+      {loading ? <SummaryShapes /> : null}
       {loaded ? (
       <section aria-labelledby="cards-h" className={styles.col}>
         <h2 id="cards-h" className={styles.heading}>Bulan ini dalam angka</h2>
         <div className={chart.cards}>
           <div className={`${chart.stat} ${chart.statIn}`}>
             <span className={chart.statLabel}>Masuk</span>
-            <span className={chart.statValue}>{rp(totals.income)}</span>
+            <span className={chart.statValue}><Count value={totals.income} format={rp} /></span>
           </div>
           <div className={`${chart.stat} ${chart.statOut}`}>
             <span className={chart.statLabel}>Keluar</span>
-            <span className={chart.statValue}>{rp(totals.expense)}</span>
+            <span className={chart.statValue}><Count value={totals.expense} format={rp} /></span>
           </div>
-          <div className={`${chart.stat} ${chart.statDiff}`}>
+          <div className={`${chart.stat} ${chart.statDiff} ${chart.statWide}`}>
             <span className={chart.statLabel}>Selisih</span>
-            <span className={chart.statValue}>{totals.diff < 0 ? "−" : ""}{rp(totals.diff)}{totals.diff < 0 ? " (kurang)" : ""}</span>
+            <span className={chart.statValue}><Count value={totals.diff} format={signed} />{totals.diff < 0 ? " (kurang)" : ""}</span>
           </div>
         </div>
         <p className={styles.muted}>
-          {everything ? `Saldo total: ${balance(everything) < 0 ? "−" : ""}${rp(balance(everything))}` : `Menghitung saldo total… ${progress} catatan sudah dibuka.`}
+          {everything ? `Saldo total: ${signed(balance(everything))}` : `Menghitung saldo total… ${progress} catatan sudah dibuka.`}
         </p>
       </section>
       ) : null}
@@ -151,9 +163,9 @@ export function RingkasanBody() {
                 <span>Terpakai {rp(fig.used)} dari {rp(target)}</span>
                 <span>{fig.pct}%</span>
               </div>
-              <progress className={chart.progress} max={target} value={Math.min(fig.used, target)} aria-label="Terpakai dari target bulanan" />
+              <Meter value={fig.used} max={target} label="Terpakai dari target bulanan" />
               {isCurrent && fig.M > 0 ? <p className={styles.muted}>Langganan menunggu {rp(fig.M)} (belum dihitung terpakai, tapi dicadangkan).</p> : null}
-              {fig.allowance !== null ? <p>Jatah harian: {rp(fig.allowance)}{fig.allowance === 0 ? ". Pelan-pelan ya, tidak apa-apa." : ""}</p> : null}
+              {fig.allowance !== null ? <p className={styles.flush}>Jatah harian: <Count value={fig.allowance} format={rp} />{fig.allowance === 0 ? ". Pelan-pelan ya, tidak apa-apa." : ""}</p> : null}
               {fig.projection !== null ? <p className={styles.muted}>Proyeksi akhir bulan: {rp(fig.projection)}</p> : null}
             </>
           ) : null}
@@ -167,7 +179,7 @@ export function RingkasanBody() {
                       <span>{categoryName(cats, id)}: {rp(used)} dari {rp(t)}</span>
                       <span>{Math.round((used / t) * 100)}%</span>
                     </div>
-                    <progress className={chart.progress} max={t} value={Math.min(used, t)} aria-label={`Terpakai dari target ${categoryName(cats, id)}`} />
+                    <Meter value={used} max={t} label={`Terpakai dari target ${categoryName(cats, id)}`} />
                   </li>
                 );
               })}
@@ -175,11 +187,11 @@ export function RingkasanBody() {
           ) : null}
         </section>
       ) : null}
-      {loading && !loaded ? null : (
-      <div className={styles.row}>
-        <Button variant="secondary" onClick={() => setSheet(true)}>{target > 0 || catTargets.length > 0 ? "Ubah target" : "Atur target"}</Button>
-      </div>
-      )}
+      {loaded ? (
+        <div className={styles.row}>
+          <Button variant="secondary" onClick={() => setSheet(true)}>{target > 0 || catTargets.length > 0 ? "Ubah target" : "Atur target"}</Button>
+        </div>
+      ) : null}
 
       {!loaded ? null : empty ? (
         offline ? null : (
@@ -191,24 +203,28 @@ export function RingkasanBody() {
         <>
           <section aria-labelledby="donut-h" className={styles.col}>
             <h2 id="donut-h" className={styles.heading}>Pengeluaran per kategori</h2>
-            {shares.total === 0 ? <p className={styles.muted}>Belum ada pengeluaran di bulan ini.</p> : <Donut slices={shares.slices} total={shares.total} />}
+            {shares.total === 0 ? <p className={styles.muted}>Belum ada pengeluaran di bulan ini.</p> : <Donut slices={shares.slices} total={shares.total} order={order} month={month} />}
           </section>
 
-          <section aria-labelledby="daily-h" className={styles.col}>
-            <h2 id="daily-h" className={styles.heading}>Pengeluaran harian</h2>
-            <DailyBars days={days} />
-          </section>
+          {shares.total > 0 ? (
+            <section aria-labelledby="daily-h" className={styles.col}>
+              <h2 id="daily-h" className={styles.heading}>Pengeluaran harian</h2>
+              <DailyBars days={days} month={month} />
+            </section>
+          ) : null}
 
           <section aria-labelledby="six-h" className={styles.col}>
             <h2 id="six-h" className={styles.heading}>Enam bulan terakhir</h2>
-            <MonthBars months={months} />
+            <MonthBars months={months} month={month} />
           </section>
 
           {top ? (
             <section aria-labelledby="top-h" className={styles.col}>
               <h2 id="top-h" className={styles.heading}>Paling boros</h2>
-              <p>Kategori terbesar: {top.category.name} ({rp(top.category.amount)}).</p>
-              <p>Hari terbesar: {dayLabel(top.day.date, today)} ({rp(top.day.amount)}).</p>
+              <ul className={styles.card}>
+                <li className={styles.cardRow}><span className={styles.entryText}><span className={styles.entryNote}>Kategori terbesar</span><span>{top.category.name}</span></span><strong className={styles.nowrap}>{rp(top.category.amount)}</strong></li>
+                <li className={styles.cardRow}><span className={styles.entryText}><span className={styles.entryNote}>Hari terbesar</span><span>{dayLabel(top.day.date, today)}</span></span><strong className={styles.nowrap}>{rp(top.day.amount)}</strong></li>
+              </ul>
             </section>
           ) : null}
         </>

@@ -32,3 +32,8 @@
   border-color: var(--color-text-secondary);
   cursor: not-allowed;
 }
+
+.ghost:disabled {
+  background: transparent;
+  border-color: transparent;
+}

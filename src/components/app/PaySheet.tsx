@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { DateField } from "@/components/DateField";
 import { Field } from "@/components/Field";
 import { LazySheet } from "@/components/LazySheet";
 import { useToast } from "@/components/Toast";
@@ -34,10 +35,10 @@ export function PaySheet({ charge, onClose }: { charge: Charge; onClose: () => v
 
   return (
     <LazySheet open onClose={onClose} title={`Bayar ${charge.sub.name}`}>
-      <div className={styles.col}>
+      <div className={styles.form}>
         <p className={styles.muted}>Tagihan periode {charge.period}. Catatan pengeluaran baru dibuat setelah kamu menyimpan.</p>
         <Field label="Nominal (Rp)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
-        <Field label="Tanggal bayar" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+        <DateField label="Tanggal bayar" value={date} max={today} onChange={setDate} />
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}
         <div className={styles.row}>
           <Button onClick={save}>Simpan</Button>

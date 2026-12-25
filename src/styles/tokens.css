@@ -9,6 +9,7 @@
   --color-on-primary: #ffffff;
   --color-focus: #4c417f;
   --color-skeleton: #e9e2d6;
+  --color-line: #ddd4c5; /* dividers and quiet card edges, never the only cue */
 
   /* pastel palette: fill and text/line */
   --mint-fill: #cdebdd;
@@ -59,6 +60,10 @@
   --numpad-key-height: 56px;
   --amount-font-size: 36px;
   --chart-donut-size: 200px;
+  --chart-height: 128px;
+  --chart-picked-width: 3px;
+  --switch-width: 56px;
+  --stat-min: 148px;
   --legend-pct-width: 40px;
   --border-chip: 1.5px;
   --border-hairline: 1px;
@@ -76,6 +81,10 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --motion-stagger: 40ms;
   --motion-slide: 8px;
+  /* charts: one movement, and how far the starts of the first and last bar lie apart */
+  --motion-chart: 400ms;
+  --motion-chart-spread: 300ms;
+  --motion-chart-total: 700ms;
   /* one breath of a loading placeholder; it loops while the placeholder is shown */
   --motion-pulse: 1200ms;
 }
@@ -87,6 +96,9 @@
     --motion-slow: 0ms;
     --motion-stagger: 0ms;
     --motion-slide: 0px;
+    --motion-chart: 0ms;
+    --motion-chart-spread: 0ms;
+    --motion-chart-total: 0ms;
     --motion-pulse: 0ms;
   }
 }

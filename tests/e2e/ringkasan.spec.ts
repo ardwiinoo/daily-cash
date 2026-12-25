@@ -103,7 +103,7 @@ test.describe("The breakdown reads as a list", () => {
       await expect(rows.first()).toContainText("Kebutuhan rumah tggRp 12.500.00099%");
       expect(await axe(page)).toEqual([]);
       if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/kat-${width}.png`, fullPage: true });
-      const cells = await rows.evaluateAll((els) => els.map((li) => [...li.children].map((c) => {
+      const cells = await rows.evaluateAll((els) => els.map((li) => [...li.firstElementChild!.children].map((c) => {
         const r = document.createRange();
         r.selectNodeContents(c);
         const b = c.childNodes.length ? r.getBoundingClientRect() : c.getBoundingClientRect();

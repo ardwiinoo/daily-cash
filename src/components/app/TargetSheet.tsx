@@ -47,7 +47,7 @@ export function TargetSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <LazySheet open onClose={onClose} title="Atur target">
-      <div className={styles.col}>
+      <div className={styles.form}>
         <p className={styles.muted}>Target berlaku untuk setiap bulan. Kosongkan kolom untuk tanpa target.</p>
         <Field label="Target bulanan (Rp)" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value)} />
         {cats.map((c) => (

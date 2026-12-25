@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "@/components/auth/auth.module.css";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
+import { Icon } from "@/components/Icon";
 import dynamic from "next/dynamic";
 import { useApp } from "@/components/app/AppProvider";
 import { DeviceRows, ReminderShapes } from "@/components/app/SkeletonParts";
@@ -152,37 +153,43 @@ export function ProfileBody() {
   }
 
   return (
-    <main className={`${styles.page} ${appStyles.enter}`}>
-      <h1 className={styles.title}>Profil</h1>
+    <main className={`${appStyles.page} ${appStyles.enter}`}>
+      <h1 className={appStyles.title}>Profil</h1>
 
-      <section className={styles.section} aria-labelledby="me-h">
-        <h2 id="me-h" className={styles.heading}>Tentang kamu</h2>
+      <section className={appStyles.col} aria-labelledby="me-h">
+        <h2 id="me-h" className={appStyles.heading}>Tentang kamu</h2>
         <Field label="Namamu" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} hint="Dipakai untuk sapaan di halaman Catat. Boleh kosong." autoComplete="off" />
-        <div className={styles.row}>
+        <div className={appStyles.row}>
           <Button onClick={saveName} disabled={name.trim() === (app.vault?.name ?? "")}>Simpan nama</Button>
-          <Button variant="secondary" onClick={() => setSheet("cat")}>Kelola kategori</Button>
-          <Button variant="secondary" onClick={exportCsv} disabled={exporting}>Ekspor CSV</Button>
-          <Button variant="secondary" onClick={() => setSheet("import")}>Impor CSV</Button>
-          <Button variant="secondary" onClick={guide.open}>Lihat panduan</Button>
+        </div>
+      </section>
+
+      <section className={appStyles.col} aria-labelledby="data-h">
+        <h2 id="data-h" className={appStyles.heading}>Data dan bantuan</h2>
+        <div className={appStyles.card}>
+          <MenuRow onClick={() => setSheet("cat")}>Kelola kategori</MenuRow>
+          <MenuRow onClick={exportCsv} disabled={exporting}>Ekspor CSV</MenuRow>
+          <MenuRow onClick={() => setSheet("import")}>Impor CSV</MenuRow>
+          <MenuRow onClick={guide.open}>Lihat panduan</MenuRow>
         </div>
         <p className={appStyles.muted}>File CSV dibuat di perangkatmu dan isinya tidak terenkripsi. Simpan di tempat yang aman.</p>
       </section>
 
       <ReminderCard />
 
-      <section className={styles.section} aria-labelledby="devices-h">
-        <h2 id="devices-h" className={styles.heading}>Perangkat aktif</h2>
+      <section className={appStyles.col} aria-labelledby="devices-h">
+        <h2 id="devices-h" className={appStyles.heading}>Perangkat aktif</h2>
         {devices === null && !failed ? <DeviceRows /> : null}
         {failed ? (
           <div className={appStyles.col}>
             <p role="alert" className={appStyles.error}>Belum bisa memuat daftar perangkat. Coba lagi sebentar lagi ya.</p>
-            <div className={styles.row}><Button variant="secondary" onClick={() => { setFailed(false); void load(); }}>Coba lagi</Button></div>
+            <div className={appStyles.row}><Button variant="secondary" onClick={() => { setFailed(false); void load(); }}>Coba lagi</Button></div>
           </div>
         ) : null}
-        <ul className={styles.list}>
-          {(devices ?? []).map((d) => (
-            <li key={d.id} className={styles.item}>
-              <div>
+        {devices && devices.length > 0 ? <ul className={appStyles.card}>
+          {devices.map((d) => (
+            <li key={d.id} className={appStyles.cardRow}>
+              <div className={appStyles.grow}>
                 <strong>{d.device_label}</strong> {d.current ? <span className={styles.badge}>Perangkat ini</span> : null}
                 <p className={styles.meta}>Terakhir dipakai {fmt(d.last_used_at)}</p>
               </div>
@@ -193,40 +200,40 @@ export function ProfileBody() {
               )}
             </li>
           ))}
-        </ul>
-        <div className={styles.row}>
+        </ul> : null}
+        <div className={appStyles.row}>
           <Button variant="secondary" onClick={() => leave(false)} disabled={busy}>Keluar</Button>
           <Button variant="secondary" onClick={() => leave(true)} disabled={busy}>Keluar dari semua perangkat</Button>
         </div>
       </section>
 
       {isOwner ? (
-        <section className={styles.section} aria-labelledby="invites-h">
-          <h2 id="invites-h" className={styles.heading}>Undangan</h2>
-          <p className={styles.lead}>Kode undangan berlaku 7 hari dan hanya bisa dipakai sekali.</p>
-          <ul className={styles.list}>
+        <section className={appStyles.col} aria-labelledby="invites-h">
+          <h2 id="invites-h" className={appStyles.heading}>Undangan</h2>
+          <p className={appStyles.muted}>Kode undangan berlaku 7 hari dan hanya bisa dipakai sekali.</p>
+          {invites.length > 0 ? <ul className={appStyles.card}>
             {invites.map((i, n) => (
-              <li key={n} className={styles.item}>
+              <li key={n} className={appStyles.cardRow}>
                 <span>Berlaku sampai {fmt(i.expires_at)}</span>
                 <span className={styles.meta}>{i.used ? "Sudah dipakai" : "Belum dipakai"}</span>
               </li>
             ))}
-          </ul>
-          <Button onClick={makeInvite} disabled={busy}>Buat undangan</Button>
+          </ul> : null}
+          <div className={appStyles.row}><Button onClick={makeInvite} disabled={busy}>Buat undangan</Button></div>
         </section>
       ) : null}
 
-      <section className={styles.section} aria-labelledby="limits-h">
-        <h2 id="limits-h" className={styles.heading}>Tentang privasimu</h2>
+      <section className={appStyles.col} aria-labelledby="limits-h">
+        <h2 id="limits-h" className={appStyles.heading}>Tentang privasimu</h2>
         <p className={styles.notice}>
-          Isi catatanmu dienkripsi di perangkat, server hanya menyimpan data acak. Tetapi pemilik server secara teori bisa mengirim kode berbahaya ke aplikasi ini.
+          Isi catatanmu dienkripsi di perangkat, server hanya menyimpan data acak.
         </p>
         <p className={styles.notice}>Kalau frasa hilang, data tidak bisa dipulihkan oleh siapa pun.</p>
       </section>
 
-      <section className={styles.section} aria-labelledby="danger-h">
-        <h2 id="danger-h" className={styles.heading}>Hapus</h2>
-        <div className={styles.row}>
+      <section className={appStyles.col} aria-labelledby="danger-h">
+        <h2 id="danger-h" className={appStyles.heading}>Hapus</h2>
+        <div className={appStyles.row}>
           <Button variant="secondary" onClick={() => setSheet("data")}>Hapus semua data</Button>
           <Button variant="secondary" onClick={() => setSheet("account")}>Hapus akun</Button>
         </div>
@@ -239,5 +246,14 @@ export function ProfileBody() {
         <ProfileSheets sheet={sheet} confirm={confirm} setConfirm={setConfirm} busy={busy} newToken={newToken} onClose={close} onWipe={wipe} />
       ) : null}
     </main>
+  );
+}
+
+function MenuRow({ children, onClick, disabled }: { children: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" className={appStyles.entry} onClick={onClick} disabled={disabled}>
+      {children}
+      <Icon name="right" className={appStyles.icon} />
+    </button>
   );
 }

@@ -105,12 +105,12 @@ export function LanggananBody() {
 
   const actions = (r: Row) => {
     if (r.status === "paid" || r.status === "skipped")
-      return <Button variant="ghost" onClick={() => undo(r)} aria-label={`Batalkan ${r.sub.name}`}>Batalkan</Button>;
+      return <Button variant="ghost" className={styles.tight} onClick={() => undo(r)} aria-label={`Batalkan ${r.sub.name}`}>Batalkan</Button>;
     return (
       <>
         <Button variant="secondary" onClick={() => quickPay(r)} aria-label={`Bayar sesuai nominal ${r.sub.name}`}>Bayar sesuai nominal</Button>
-        <Button variant="ghost" onClick={() => setPaying(r)} aria-label={`Atur pembayaran ${r.sub.name}`}>Atur…</Button>
-        <Button variant="ghost" onClick={() => skip(r)} aria-label={`Lewati bulan ini ${r.sub.name}`}>Lewati bulan ini</Button>
+        <Button variant="ghost" className={styles.tight} onClick={() => setPaying(r)} aria-label={`Atur pembayaran ${r.sub.name}`}>Atur…</Button>
+        <Button variant="ghost" className={styles.tight} onClick={() => skip(r)} aria-label={`Lewati bulan ini ${r.sub.name}`}>Lewati bulan ini</Button>
       </>
     );
   };
@@ -144,9 +144,9 @@ export function LanggananBody() {
                 <span aria-hidden="true">{g.icon} </span>
                 {g.title} · {group.count} · Rp {formatRupiah(group.total)}
               </h2>
-              <ul className={styles.list}>
+              <ul className={styles.card}>
                 {group.rows.map((r) => (
-                  <li key={`${r.sub.id}:${r.period}`} className={styles.col}>
+                  <li key={`${r.sub.id}:${r.period}`} className={styles.cardBody}>
                     <div className={styles.dayhead}>
                       <span className={styles.entryText}>
                         <span>{r.sub.name}</span>
@@ -154,7 +154,7 @@ export function LanggananBody() {
                       </span>
                       <span className={styles.out}>Rp {formatRupiah(r.amount)}</span>
                     </div>
-                    <div className={styles.row}>{actions(r)}</div>
+                    <div className={styles.actions}>{actions(r)}</div>
                   </li>
                 ))}
               </ul>
