@@ -333,3 +333,28 @@ test.describe("Invite pre-check before the phrase", () => {
     await expect(page.getByRole("list", { name: "Frasa pemulihan" })).toBeVisible();
   });
 });
+
+test.describe("Copying the recovery phrase", () => {
+  test("Copy puts the shown words on the clipboard, sends and stores nothing, and axe passes", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await spoofIp(page);
+    const bodies: string[] = [];
+    page.on("request", (r) => void (r.postData() && bodies.push(r.postData() as string)));
+    await page.goto("/daftar");
+    await page.getByLabel("Kode undangan").fill(await addInvite());
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    const list = page.getByRole("list", { name: "Frasa pemulihan" });
+    await expect(list).toBeVisible();
+    const words = (await list.getByRole("listitem").allTextContents()).map((t) => t.replace(/^\s*\d+\.\s*/, "").trim());
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("");
+    await page.getByRole("button", { name: "Salin frasa" }).click();
+    await expect(page.getByRole("status")).toContainText("Frasa disalin");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(words.join(" "));
+    expect(await axe(page)).toEqual([]);
+    expect(bodies.join("\n")).not.toContain(words[0] + " " + words[1]);
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    expect(stored).not.toContain(words[0] + " " + words[1]);
+    await page.getByRole("button", { name: "Sudah kutulis" }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("");
+  });
+});
