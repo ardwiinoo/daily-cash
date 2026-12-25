@@ -41,6 +41,17 @@ export async function signUp(invite: string, phrase: string): Promise<AuthOutcom
   return out;
 }
 
+export type InviteCheck = "ok" | "invalid" | "limited" | "network";
+
+/** Asks the server whether the invite could be used, before any phrase exists. */
+export async function checkInvite(invite: string): Promise<InviteCheck> {
+  const r = await api<{ ok: true }>("POST", "/api/auth/invite-check", { invite: invite.trim() });
+  if (r.ok) return "ok";
+  if (r.status === 429) return "limited";
+  if (r.status === 0) return "network";
+  return "invalid";
+}
+
 export async function signIn(phrase: string): Promise<AuthOutcome> {
   const list = await loadWordlist();
   if (!isValidPhrase(phrase, list)) return { ok: false, reason: "invalid_phrase" };

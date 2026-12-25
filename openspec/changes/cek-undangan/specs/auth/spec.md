@@ -25,4 +25,36 @@ The sign-up screen SHALL verify the invite code with the server before it genera
 
 #### Scenario: Check has its own rate limit
 - **WHEN** one client IP sends more than 20 invite checks within an hour
-- **THEN** further checks get 429 with `Retry-After`, and the sign-up limit of 5 per hour is not consumed by checks
+- **THEN** further checks get 429 with `Retry-After`, and sign-up is not affected
+
+### Requirement: Wrong invite costs no password hashing
+Sign-up SHALL look the invite up before it hashes the `auth_secret`, so a request with an unusable invite is rejected without an argon2id computation.
+
+#### Scenario: Unusable invite is rejected before hashing
+- **WHEN** sign-up is sent with an unknown invite
+- **THEN** the response is 400 `signup_failed` and no argon2id hash is computed
+
+## MODIFIED Requirements
+
+### Requirement: Rate limits without raw IPs
+The system SHALL limit sign-in attempts to 10 per 15 minutes per client IP and 5 failed attempts per 15 minutes per `auth_lookup`, and invite pre-checks to 20 per hour per client IP, answering 429 with a `Retry-After` header when exceeded. Sign-up itself SHALL NOT have a rate limit, because who may sign up is decided by the invites the owner hands out. The client IP SHALL be the last `X-Forwarded-For` entry. Counters SHALL be keyed by a SHA-256 hash and SHALL NOT keep the raw IP or `auth_lookup`, and SHALL NOT be written to logs.
+
+#### Scenario: Eleventh sign-in from one IP
+- **WHEN** 11 sign-in attempts arrive within 15 minutes from the same last `X-Forwarded-For` entry
+- **THEN** the 11th is answered 429 with `Retry-After`
+
+#### Scenario: Spoofed first entry does not help
+- **WHEN** requests carry `X-Forwarded-For: <changing value>, 2.2.2.2`
+- **THEN** they all count against `2.2.2.2`
+
+#### Scenario: Per-account failure limit
+- **WHEN** 5 wrong-secret attempts for one `auth_lookup` come from 5 different IPs
+- **THEN** the 6th attempt for that account is answered 429
+
+#### Scenario: No raw IP kept
+- **WHEN** rate limiting is active and a request is made
+- **THEN** no log line or stored value contains the raw IP
+
+#### Scenario: Sign-up is not rate limited
+- **WHEN** one IP sends 8 sign-up requests within an hour
+- **THEN** none is answered 429

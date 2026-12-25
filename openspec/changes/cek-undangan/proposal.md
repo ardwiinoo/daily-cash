@@ -7,7 +7,8 @@ On `/daftar` the invite code is only checked at the very last step, after the pe
 - New read-only endpoint `POST /api/auth/invite-check` that answers whether an invite code could be used right now (exists, unused, not expired). It consumes nothing.
 - Sign-up step 1 calls it before generating or showing any phrase. On rejection, the screen stays on step 1 with a gentle error and no phrase is created.
 - New `SECURITY DEFINER` SQL function `invite_valid(text)` (additive migration, backward compatible).
-- A separate rate limit for the check, so typos do not burn the stricter sign-up limit.
+- A rate limit for the check (20 per hour per IP).
+- **BREAKING (owner decision):** the sign-up rate limit (5 per hour per IP) is removed; invites decide who may join. Sign-up now rejects an unusable invite before the argon2id hash, so a flood of bad codes stays cheap.
 - `register` stays the single authority: it still validates the invite atomically, so a code that becomes invalid between the check and the final step is still rejected.
 
 ## Capabilities
@@ -18,7 +19,7 @@ None.
 
 ### Modified Capabilities
 
-- `auth`: adds an invite pre-check requirement (defined in the unarchived `auth-e2ee` change; this delta only adds a requirement).
+- `auth`: adds an invite pre-check requirement and a cheap-rejection requirement, and modifies the rate-limit requirement (defined in the unarchived `auth-e2ee` change; this delta only adds a requirement).
 
 ## Impact
 
