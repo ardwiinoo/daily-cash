@@ -13,6 +13,8 @@ function Gate({ children }: { children: ReactNode }) {
     return (
       <main className={styles.page}>
         <p role="status" className={styles.muted}>Sebentar ya, lagi menyiapkan…</p>
+        {/* Works without scripts: CSS reveals it late, in case the app's code never runs. */}
+        <a href="?" className={styles.rescue}>Coba lagi</a>
       </main>
     );
   if (app.status === "stuck")
@@ -20,7 +22,9 @@ function Gate({ children }: { children: ReactNode }) {
       <main className={styles.page}>
         <h1 className={styles.title}>Belum bisa dibuka</h1>
         <p className={styles.muted}>{app.problem}</p>
-        <Button onClick={() => window.location.reload()}>Muat ulang</Button>
+        {/* A full reload: a failed code download is remembered by the page and would fail again. */}
+        <Button onClick={() => window.location.reload()}>Coba lagi</Button>
+        <p className={styles.muted}>Kode: {app.code}</p>
       </main>
     );
   return <>{children}</>;

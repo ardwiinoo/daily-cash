@@ -9,7 +9,7 @@ import { checkInvite, signUp } from "@/lib/client/auth";
 import { clearClipboard, copyText } from "@/lib/client/clipboard";
 import { generatePhrase, loadWordlist, normalizePhrase, pickCheckPositions } from "@/lib/crypto/phrase";
 
-type Step = "invite" | "phrase" | "check";
+type Step = "invite" | "phrase" | "check" | "made";
 
 /** The phrase lives in a ref and in state of this component only; it is dropped when the flow ends. */
 export function SignUpFlow() {
@@ -101,10 +101,11 @@ export function SignUpFlow() {
     setError("");
     const r = await signUp(invite, phrase.current);
     setBusy(false);
-    if (r.ok) {
+    if (r.ok || r.reason === "key_not_saved") {
       phrase.current = "";
       setWords([]);
-      router.replace("/profil");
+      if (r.ok) router.replace("/");
+      else setStep("made");
       return;
     }
     setError(
@@ -148,6 +149,15 @@ export function SignUpFlow() {
           <Button variant="secondary" onClick={() => void copyPhrase()}>Salin frasa</Button>
           {copyNote ? <p className={styles.notice} role="status">{copyNote}</p> : null}
           <Button onClick={startCheck}>Sudah kutulis</Button>
+        </section>
+      ) : null}
+
+      {step === "made" ? (
+        <section className={styles.section}>
+          <p className={styles.notice} role="alert">
+            Akunmu sudah jadi, tapi kuncinya belum bisa disimpan di perangkat ini. Masuk dengan 12 kata yang baru kamu simpan ya. Tidak perlu undangan baru.
+          </p>
+          <a className={styles.link} href="/masuk">Masuk</a>
         </section>
       ) : null}
 
