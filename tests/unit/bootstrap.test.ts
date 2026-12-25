@@ -42,9 +42,12 @@ async function run(over: Partial<StartDeps> = {}): Promise<{ r: Start; ms: numbe
     r = x;
     at = Date.now();
   });
-  for (let i = 0; i < 400 && !r; i++) {
-    await new Promise((f) => setImmediate(f)); // lets WebCrypto finish
-    if (!r && i > 20) await vi.advanceTimersByTimeAsync(100);
+  // WebCrypto runs in real time. The fake clock moves only while a time limit is pending, so a slow machine
+  // cannot make crypto look like waiting. `performance` is not faked.
+  const giveUp = performance.now() + 10_000;
+  while (!r && performance.now() < giveUp) {
+    await new Promise((f) => setImmediate(f));
+    if (!r && vi.getTimerCount() > 0) await vi.advanceTimersByTimeAsync(100);
   }
   if (!r) throw new Error("startApp never settled");
   return { r, ms: at - t0 };
