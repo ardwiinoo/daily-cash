@@ -6,6 +6,7 @@ import styles from "@/components/auth/auth.module.css";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { checkInvite, signUp } from "@/lib/client/auth";
+import { clearClipboard, copyText } from "@/lib/client/clipboard";
 import { generatePhrase, loadWordlist, normalizePhrase, pickCheckPositions } from "@/lib/crypto/phrase";
 
 type Step = "invite" | "phrase" | "check";
@@ -21,8 +22,37 @@ export function SignUpFlow() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const phrase = useRef("");
+  const [copyNote, setCopyNote] = useState("");
+  const copied = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => () => void (phrase.current = ""), []);
+  /** Best effort: empties the clipboard if this screen put the phrase there. */
+  function wipeClipboard() {
+    clearTimeout(timer.current);
+    if (!copied.current) return;
+    copied.current = false;
+    void clearClipboard();
+  }
+
+  useEffect(
+    () => () => {
+      phrase.current = "";
+      wipeClipboard();
+    },
+    [],
+  );
+
+  async function copyPhrase() {
+    const done = await copyText(words.join(" "));
+    if (!done) {
+      setCopyNote("Menyalin belum bisa di sini. Tulis saja di kertas ya.");
+      return;
+    }
+    copied.current = true;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(wipeClipboard, 60_000);
+    setCopyNote("Frasa disalin. Simpan di pengelola kata sandi atau di kertas. Salinan di clipboard dihapus otomatis sebentar lagi.");
+  }
 
   async function showPhrase(e: React.FormEvent) {
     e.preventDefault();
@@ -52,6 +82,8 @@ export function SignUpFlow() {
   }
 
   function startCheck() {
+    wipeClipboard();
+    setCopyNote("");
     setPositions(pickCheckPositions());
     setAnswers(["", "", ""]);
     setError("");
@@ -113,6 +145,8 @@ export function SignUpFlow() {
             ))}
           </ol>
           <p className={styles.notice}>Kalau frasa hilang, data tidak bisa dipulihkan oleh siapa pun, termasuk pemilik server.</p>
+          <Button variant="secondary" onClick={() => void copyPhrase()}>Salin frasa</Button>
+          {copyNote ? <p className={styles.notice} role="status">{copyNote}</p> : null}
           <Button onClick={startCheck}>Sudah kutulis</Button>
         </section>
       ) : null}
