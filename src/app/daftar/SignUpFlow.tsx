@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import styles from "@/components/auth/auth.module.css";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
-import { signUp } from "@/lib/client/auth";
+import { checkInvite, signUp } from "@/lib/client/auth";
 import { generatePhrase, loadWordlist, normalizePhrase, pickCheckPositions } from "@/lib/crypto/phrase";
 
 type Step = "invite" | "phrase" | "check";
@@ -32,6 +32,18 @@ export function SignUpFlow() {
     }
     setError("");
     setBusy(true);
+    const seen = await checkInvite(invite);
+    if (seen !== "ok") {
+      setError(
+        seen === "limited"
+          ? "Terlalu banyak percobaan. Coba lagi sebentar lagi."
+          : seen === "network"
+            ? "Belum bisa memeriksa kode. Cek koneksimu lalu coba lagi."
+            : "Kode undangan tidak bisa dipakai. Mintalah kode baru dari pemilik.",
+      );
+      setBusy(false);
+      return;
+    }
     const list = await loadWordlist();
     phrase.current = generatePhrase(list);
     setWords(phrase.current.split(" "));

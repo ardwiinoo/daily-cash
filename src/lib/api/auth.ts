@@ -33,11 +33,24 @@ async function startSession(deps: Deps, userId: string, label: unknown): Promise
   return { cookie: sessionCookie(token), isOwner };
 }
 
-export async function register(req: Request, deps: Deps): Promise<Response> {
+/**
+ * Advisory pre-check for the sign-up screen: could this invite be used right now? It changes nothing.
+ * Every failure looks the same, so the answer reveals nothing beyond "usable or not".
+ */
+export async function inviteCheck(req: Request, deps: Deps): Promise<Response> {
   const ip = clientIp(req) ?? "unknown";
-  const hit = deps.limiter.hit("register-ip", ip, LIMITS.registerIp.max, LIMITS.registerIp.windowMs);
+  const hit = deps.limiter.hit("invite-check-ip", ip, LIMITS.inviteCheckIp.max, LIMITS.inviteCheckIp.windowMs);
   if (!hit.allowed) return tooMany(hit.retryAfter);
 
+  const body = await readJson(req);
+  if (!body.ok) return errorResponse(400, "signup_failed");
+  const v = body.value;
+  if (!isRecord(v) || typeof v.invite !== "string" || v.invite.length === 0 || v.invite.length > 200) return errorResponse(400, "signup_failed");
+  const r = await deps.pool.query<{ ok: boolean }>("select invite_valid($1) as ok", [sha256hex(v.invite)]);
+  return r.rows[0]?.ok === true ? ok({ ok: true }) : errorResponse(400, "signup_failed");
+}
+
+export async function register(req: Request, deps: Deps): Promise<Response> {
   const body = await readJson(req);
   if (!body.ok) return body.res;
   const v = body.value;
@@ -45,6 +58,11 @@ export async function register(req: Request, deps: Deps): Promise<Response> {
     return errorResponse(400, "bad_request");
   if (!B64URL_32.test(v.auth_lookup) || !B64URL_32.test(v.auth_secret)) return errorResponse(400, "bad_request");
   const tz = typeof v.tz === "string" && /^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/.test(v.tz) && v.tz.length <= 40 ? v.tz : "Asia/Jakarta";
+
+  // Sign-up has no rate limit of its own: who may sign up is decided by the invites the owner hands out.
+  // A cheap invite lookup comes first, so a wrong code never costs an argon2id hash.
+  const known = await deps.pool.query<{ ok: boolean }>("select invite_valid($1) as ok", [sha256hex(v.invite)]);
+  if (known.rows[0]?.ok !== true) return errorResponse(400, "signup_failed");
 
   const authHash = await hashSecret(v.auth_secret);
   let userId: string;

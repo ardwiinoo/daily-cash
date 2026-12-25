@@ -318,3 +318,18 @@ test.describe("Headers and storage", () => {
     expect(found).toEqual([]);
   });
 });
+
+test.describe("Invite pre-check before the phrase", () => {
+  test("A random code shows a gentle error on step 1 and never reaches the phrase; a real code does", async ({ page }) => {
+    await spoofIp(page);
+    await page.goto("/daftar");
+    await page.getByLabel("Kode undangan").fill("kode-asal-asalan");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await expect(page.locator("main [role=alert]")).toContainText("Kode undangan tidak bisa dipakai");
+    await expect(page.getByRole("list", { name: "Frasa pemulihan" })).toHaveCount(0);
+    expect(await axe(page)).toEqual([]);
+    await page.getByLabel("Kode undangan").fill(await addInvite());
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await expect(page.getByRole("list", { name: "Frasa pemulihan" })).toBeVisible();
+  });
+});

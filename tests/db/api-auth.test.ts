@@ -1,7 +1,8 @@
 import type { Client } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import * as argon from "@/lib/server/argon";
 import { deleteAccount, deleteData } from "@/lib/api/account";
-import { listSessions, login, logout, logoutAll, register, revokeSession, session } from "@/lib/api/auth";
+import { inviteCheck, listSessions, login, logout, logoutAll, register, revokeSession, session } from "@/lib/api/auth";
 import { createInvite, listInvites } from "@/lib/api/invites";
 import { adminClient } from "./helpers";
 import { addInvite, b64u, cookieFrom, makeCtx, newEntryId, request, run, sha, signUp, type Ctx } from "./api-helpers";
@@ -16,6 +17,11 @@ beforeAll(async () => {
 afterAll(async () => {
   await ctx.end();
   await admin.end();
+});
+
+vi.mock("@/lib/server/argon", async (orig) => {
+  const real = await orig<typeof import("@/lib/server/argon")>();
+  return { ...real, hashSecret: vi.fn(real.hashSecret) };
 });
 
 const post = (path: string, body: unknown, extra: Record<string, unknown> = {}) => request("POST", path, { body, ...extra });
@@ -71,15 +77,12 @@ describe("Invite-only sign-up", () => {
     expect((await res.json()).error).toBe("bad_request");
   });
 
-  it("limits sign-ups to 5 per hour per IP with Retry-After", async () => {
+  it("Sign-up has no rate limit of its own: the invites decide who may join", async () => {
     const ip = "10.2.9.9";
-    const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const res = await run(ctx, "r", register, post("/api/auth/register", { invite: b64u(), auth_lookup: b64u(), auth_secret: b64u() }, { ip }));
-      statuses.push(res.status);
-      if (i === 5) expect(res.headers.get("retry-after")).toBeTruthy();
+      expect(res.status).toBe(400);
     }
-    expect(statuses).toEqual([400, 400, 400, 400, 400, 429]);
   });
 });
 
@@ -344,5 +347,83 @@ describe("Delete data and delete account", () => {
     for (const [t, col] of [["users", "id"], ["sessions", "user_id"], ["vault", "user_id"], ["entries", "user_id"]]) {
       expect((await admin.query(`select count(*)::int n from ${t} where ${col}=$1`, [a.userId])).rows[0].n, t).toBe(0);
     }
+  });
+});
+
+describe("Invite pre-check before the phrase", () => {
+  const check = (body: unknown, ip = "10.3.0.1") => run(ctx, "ic", inviteCheck, post("/api/auth/invite-check", body, { ip }));
+
+  it("Valid invite passes the check and the invite is still unused afterwards", async () => {
+    const invite = await addInvite(admin);
+    const res = await check({ invite });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    const row = await admin.query("select used_at from invites where token_hash = $1", [sha(invite)]);
+    expect(row.rows[0].used_at).toBeNull();
+    const again = await check({ invite });
+    expect(again.status).toBe(200);
+  });
+
+  it("Rejected invites look the same: unknown, used, expired, empty, wrong type, not JSON", async () => {
+    const used = await addInvite(admin);
+    await run(ctx, "r", register, post("/api/auth/register", { invite: used, auth_lookup: b64u(), auth_secret: b64u() }, { ip: "10.3.1.1" }));
+    const expired = await addInvite(admin, { expires: "now() - interval '1 second'" });
+    const bodies: unknown[] = [{ invite: b64u() }, { invite: used }, { invite: expired }, { invite: "" }, { invite: 42 }, {}];
+    const out: string[] = [];
+    for (const [i, b] of bodies.entries()) {
+      const res = await check(b, `10.3.2.${i}`);
+      expect(res.status).toBe(400);
+      out.push(JSON.stringify(await res.json()));
+    }
+    const raw = await run(ctx, "ic", inviteCheck, request("POST", "/api/auth/invite-check", { raw: "{nope", ip: "10.3.2.99" }));
+    expect(raw.status).toBe(400);
+    out.push(JSON.stringify(await raw.json()));
+    expect(new Set(out).size).toBe(1);
+    expect(out[0]).toBe('{"error":"signup_failed"}');
+  });
+
+  it("Check has its own rate limit with Retry-After and sign-up is not affected", async () => {
+    const ip = "10.3.9.9";
+    const statuses: number[] = [];
+    let last: Response | null = null;
+    for (let i = 0; i < LIMITS.inviteCheckIp.max + 1; i++) {
+      last = await check({ invite: b64u() }, ip);
+      statuses.push(last.status);
+    }
+    expect(statuses[LIMITS.inviteCheckIp.max - 1]).toBe(400);
+    expect(statuses[LIMITS.inviteCheckIp.max]).toBe(429);
+    expect(last?.headers.get("retry-after")).toBeTruthy();
+    const invite = await addInvite(admin);
+    const reg = await run(ctx, "r", register, post("/api/auth/register", { invite, auth_lookup: b64u(), auth_secret: b64u() }, { ip }));
+    expect(reg.status).toBe(201);
+  });
+
+  it("Code that is used after the check is still rejected by sign-up", async () => {
+    const invite = await addInvite(admin);
+    expect((await check({ invite }, "10.3.5.1")).status).toBe(200);
+    const first = await run(ctx, "r", register, post("/api/auth/register", { invite, auth_lookup: b64u(), auth_secret: b64u() }, { ip: "10.3.5.2" }));
+    expect(first.status).toBe(201);
+    const late = await run(ctx, "r", register, post("/api/auth/register", { invite, auth_lookup: b64u(), auth_secret: b64u() }, { ip: "10.3.5.3" }));
+    expect(late.status).toBe(400);
+    expect((await late.json()).error).toBe("signup_failed");
+    expect((await check({ invite }, "10.3.5.4")).status).toBe(400);
+  });
+
+  it("Only the invite hash is stored and no raw code reaches the logs", async () => {
+    const invite = await addInvite(admin);
+    await check({ invite }, "10.3.6.1");
+    expect(ctx.logs.join("\n")).not.toContain(invite);
+  });
+
+  it("Unusable invite is rejected before hashing: no argon2id computation, then a real invite hashes once", async () => {
+    const hash = vi.mocked(argon.hashSecret);
+    hash.mockClear();
+    const bad = await run(ctx, "r", register, post("/api/auth/register", { invite: b64u(), auth_lookup: b64u(), auth_secret: b64u() }, { ip: "10.3.7.1" }));
+    expect(bad.status).toBe(400);
+    expect(hash).not.toHaveBeenCalled();
+    const invite = await addInvite(admin);
+    const good = await run(ctx, "r", register, post("/api/auth/register", { invite, auth_lookup: b64u(), auth_secret: b64u() }, { ip: "10.3.7.2" }));
+    expect(good.status).toBe(201);
+    expect(hash).toHaveBeenCalledTimes(1);
   });
 });

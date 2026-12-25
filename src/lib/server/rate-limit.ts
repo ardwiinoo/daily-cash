@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 export const LIMITS = {
   loginIp: { max: 10, windowMs: 15 * 60_000 },
   loginAccountFailures: { max: 5, windowMs: 15 * 60_000 },
-  registerIp: { max: 5, windowMs: 60 * 60_000 },
+  inviteCheckIp: { max: 20, windowMs: 60 * 60_000 },
 } as const;
 
 type Bucket = { count: number; start: number };

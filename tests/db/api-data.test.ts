@@ -325,7 +325,7 @@ describe("Identity only from the cookie", () => {
     };
     walk("src/app/api", "");
     const covered = new Set(routes.map(([, dir]) => dir));
-    const PUBLIC = new Set(["healthz", "auth/register", "auth/login"]);
+    const PUBLIC = new Set(["healthz", "auth/register", "auth/login", "auth/invite-check"]);
     const missing = found.filter((f) => !PUBLIC.has(f) && !covered.has(f));
     expect(missing).toEqual([]);
   });
