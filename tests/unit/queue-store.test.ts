@@ -100,3 +100,17 @@ describe("Leftovers of earlier versions do not block the app", () => {
     expect(await records("kas-queue", "ops")).toHaveLength(1);
   });
 });
+
+describe("The seen state survives being offline", () => {
+  it("The device marker is stored next to the queue owner and goes with the account's local data", async () => {
+    const s = indexedDbQueueStore();
+    expect(await s.guideClosed()).toBe(false);
+    await s.setGuideClosed(true);
+    expect(await indexedDbQueueStore().guideClosed()).toBe(true);
+    await s.setGuideClosed(false);
+    expect(await s.guideClosed()).toBe(false);
+    await s.setGuideClosed(true);
+    await s.clear();
+    expect(await s.guideClosed()).toBe(false);
+  });
+});

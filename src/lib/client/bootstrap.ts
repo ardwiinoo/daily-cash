@@ -3,7 +3,8 @@ import type { Ctx, Http } from "./ctx";
 import type { QueueStore } from "./queue-store";
 import { bindQueue } from "./sync";
 import { ensureVault, openVaultBlob } from "./vault";
-import { NETWORK_MS, STORAGE_MS, within } from "./within";
+import { timed } from "./timed";
+import { STORAGE_MS, within } from "./within";
 
 /** Fixed codes, safe to show and to report: they name a step, never data. */
 export type StepCode = "kode" | "kunci" | "sesi" | "antrean" | "pengaturan" | "waktu";
@@ -24,12 +25,6 @@ const TEXT = {
 } as const;
 
 const stuck = (code: keyof typeof TEXT, problem: string = TEXT[code]): Start => ({ kind: "stuck", code, problem });
-
-/** A request that takes too long counts as "no connection", so the usual offline fallback applies. */
-const timed =
-  (http: Http): Http =>
-  (method, path, body) =>
-    within(http(method, path, body) as ReturnType<typeof http<never>>, NETWORK_MS).catch(() => ({ ok: false as const, status: 0, error: "network" }));
 
 /**
  * Everything the signed-in app needs before its first screen: key, session, queue, vault.

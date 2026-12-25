@@ -114,8 +114,11 @@ test.describe("Search and filters", () => {
     await expect(row(page, /ojek/)).toHaveCount(0);
     await page.getByLabel("Cari catatan, kategori, atau nominal").fill("");
     await page.getByRole("group", { name: "Jenis" }).getByRole("button", { name: "Masuk" }).click();
-    await expect(page.getByText("Tidak ada catatan yang cocok.")).toHaveCount(0); // month view, nothing searched
-    await expect(page.getByText("Belum ada catatan di bulan ini.")).toBeVisible();
+    // The month has entries, so a filter without a match is not an empty month.
+    await expect(page.getByText("Belum ada catatan di bulan ini.")).toHaveCount(0);
+    await expect(page.getByText("Tidak ada catatan yang cocok.")).toBeVisible();
+    await page.getByRole("button", { name: "Hapus pencarian" }).click();
+    await expect(row(page, /bakso/)).toBeVisible();
   });
 });
 

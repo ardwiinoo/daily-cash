@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { nowDate } from "@/lib/client/clock";
@@ -13,8 +14,11 @@ import { formatRupiah } from "@/lib/domain/money";
 import { balance, biggest, categoryShares, dailySeries, monthlySeries, monthTotals, shiftMonth, unreadableCount } from "@/lib/domain/summary";
 import { useApp } from "./AppProvider";
 import { DailyBars, Donut, MonthBars } from "./Charts";
+import { ArtChart, Empty } from "./Empty";
+import { SummaryShapes } from "./SkeletonParts";
 import styles from "./app.module.css";
 import chart from "./charts.module.css";
+import { useFirst } from "./useFirst";
 
 const TargetSheet = dynamic(() => import("./TargetSheet").then((m) => m.TargetSheet), { ssr: false });
 const rp = (n: number) => `Rp ${formatRupiah(Math.abs(n))}`;
@@ -29,6 +33,8 @@ export function RingkasanBody() {
   const [offline, setOffline] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  /** Figures of at least one load are here; before that there is nothing true to show. */
+  const [loaded, setLoaded] = useState(false);
   const [progress, setProgress] = useState(0);
   const [sheet, setSheet] = useState(false);
   const lastRange = useRef(0);
@@ -40,10 +46,12 @@ export function RingkasanBody() {
     const { from, to } = sixMonthRange(month);
     const r = await loadRange(app.ctx, await app.store.all(), from, to);
     if (mine !== lastRange.current) return;
-    setFailed(!r.ok);
-    if (r.ok) {
+    const lost = r.ok && r.offline && navigator.onLine; // the request got no answer although there is a connection
+    setFailed(!r.ok || lost);
+    if (r.ok) setOffline(r.offline && !lost);
+    if (r.ok && !lost) {
       setRange(r.entries);
-      setOffline(r.offline);
+      setLoaded(true);
     }
     setLoading(false);
   }, [app.ctx, app.store, month]);
@@ -81,10 +89,16 @@ export function RingkasanBody() {
   const fig = figures({ entries: data, subs: app.vault?.subs ?? [], skips: app.vault?.skips ?? {}, paid: paidFrom(data), target, month, today });
   const isCurrent = month === current;
   const usedByCat = (id: string) => data.reduce((n, e) => (e.content?.type === "out" && e.content.cat === id && e.occurredOn.startsWith(month) ? n + e.content.amt : n), 0);
-  const empty = !loading && data.every((e) => !e.occurredOn.startsWith(month));
+  const first = useFirst(loaded);
+  const retry = () => {
+    if (!loaded) setLoading(true);
+    void loadMonthData();
+    if (!everything) void loadBalance();
+  };
+  const empty = data.every((e) => !e.occurredOn.startsWith(month));
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.enter}`}>
       <h1 className={styles.title}>Ringkasan</h1>
 
       <div className={styles.dayhead}>
@@ -94,9 +108,17 @@ export function RingkasanBody() {
       </div>
 
       {offline ? <p className={styles.notice}>Kamu sedang offline. Angka di bawah mungkin belum lengkap.</p> : null}
-      {failed ? <p role="alert" className={styles.error}>Belum bisa memuat ringkasan. Coba lagi sebentar lagi ya.</p> : null}
+      {failed && !loading ? (
+        <div className={styles.col}>
+          <p role="alert" className={styles.error}>Belum bisa memuat ringkasan. Coba lagi sebentar lagi ya.</p>
+          <div className={styles.row}><Button variant="secondary" onClick={retry}>Coba lagi</Button></div>
+        </div>
+      ) : null}
       {unreadable > 0 ? <p className={styles.muted}>{unreadable} catatan tidak bisa dibuka dan tidak ikut dihitung.</p> : null}
 
+      <div className={`${styles.region} ${first ? styles.first : ""}`} aria-busy={loading}>
+      {loading && !loaded ? <SummaryShapes /> : null}
+      {loaded ? (
       <section aria-labelledby="cards-h" className={styles.col}>
         <h2 id="cards-h" className={styles.heading}>Bulan ini dalam angka</h2>
         <div className={chart.cards}>
@@ -117,8 +139,9 @@ export function RingkasanBody() {
           {everything ? `Saldo total: ${balance(everything) < 0 ? "−" : ""}${rp(balance(everything))}` : `Menghitung saldo total… ${progress} catatan sudah dibuka.`}
         </p>
       </section>
+      ) : null}
 
-      {target > 0 || catTargets.length > 0 ? (
+      {loaded && (target > 0 || catTargets.length > 0) ? (
         <section aria-labelledby="target-h" className={chart.card}>
           <h2 id="target-h" className={styles.heading}>Target</h2>
           {!isCurrent ? <p className={styles.muted}>Memakai target sekarang.</p> : null}
@@ -152,17 +175,23 @@ export function RingkasanBody() {
           ) : null}
         </section>
       ) : null}
+      {loading && !loaded ? null : (
       <div className={styles.row}>
         <Button variant="secondary" onClick={() => setSheet(true)}>{target > 0 || catTargets.length > 0 ? "Ubah target" : "Atur target"}</Button>
       </div>
+      )}
 
-      {empty ? (
-        <p className={styles.muted}>Belum ada catatan di bulan ini. Setelah kamu mencatat, grafiknya muncul di sini.</p>
+      {!loaded ? null : empty ? (
+        offline ? null : (
+          <Empty art={<ArtChart />} text="Belum ada catatan di bulan ini. Setelah kamu mencatat, grafiknya muncul di sini.">
+            <Link href="/" className={styles.linkButton}>Catat sekarang</Link>
+          </Empty>
+        )
       ) : (
         <>
           <section aria-labelledby="donut-h" className={styles.col}>
             <h2 id="donut-h" className={styles.heading}>Pengeluaran per kategori</h2>
-            {shares.total === 0 ? <p className={styles.muted}>Belum ada pengeluaran di bulan ini.</p> : <Donut slices={shares.slices} />}
+            {shares.total === 0 ? <p className={styles.muted}>Belum ada pengeluaran di bulan ini.</p> : <Donut slices={shares.slices} total={shares.total} />}
           </section>
 
           <section aria-labelledby="daily-h" className={styles.col}>
@@ -185,6 +214,7 @@ export function RingkasanBody() {
         </>
       )}
 
+      </div>
       {sheet ? <TargetSheet onClose={() => setSheet(false)} /> : null}
     </main>
   );

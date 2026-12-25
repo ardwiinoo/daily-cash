@@ -19,6 +19,7 @@
 }
 
 .link {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -43,8 +44,10 @@
 }
 
 .badge {
-  display: inline-block;
-  margin-left: var(--space-1);
+  /* Over the corner of the icon, so a count that arrives later does not change the bar's height. */
+  position: absolute;
+  top: var(--space-1);
+  left: calc(50% + var(--space-1));
   min-width: var(--space-4);
   padding: 0 var(--space-1);
   border-radius: var(--radius-pill);

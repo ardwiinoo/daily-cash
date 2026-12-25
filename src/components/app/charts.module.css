@@ -1,11 +1,30 @@
 .donutWrap {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-4);
 }
 
+.donutBox {
+  position: relative;
+  align-self: center;
+}
+
+/* The hole of the ring is about two thirds of its width. */
+.donutTotal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text);
+  text-align: center;
+  pointer-events: none;
+}
+
 .donut {
+  display: block;
   width: var(--chart-donut-size);
   height: var(--chart-donut-size);
 }
@@ -23,22 +42,38 @@
 .s4 { fill: var(--persik-fill); stroke: var(--persik-ink); }
 .s5 { fill: var(--muda-fill); stroke: var(--muda-ink); }
 
+/* Long amounts still have to fit in the hole. */
+.totalSmall { font-size: var(--font-size-sm); }
+.totalTiny { font-size: var(--font-size-xs); }
+
 .legend {
-  flex: 1;
-  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 
+/* Swatch, name, amount, share. The share has a fixed column, so the amounts end on one line. */
 .legendItem {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto var(--legend-pct-width);
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--touch-min);
+  border-top: var(--border-hairline) solid var(--color-skeleton);
 }
+
+.legendItem:first-child {
+  border-top: 0;
+}
+
+.legendAmount,
+.legendPct {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.legendAmount { font-weight: var(--font-weight-medium); }
+.legendPct { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 
 .swatch {
   flex: none;
@@ -56,8 +91,6 @@
 .swatch.s5 { background: var(--muda-fill); border-color: var(--muda-ink); }
 
 .legendText {
-  flex: 1;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -137,3 +170,7 @@
 .statLabel { font-size: var(--font-size-xs); }
 .statValue { font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
 .rowSplit { display: flex; justify-content: space-between; gap: var(--space-3); }
+
+/* Shapes that stand for the charts while the figures load. */
+.round { border-radius: var(--radius-pill); }
+.barsPlace { width: 100%; aspect-ratio: 31 / 4; }

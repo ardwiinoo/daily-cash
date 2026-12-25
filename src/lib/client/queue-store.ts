@@ -11,6 +11,9 @@ export interface QueueStore {
   /** The last sealed vault (ciphertext), so categories exist offline. */
   vaultCopy(): Promise<string | null>;
   setVaultCopy(blob: string): Promise<void>;
+  /** The guide was closed on this device and the vault does not know it yet. */
+  guideClosed(): Promise<boolean>;
+  setGuideClosed(on: boolean): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -18,6 +21,7 @@ export function memoryQueueStore(): QueueStore {
   let ops = new Map<string, QueueOp>();
   let who: string | null = null;
   let copy: string | null = null;
+  let closed = false;
   return {
     all: async () => [...ops.values()],
     put: async (op) => void ops.set(op.id, op),
@@ -26,10 +30,13 @@ export function memoryQueueStore(): QueueStore {
     setOwner: async (u) => void (who = u),
     vaultCopy: async () => copy,
     setVaultCopy: async (b) => void (copy = b),
+    guideClosed: async () => closed,
+    setGuideClosed: async (on) => void (closed = on),
     clear: async () => {
       ops = new Map();
       who = null;
       copy = null;
+      closed = false;
     },
   };
 }
@@ -161,6 +168,8 @@ export function indexedDbQueueStore(): QueueStore {
     setOwner: async (u) => void (await tx([META], "readwrite", (t) => t.objectStore(META).put(u, "owner"))),
     vaultCopy: async () => ((await tx<string | undefined>([META], "readonly", (t) => t.objectStore(META).get("vault"))) ?? null) as string | null,
     setVaultCopy: async (b) => void (await tx([META], "readwrite", (t) => t.objectStore(META).put(b, "vault"))),
+    guideClosed: async () => (await tx<boolean | undefined>([META], "readonly", (t) => t.objectStore(META).get("guideClosed"))) === true,
+    setGuideClosed: async (on) => void (await tx([META], "readwrite", (t) => (on ? t.objectStore(META).put(true, "guideClosed") : t.objectStore(META).delete("guideClosed")) as IDBRequest)),
     clear: async () =>
       void (await tx([OPS, META], "readwrite", (t) => {
         t.objectStore(OPS).clear();

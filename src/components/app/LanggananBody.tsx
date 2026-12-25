@@ -9,7 +9,10 @@ import { dayLabel, monthLabel, todayLocal } from "@/lib/domain/dates";
 import { formatRupiah } from "@/lib/domain/money";
 import { groupsFor, periodOf, periodStart, subEntryId, type Charge, type Row, type Status, type Subscription } from "@/lib/domain/subscriptions";
 import { useApp } from "./AppProvider";
+import { ArtBill, Empty } from "./Empty";
+import { BillRows } from "./SkeletonParts";
 import styles from "./app.module.css";
+import { useFirst } from "./useFirst";
 
 const charges = () => import("@/lib/client/charges");
 const Extras = dynamic(() => import("./LanggananExtras").then((m) => m.LanggananExtras), { ssr: false });
@@ -48,7 +51,7 @@ export function LanggananBody() {
     const { loadPaid } = await charges();
     const r = await loadPaid(app.ctx, queue, todayLocal(nowDate()));
     if (mine !== latest.current) return;
-    setFailed(!r.ok);
+    setFailed(!r.ok || (r.offline && navigator.onLine));
     if (r.ok) {
       setPaid(r.paid);
       setPaidOn(r.paidOn);
@@ -62,6 +65,8 @@ export function LanggananBody() {
     void reload();
   }, [reload, app.rev, app.pending]);
 
+  const first = useFirst(!loading);
+  const waiting = loading && subs.length > 0; // without subscriptions there is nothing to look up
   const groups = groupsFor(subs, paid, skips, month, today);
   const offlineMsg = "Butuh koneksi untuk mengubah daftar lewati. Coba lagi saat online ya.";
 
@@ -111,17 +116,24 @@ export function LanggananBody() {
   };
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.enter}`}>
       <h1 className={styles.title}>Langganan</h1>
       <p className={styles.muted}>Tagihan baru memotong saldo setelah kamu menandainya dibayar.</p>
-      {failed ? <p role="alert" className={styles.error}>Belum bisa memuat status tagihan. Coba lagi sebentar lagi ya.</p> : null}
+      {failed && subs.length > 0 ? (
+        <div className={styles.col}>
+          <p role="alert" className={styles.error}>Belum bisa memuat status tagihan. Coba lagi sebentar lagi ya.</p>
+          <div className={styles.row}><Button variant="secondary" onClick={() => void reload()}>Coba lagi</Button></div>
+        </div>
+      ) : null}
       {!app.online ? <p className={styles.notice}>Kamu sedang offline. Menandai dibayar tetap bisa; menambah atau mengubah langganan butuh koneksi.</p> : null}
 
-      {subs.length === 0 ? (
-        <section aria-labelledby="empty-h" className={styles.col}>
-          <h2 id="empty-h" className={styles.heading}>Belum ada langganan</h2>
-          <p className={styles.muted}>Tambahkan langganan seperti Netflix atau internet. Tagihannya tampil sebagai perkiraan dan baru memotong saldo setelah kamu menandainya dibayar.</p>
-        </section>
+      <div className={`${styles.region} ${first ? styles.first : ""}`} aria-busy={waiting}>
+      {waiting ? (
+        <BillRows />
+      ) : subs.length === 0 ? (
+        <Empty art={<ArtBill />} title="Belum ada langganan" text="Tambahkan langganan seperti Netflix atau internet. Tagihannya tampil sebagai perkiraan dan baru memotong saldo setelah kamu menandainya dibayar.">
+          <Button onClick={() => setEditing("new")}>Tambah langganan</Button>
+        </Empty>
       ) : (
         GROUPS.map((g) => {
           const group = groups[g.status];
@@ -152,7 +164,8 @@ export function LanggananBody() {
       )}
       {!loading && subs.length > 0 && GROUPS.every((g) => groups[g.status].count === 0) ? <p className={styles.muted}>Tidak ada tagihan bulan ini.</p> : null}
 
-      <Extras subs={subs} skips={skips} month={month} today={today} onEdit={setEditing} />
+      {subs.length > 0 && !waiting ? <Extras subs={subs} skips={skips} month={month} today={today} onEdit={setEditing} /> : null}
+      </div>
 
       {paying ? <PaySheet charge={paying} onClose={() => setPaying(null)} /> : null}
       {editing ? <SubSheet sub={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}

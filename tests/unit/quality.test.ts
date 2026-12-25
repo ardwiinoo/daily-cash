@@ -43,7 +43,7 @@ describe("The app is installable", () => {
 
 describe("Every screen has its own title", () => {
   it("Titles are distinct and end with Kas Harian", () => {
-    const pages = ["(app)/page", "(app)/ringkasan/page", "(app)/riwayat/page", "(app)/langganan/page", "(app)/profil/page", "masuk/page", "daftar/page"];
+    const pages = ["(app)/(catat)/page", "(app)/ringkasan/page", "(app)/riwayat/page", "(app)/langganan/page", "(app)/profil/page", "masuk/page", "daftar/page"];
     const titles = pages.map((p) => /title:\s*"([^"]+)"/.exec(readFileSync(`src/app/${p}.tsx`, "utf8"))?.[1]);
     expect(new Set(titles).size).toBe(pages.length);
     for (const t of titles) expect(t).toMatch(/Kas Harian$/);

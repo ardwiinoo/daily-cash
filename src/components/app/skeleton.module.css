@@ -1,0 +1,36 @@
+/* Keeps the shapes hidden from assistive technology as one group without adding a box to the layout. */
+.group {
+  display: contents;
+}
+
+/* A shape wears the class of the real element, so it has the same size, and only its paint is replaced. */
+.group .shape {
+  border-color: transparent;
+  background: var(--color-skeleton);
+  color: transparent;
+  animation: pulse var(--motion-pulse) var(--ease) infinite alternate;
+}
+
+/* Text that only gives a shape its width and height. */
+.ghost {
+  visibility: hidden;
+}
+
+.group .line {
+  border-radius: var(--radius-md);
+}
+
+.fit {
+  align-self: flex-start;
+}
+
+@keyframes pulse {
+  from { opacity: 1; }
+  to { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group .shape {
+    animation: none;
+  }
+}

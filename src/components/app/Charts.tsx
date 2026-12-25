@@ -7,19 +7,26 @@ const TONES = ["s0", "s1", "s2", "s3", "s4", "s5"] as const;
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 /** Donut of expenses by category. The legend carries the same numbers, so color is never the only signal. */
-export function Donut({ slices }: { slices: Slice[] }) {
-  const arcs = donutArcs(slices.map((s) => s.amount), 50, 50, 46, 28);
+export function Donut({ slices, total }: { slices: Slice[]; total: number }) {
+  const arcs = donutArcs(slices.map((s) => s.amount), 50, 50, 46, 33);
   return (
     <div className={styles.donutWrap}>
-      <svg viewBox="0 0 100 100" className={styles.donut} role="img" aria-label="Pengeluaran per kategori, rinciannya ada di daftar di sampingnya">
-        {arcs.map((a, i) => (a.path ? <path key={slices[i].name} d={a.path} className={`${styles.slice} ${styles[TONES[i % TONES.length]]}`} /> : null))}
-      </svg>
+      <div className={styles.donutBox}>
+        <svg viewBox="0 0 100 100" className={styles.donut} role="img" aria-label="Pengeluaran per kategori, rinciannya ada di daftar di bawahnya">
+          {arcs.map((a, i) => (a.path ? <path key={slices[i].name} d={a.path} className={`${styles.slice} ${styles[TONES[i % TONES.length]]}`} /> : null))}
+        </svg>
+        <p className={styles.donutTotal}>
+          <span className={styles.statLabel}>Total keluar</span>
+          <strong className={total >= 1_000_000_000 ? styles.totalTiny : total >= 100_000_000 ? styles.totalSmall : undefined}>Rp {formatRupiah(total)}</strong>
+        </p>
+      </div>
       <ul className={styles.legend} aria-label="Rincian pengeluaran per kategori">
         {slices.map((s, i) => (
           <li key={s.name} className={styles.legendItem}>
             <span className={`${styles.swatch} ${styles[TONES[i % TONES.length]]}`} aria-hidden="true" />
             <span className={styles.legendText}>{s.name}</span>
-            <span>Rp {formatRupiah(s.amount)} · {s.pct}%</span>
+            <span className={styles.legendAmount}>Rp {formatRupiah(s.amount)}</span>
+            <span className={styles.legendPct}>{s.pct}%</span>
           </li>
         ))}
       </ul>

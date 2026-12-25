@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addInvite, axe, db, landOnCatat, newDevice, signIn, signUp, spoofIp, typeAmount } from "./helpers";
+import { addInvite, axe, db, landOnCatat, newDevice, register, signIn, signUp, skipGuide, spoofIp, typeAmount } from "./helpers";
 
 const stuck = (page: Page) => page.getByRole("heading", { name: "Belum bisa dibuka" });
 const KEY_TEXT = "Kunci di perangkat ini tidak ada. Masuk lagi dengan frasamu ya.";
@@ -29,9 +29,10 @@ function countNavigations(page: Page): () => number {
 test.describe("New account opens to a working form", () => {
   test("From invite to first form, then sign-in on another device", async ({ page, browser }) => {
     const invite = await addInvite();
-    const words = await signUp(page, invite); // asserts "/" and the number pad on the way
+    const words = await register(page, invite); // asserts "/" and the number pad on the way
     const version = await db((c) => c.query("select v.version from vault v join invites i on i.used_by = v.user_id where i.token_hash = encode(sha256($1::bytea), 'hex')", [invite]));
     expect(version.rows).toEqual([{ version: 1 }]);
+    await skipGuide(page);
     const device = await newDevice(browser);
     await signIn(await device.newPage(), words);
     await device.close();
