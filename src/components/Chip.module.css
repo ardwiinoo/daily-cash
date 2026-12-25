@@ -16,16 +16,19 @@
   cursor: pointer;
 }
 
-.action[aria-pressed="true"] {
-  font-weight: var(--font-weight-bold);
-  text-decoration: underline;
-}
 
-.mint { background: var(--mint-fill); color: var(--mint-ink); }
-.mawar { background: var(--mawar-fill); color: var(--mawar-ink); }
-.lavender { background: var(--lavender-fill); color: var(--lavender-ink); }
-.mentega { background: var(--mentega-fill); color: var(--mentega-ink); }
-.langit { background: var(--langit-fill); color: var(--langit-ink); }
-.persik { background: var(--persik-fill); color: var(--persik-ink); }
-.sage { background: var(--sage-fill); color: var(--sage-ink); }
-.muda { background: var(--muda-fill); color: var(--muda-ink); }
+.mint { --chip-ink: var(--mint-ink); background: var(--mint-fill); color: var(--mint-ink); }
+.mawar { --chip-ink: var(--mawar-ink); background: var(--mawar-fill); color: var(--mawar-ink); }
+.lavender { --chip-ink: var(--lavender-ink); background: var(--lavender-fill); color: var(--lavender-ink); }
+.mentega { --chip-ink: var(--mentega-ink); background: var(--mentega-fill); color: var(--mentega-ink); }
+.langit { --chip-ink: var(--langit-ink); background: var(--langit-fill); color: var(--langit-ink); }
+.persik { --chip-ink: var(--persik-ink); background: var(--persik-fill); color: var(--persik-ink); }
+.sage { --chip-ink: var(--sage-ink); background: var(--sage-fill); color: var(--sage-ink); }
+.muda { --chip-ink: var(--muda-ink); background: var(--muda-fill); color: var(--muda-ink); }
+
+/* Selected swaps ink and fill, so it stands out without relying on the hue. */
+.action[aria-pressed="true"] {
+  border-color: var(--chip-ink);
+  background: var(--chip-ink);
+  color: var(--color-surface);
+}

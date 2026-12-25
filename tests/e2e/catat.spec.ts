@@ -104,15 +104,15 @@ test.describe("Search and filters", () => {
     await record(page, { amount: "15000", category: "Makan", note: "bakso pak joko" });
     await record(page, { amount: "40000", category: "Transport", note: "ojek" });
     await goRiwayat(page);
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("OJEK");
+    await page.getByLabel("Cari catatan").fill("OJEK");
     await expect(row(page, /ojek/)).toBeVisible();
     await expect(row(page, /bakso/)).toHaveCount(0);
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("makan");
+    await page.getByLabel("Cari catatan").fill("makan");
     await expect(row(page, /bakso/)).toBeVisible();
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("15.000");
+    await page.getByLabel("Cari catatan").fill("15.000");
     await expect(row(page, /bakso/)).toBeVisible();
     await expect(row(page, /ojek/)).toHaveCount(0);
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("");
+    await page.getByLabel("Cari catatan").fill("");
     await page.getByRole("group", { name: "Jenis" }).getByRole("button", { name: "Masuk" }).click();
     // The month has entries, so a filter without a match is not an empty month.
     await expect(page.getByText("Belum ada catatan di bulan ini.")).toHaveCount(0);
@@ -238,7 +238,7 @@ test.describe("No plaintext on the server", () => {
     await expect(d.getByRole("listitem").filter({ hasText: "KategoriCanary" })).toBeVisible();
     await d.getByRole("button", { name: "Selesai" }).click();
     await goRiwayat(page);
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("SEARCH-CANARY-55");
+    await page.getByLabel("Cari catatan").fill("SEARCH-CANARY-55");
     await expect(page.getByText("Tidak ada catatan yang cocok.")).toBeVisible();
     await expect.poll(() => rowsFor(page)).toBe(1);
     const found = await db(async (c) => {
@@ -286,10 +286,10 @@ test.describe("Accessible screens", () => {
     await expect(row(page, /Makan/)).toBeVisible();
     expect(await axe(page)).toEqual([]);
 
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("bakso");
+    await page.getByLabel("Cari catatan").fill("bakso");
     await expect(page.getByText(/cocok/)).toBeVisible();
     expect(await axe(page)).toEqual([]);
-    await page.getByLabel("Cari catatan, kategori, atau nominal").fill("");
+    await page.getByLabel("Cari catatan").fill("");
 
     await row(page, /Makan/).click();
     await expect(page.getByRole("dialog", { name: "Ubah catatan" })).toBeVisible();

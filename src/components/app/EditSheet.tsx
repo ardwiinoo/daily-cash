@@ -3,9 +3,11 @@
 import { nowDate, nowMs } from "@/lib/client/clock";
 import { useState } from "react";
 import { Button } from "@/components/Button";
-import { Chip } from "@/components/Chip";
+import { ChoiceChips } from "@/components/ChoiceChips";
+import { DateField } from "@/components/DateField";
 import { Field } from "@/components/Field";
 import { LazySheet } from "@/components/LazySheet";
+import { SelectField } from "@/components/SelectField";
 import { useToast } from "@/components/Toast";
 import { sealEntry } from "@/lib/client/entries";
 import { activeFor, categoryName } from "@/lib/domain/categories";
@@ -16,6 +18,11 @@ import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
 
 type Readable = EntryView & { content: NonNullable<EntryView["content"]> };
+
+const TYPES = [
+  { value: "out", label: "Keluar", tone: "mawar" },
+  { value: "in", label: "Masuk", tone: "mint" },
+] as const;
 
 /** Edit or delete one entry. Both go through the offline queue like a new entry. */
 export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => void }) {
@@ -58,20 +65,11 @@ export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => 
 
   return (
     <LazySheet open onClose={onClose} title="Ubah catatan">
-      <div className={styles.col}>
+      <div className={styles.form}>
         <Field label="Nominal (Rp)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
-        <div className={styles.row} role="group" aria-label="Jenis catatan">
-          <Chip tone="mawar" pressed={type === "out"} onClick={() => setType("out")}>Keluar</Chip>
-          <Chip tone="mint" pressed={type === "in"} onClick={() => setType("in")}>Masuk</Chip>
-        </div>
-        <label className={styles.label} htmlFor="edit-cat">Kategori</label>
-        <select id="edit-cat" className={styles.select} value={catId} onChange={(e) => setCatId(e.target.value)}>
-          {shown.map((o) => (
-            <option key={o.id} value={o.id}>{o.name}</option>
-          ))}
-          {shown.some((o) => o.id === catId) ? null : <option value={catId}>{categoryName(all, catId)}</option>}
-        </select>
-        <Field label="Tanggal" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+        <ChoiceChips label="Jenis catatan" hideLabel value={type} onChange={setType} options={TYPES} />
+        <SelectField label="Kategori" value={catId} onChange={setCatId} options={[...shown.map((o) => ({ value: o.id, label: o.name })), ...(shown.some((o) => o.id === catId) ? [] : [{ value: catId, label: categoryName(all, catId) }])]} />
+        <DateField label="Tanggal" value={date} max={today} onChange={setDate} />
         <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}
         <div className={styles.row}>

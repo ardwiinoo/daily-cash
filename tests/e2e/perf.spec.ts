@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fillAccount, signUp } from "./helpers";
+import { fillAccount, importRows, monthRows, signUp } from "./helpers";
 
 // Mid-range phone on slow 4G: CPU slowed 4x, about 1.6 Mbps down, 150 ms round trip.
 const LCP_MAX_MS = 2500;
@@ -45,14 +45,14 @@ const FILLED = [
   ["/riwayat", "main section li button"],
   ["/ringkasan", 'main svg[role="img"]'],
   ["/langganan", '[id="g-overdue"], [id="g-pending"]'],
-  ["/profil", '[aria-labelledby="reminder-h"] input[type="time"]'],
+  ["/profil", '[aria-labelledby="reminder-h"] input[role="switch"]'],
 ] as const;
 const EMPTY = [
   ["/", '[aria-label="Papan angka"] button'],
   ["/riwayat", 'main a[href="/"]'],
   ["/ringkasan", "#cards-h"],
   ["/langganan", "#empty-h"],
-  ["/profil", '[aria-labelledby="reminder-h"] input[type="time"]'],
+  ["/profil", '[aria-labelledby="reminder-h"] input[role="switch"]'],
 ] as const;
 
 test.describe("Performance is a standing gate", () => {
@@ -75,6 +75,46 @@ test.describe("Performance is a standing gate", () => {
       expect(bad).toEqual([]);
     });
   }
+
+  test("Smooth entrance: charts of a full month draw at a good frame rate without a layout shift", async ({ page }) => {
+    test.setTimeout(90_000);
+    await signUp(page);
+    await importRows(page, monthRows());
+    await observe(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await page.goto("/ringkasan");
+    const plot = page.getByRole("slider", { name: "Pengeluaran per hari" });
+    await expect(plot).toHaveAttribute("data-phase", "hidden");
+    await page.waitForTimeout(1500);
+    const before = await page.evaluate(() => (window as unknown as { __m: { cls: number } }).__m.cls);
+    // Counts the frames painted while a chart moves. Frame times come from the browser, not from the fake clock.
+    const fps = (what: string, moving: string) =>
+      page.evaluate(async ([sel, moving]) => {
+        const el = document.querySelector(sel)!;
+        el.scrollIntoView({ block: "center" });
+        if (moving === "change") document.querySelector<HTMLElement>('button[aria-label="Bulan sebelumnya"]')!.click();
+        const phase = () => (el.closest("[data-phase]") as HTMLElement).dataset.phase;
+        const times: number[] = [];
+        await new Promise<void>((done) => {
+          const step = (t: number) => {
+            if (phase() === moving) times.push(t);
+            if (phase() === "still" && times.length > 0) return done();
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+        return ((times.length - 1) * 1000) / (times.at(-1)! - times[0]);
+      }, [what, moving]);
+    const bars = await fps('[role="slider"][aria-label="Pengeluaran per hari"]', "enter");
+    await page.waitForTimeout(800);
+    const change = await fps('main svg[role="img"]', "change"); // ring, 30 bars, and the figures together
+    await page.waitForTimeout(800);
+    const shift = (await page.evaluate(() => (window as unknown as { __m: { cls: number } }).__m.cls)) - before;
+    console.log(`perf charts: bars=${bars.toFixed(1)}fps change=${change.toFixed(1)}fps cls=${shift.toFixed(3)}`);
+    expect(Math.min(bars, change)).toBeGreaterThan(30); // shared CI machines vary; the target on the reference profile is 55
+    expect(shift).toBeLessThanOrEqual(0.001);
+  });
 
   test("The sign-in screen stays within CLS and LCP", async ({ page }) => {
     await observe(page);

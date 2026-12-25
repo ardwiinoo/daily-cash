@@ -60,6 +60,14 @@ describe("Typography and spacing", () => {
     expect(tokens).toMatch(/Inter/);
     expect(readFileSync("src/styles/base.css", "utf8")).toMatch(/tabular-nums/);
   });
+  it("Chart duration: one movement plus the spread between bars ends within 400 to 700ms, and 0 under reduced motion", () => {
+    const ms = (name: string) => [...tokens.matchAll(new RegExp(`--${name}:\\s*(\\d+)ms`, "g"))].map((m) => Number(m[1]));
+    const [one, spread, total] = ["motion-chart", "motion-chart-spread", "motion-chart-total"].map(ms);
+    expect(one[0]).toBeGreaterThanOrEqual(400);
+    expect(one[0] + spread[0]).toBe(total[0]);
+    expect(total[0]).toBeLessThanOrEqual(700);
+    expect([one[1], spread[1], total[1]]).toEqual([0, 0, 0]);
+  });
   it("motion tokens are 150-250ms and reduced under prefers-reduced-motion", () => {
     const ms = [...tokens.matchAll(/--motion-(?:fast|base|slow):\s*(\d+)ms/g)].map((m) => Number(m[1]));
     expect(ms.slice(0, 3).every((v) => v >= 150 && v <= 250)).toBe(true);

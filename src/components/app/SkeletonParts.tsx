@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import button from "@/components/Button.module.css";
+import controls from "@/components/controls.module.css";
 import chip from "@/components/Chip.module.css";
 import field from "@/components/Field.module.css";
 import styles from "./app.module.css";
@@ -21,10 +22,10 @@ const Boxed = ({ like, className }: { like: string; className: string }) => (
   <span className={`${className} ${sk.shape}`}><span className={sk.ghost}>{like}</span></span>
 );
 export const ChipShape = ({ like }: { like: string }) => <Boxed like={like} className={`${chip.chip} ${chip.action}`} />;
-export const ButtonShape = ({ like }: { like: string }) => <Boxed like={like} className={`${button.button} ${styles.pick}`} />;
+export const ButtonShape = ({ like }: { like: string }) => <Boxed like={like} className={`${button.button} ${controls.file}`} />;
 export const FieldShape = ({ label, hint }: { label: string; hint?: string }) => (
   <div className={field.field}>
-    <Line like={label} className={sk.fit} />
+    <Line like={label} className={`${field.label} ${sk.fit}`} />
     <span className={`${field.input} ${sk.shape}`} />
     {hint ? <span className={`${field.hint} ${sk.shape} ${sk.line} ${sk.fit}`}><span className={sk.ghost}>{hint}</span></span> : null}
   </div>
@@ -36,15 +37,16 @@ export function EntryRows() {
   return (
     <Shapes>
       {[3, 2, 2].map((n, day) => (
-        <section key={day}>
+        <section key={day} className={styles.day}>
           <div className={styles.dayhead}>
             <Line like="Kemarin" />
             <Line like="Keluar Rp 00.000" className={styles.totals} />
           </div>
-          <div className={styles.list}>
+          <div className={styles.card}>
             {Array.from({ length: n }, (_, i) => (
-              <span key={i} className={`${styles.entry} ${sk.shape}`}>
-                <span className={`${styles.entryText} ${sk.ghost}`}><span>Kategori</span><span className={styles.entryNote}>catatan</span></span>
+              <span key={i} className={styles.entry}>
+                <span className={styles.entryText}><Line like="Kategori" /><Line like="catatan" className={styles.entryNote} /></span>
+                <Line like="Rp 00.000" />
               </span>
             ))}
           </div>
@@ -62,7 +64,7 @@ export function SummaryShapes() {
         <HeadingShape like="Bulan ini dalam angka" />
         <div className={charts.cards}>
           {["Masuk", "Keluar", "Selisih"].map((t) => (
-            <div key={t} className={`${charts.stat} ${sk.shape}`}>
+            <div key={t} className={`${charts.stat} ${sk.shape} ${t === "Selisih" ? charts.statWide : ""}`}>
               <span className={`${charts.statLabel} ${sk.ghost}`}>{t}</span>
               <span className={`${charts.statValue} ${sk.ghost}`}>Rp 0</span>
             </div>
@@ -101,15 +103,17 @@ export function BillRows() {
     <Shapes>
       <div className={styles.col}>
         <HeadingShape like="! Terlambat · 1 · Rp 000.000" />
+        <div className={styles.card}>
         {[1, 2].map((n) => (
-          <div key={n} className={styles.col}>
+          <div key={n} className={styles.cardBody}>
             <div className={styles.dayhead}>
               <span className={styles.entryText}><Line like="Nama langganan" /><Line like="Kemarin" className={styles.entryNote} /></span>
               <Line like="Rp 000.000" />
             </div>
-            <div className={styles.row}><ButtonShape like="Bayar sesuai nominal" /><ButtonShape like="Atur…" /></div>
+            <div className={styles.actions}><ButtonShape like="Bayar sesuai nominal" /><ButtonShape like="Atur…" /><ButtonShape like="Lewati" /></div>
           </div>
         ))}
+        </div>
       </div>
     </Shapes>
   );
@@ -118,7 +122,7 @@ export function BillRows() {
 export function DeviceRows() {
   return (
     <Shapes>
-      <span className={`${styles.entry} ${sk.shape}`}><span className={`${styles.entryText} ${sk.ghost}`}><span>Perangkat</span><span className={styles.entryNote}>Terakhir dipakai</span></span></span>
+      <div className={styles.card}><span className={styles.cardRow}><span className={styles.entryText}><Line like="Perangkat" /><Line like="Terakhir dipakai" className={styles.entryNote} /></span></span></div>
     </Shapes>
   );
 }
@@ -128,9 +132,9 @@ export function ReminderShapes() {
   return (
     <Shapes>
       <Line like="Satu notifikasi lembut sehari, tanpa nominal atau data apa pun. Tidak dikirim bila hari itu kamu sudah mencatat." />
-      <span className={styles.pick}><Line like="Nyalakan pengingat harian" /></span>
+      <span className={controls.switch}><Line like="Nyalakan pengingat harian" /><span className={`${controls.track} ${sk.shape}`} /></span>
       <FieldShape label="Jam pengingat" />
-      <div className={styles.row}>{["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((d) => <ChipShape key={d} like={d} />)}</div>
+      <div className={styles.week}>{["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((d) => <ChipShape key={d} like={d} />)}</div>
       <div className={styles.row}><ButtonShape like="Simpan pengingat" /></div>
       <HeadingShape like="Notifikasi di sini" />
       <div className={styles.row}><ButtonShape like="Aktifkan di perangkat ini" /><ButtonShape like="Kirim tes" /></div>

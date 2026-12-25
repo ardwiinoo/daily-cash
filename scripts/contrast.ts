@@ -34,6 +34,7 @@ export function pairs(): Pair[] {
     { fg: "color-focus", bg: "color-bg", min: 3 },
   ];
   for (const n of PALETTE) {
+    p.push({ fg: "color-surface", bg: `${n}-ink`, min: 4.5 }); // selected chip
     p.push({ fg: `${n}-ink`, bg: `${n}-fill`, min: 4.5 }); // chip text
     p.push({ fg: `${n}-ink`, bg: "color-bg", min: 4.5 }); // text on page
     p.push({ fg: `${n}-ink`, bg: "color-bg", min: 3 }); // 1.5px border/line on page

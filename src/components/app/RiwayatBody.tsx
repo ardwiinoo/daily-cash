@@ -7,17 +7,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Field } from "@/components/Field";
+import { Icon } from "@/components/Icon";
+import { MonthNav } from "@/components/MonthNav";
 import { loadAll, loadMonth } from "@/lib/client/entries";
-import { categoryName, sorted } from "@/lib/domain/categories";
-import { dayLabel, monthLabel, previousMonth, todayLocal, addDays, monthRange } from "@/lib/domain/dates";
+import { categoryName } from "@/lib/domain/categories";
+import { dateShort, dayLabel, monthLabel, previousMonth, todayLocal, addDays, monthRange } from "@/lib/domain/dates";
 import { filterEntries, groupByDay, type EntryView } from "@/lib/domain/history";
 import { formatRupiah } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
 import { ArtNote, ArtSearch, Empty } from "./Empty";
+import { type Filter, NO_FILTER } from "./filter";
 import { EntryRows } from "./SkeletonParts";
 import styles from "./app.module.css";
 import { useFirst } from "./useFirst";
 
+const FilterSheet = dynamic(() => import("./FilterSheet").then((m) => m.FilterSheet), { ssr: false });
 const EditSheet = dynamic(() => import("./EditSheet").then((m) => m.EditSheet), { ssr: false });
 
 type Readable = EntryView & { content: NonNullable<EntryView["content"]> };
@@ -35,12 +39,13 @@ export function RiwayatBody() {
   const [progress, setProgress] = useState(0);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<"all" | "in" | "out">("all");
-  const [cat, setCat] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [filtering, setFiltering] = useState(false);
   const [editing, setEditing] = useState<Readable | null>(null);
 
-  const wide = query.trim() !== "" || cat !== "" || from !== "" || to !== "";
+  const { cat, from, to } = filter;
+  const active = [cat, from, to].filter(Boolean).length;
+  const wide = query.trim() !== "" || active > 0;
   const vaultCats = app.vault?.categories;
   const cats = useMemo(() => vaultCats ?? [], [vaultCats]);
 
@@ -78,9 +83,7 @@ export function RiwayatBody() {
   const clearSearch = () => {
     setQuery("");
     setType("all");
-    setCat("");
-    setFrom("");
-    setTo("");
+    setFilter(NO_FILTER);
   };
   const isCurrentMonth = monthRange(month).key === monthRange(today).key;
   const nextMonth = () => setMonth(addDays(monthRange(month).to, 1));
@@ -89,35 +92,34 @@ export function RiwayatBody() {
     <main className={`${styles.page} ${styles.enter}`}>
       <h1 className={styles.title}>Riwayat</h1>
 
-      <Field label="Cari catatan, kategori, atau nominal" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+      <div className={styles.search}>
+        <div className={styles.grow}>
+          <Field label="Cari catatan" placeholder="Isi atau nominal" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+        </div>
+        <Button variant="secondary" className={styles.withIcon} onClick={() => setFiltering(true)}>
+          <Icon name="filter" className={styles.icon} />
+          {active > 0 ? `Filter (${active})` : "Filter"}
+        </Button>
+      </div>
       <div className={styles.row} role="group" aria-label="Jenis">
         <Chip tone="langit" pressed={type === "all"} onClick={() => setType("all")}>Semua</Chip>
         <Chip tone="mawar" pressed={type === "out"} onClick={() => setType("out")}>Keluar</Chip>
         <Chip tone="mint" pressed={type === "in"} onClick={() => setType("in")}>Masuk</Chip>
       </div>
-      <details>
-        <summary className={styles.label}>Filter lain</summary>
-        <div className={styles.col}>
-          <label className={styles.label} htmlFor="f-cat">Kategori</label>
-          <select id="f-cat" className={styles.select} value={cat} onChange={(e) => setCat(e.target.value)}>
-            <option value="">Semua kategori</option>
-            {sorted(cats).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}{c.archived ? " (arsip)" : ""}</option>
-            ))}
-          </select>
-          <Field label="Dari tanggal" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <Field label="Sampai tanggal" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+      {active > 0 ? (
+        <div className={styles.row} role="group" aria-label="Filter aktif">
+          {cat ? <ActiveFilter text={categoryName(cats, cat)} onRemove={() => setFilter({ ...filter, cat: "" })} /> : null}
+          {from ? <ActiveFilter text={`Dari ${dateShort(from)}`} onRemove={() => setFilter({ ...filter, from: "" })} /> : null}
+          {to ? <ActiveFilter text={`Sampai ${dateShort(to)}`} onRemove={() => setFilter({ ...filter, to: "" })} /> : null}
         </div>
-      </details>
+      ) : null}
 
       {wide ? (
         <p className={styles.muted} role="status">{loading ? `Mencari… ${progress} catatan sudah dibuka.` : `Mencari di semua catatan, ${shown.length} cocok.`}</p>
       ) : (
-        <div className={styles.dayhead}>
-          <Button variant="ghost" onClick={() => setMonth(previousMonth(month))} aria-label="Bulan sebelumnya">‹</Button>
+        <MonthNav onPrevious={() => setMonth(previousMonth(month))} onNext={nextMonth} nextDisabled={isCurrentMonth}>
           <h2 className={styles.heading}>{monthLabel(month)}</h2>
-          <Button variant="ghost" onClick={nextMonth} disabled={isCurrentMonth} aria-label="Bulan berikutnya">›</Button>
-        </div>
+        </MonthNav>
       )}
 
       {!app.online ? <p className={styles.notice}>Kamu sedang offline. Yang tampil hanya catatan yang menunggu terkirim.</p> : null}
@@ -143,7 +145,7 @@ export function RiwayatBody() {
       ) : null}
 
       {groups.map((g) => (
-        <section key={g.date} aria-labelledby={`d-${g.date}`}>
+        <section key={g.date} className={styles.day} aria-labelledby={`d-${g.date}`}>
           <div className={styles.dayhead}>
             <h2 id={`d-${g.date}`}>{dayLabel(g.date, today)}</h2>
             <span className={styles.totals}>
@@ -152,12 +154,12 @@ export function RiwayatBody() {
               {g.income > 0 ? `Masuk Rp ${formatRupiah(g.income)}` : ""}
             </span>
           </div>
-          <ul className={styles.list}>
+          <ul className={styles.card}>
             {g.entries.map((e) => {
               if (!isReadable(e))
                 return (
                   <li key={e.id}>
-                    <p className={styles.muted}>Catatan tidak bisa dibuka di perangkat ini.</p>
+                    <p className={`${styles.muted} ${styles.cardRow}`}>Catatan tidak bisa dibuka di perangkat ini.</p>
                   </li>
                 );
               const out = e.content.type === "out";
@@ -182,8 +184,16 @@ export function RiwayatBody() {
       ))}
       </div>
 
+      {filtering ? <FilterSheet value={filter} cats={cats} today={today} onChange={setFilter} onClose={() => setFiltering(false)} /> : null}
       {editing ? <EditSheet entry={editing} onClose={() => setEditing(null)} /> : null}
     </main>
   );
 }
 
+function ActiveFilter({ text, onRemove }: { text: string; onRemove: () => void }) {
+  return (
+    <Chip tone="langit" label={`Hapus filter ${text}`} onClick={onRemove}>
+      <span className={styles.withIcon}>{text}<Icon name="close" className={styles.icon} /></span>
+    </Chip>
+  );
+}

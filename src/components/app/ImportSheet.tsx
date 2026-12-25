@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { FileButton } from "@/components/FileButton";
 import { LazySheet } from "@/components/LazySheet";
 import { useToast } from "@/components/Toast";
 import { nowIso, nowMs } from "@/lib/client/clock";
@@ -57,14 +58,11 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <LazySheet open onClose={onClose} title="Impor CSV">
-      <div className={styles.col}>
+      <div className={styles.form}>
         {step.name === "choose" ? (
           <>
-            <p className={styles.muted}>Pilih file CSV dari ekspor Kas Harian (v2 atau v3). File dibaca di perangkatmu dan dienkripsi sebelum dikirim.</p>
-            <label className={`${styles.label} ${styles.pick}`}>
-              File CSV
-              <input type="file" accept=".csv,text/csv" onChange={(e) => void pick(e.target.files?.[0])} />
-            </label>
+            <p className={styles.muted}>Pakai file CSV dari ekspor Kas Harian (v2 atau v3). File dibaca di perangkatmu dan dienkripsi sebelum dikirim.</p>
+            <FileButton label="Pilih file CSV" accept=".csv,text/csv" onPick={(f) => void pick(f)} />
           </>
         ) : null}
 

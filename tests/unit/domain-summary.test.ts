@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { defaultCategories } from "@/lib/domain/categories";
-import { barRects, donutArcs, groupedRects } from "@/lib/domain/chart";
+import { barShare, dayTicks, donutArcs, sliceTones, slotAt } from "@/lib/domain/chart";
 import type { EntryView } from "@/lib/domain/history";
 import { balance, biggest, categoryShares, dailySeries, monthlySeries, monthTotals, unreadableCount } from "@/lib/domain/summary";
 
@@ -130,16 +130,34 @@ describe("Chart geometry", () => {
   it("Donut: all zero gives nothing", () => {
     expect(donutArcs([0, 0], 50, 50, 40, 25)).toEqual([]);
   });
-  it("Bars scale to the maximum and zero has no height", () => {
-    const r = barRects([0, 50, 100], 90, 40);
-    expect(r.map((x) => x.h)).toEqual([0, 20, 40]);
-    expect(r[2].y).toBe(0);
-    expect(barRects([0, 0], 10, 10).every((x) => x.h === 0)).toBe(true);
+  it("Small amount next to a large one: still at least 2 of 128px, proportional otherwise, and zero has no bar", () => {
+    expect(barShare(1000, 12_500_000) * 128).toBeGreaterThanOrEqual(2);
+    expect(barShare(50, 100)).toBeCloseTo(barShare(100, 100) / 2, 6);
+    expect(barShare(100, 100)).toBeLessThanOrEqual(1);
+    expect([barShare(0, 100), barShare(0, 0)]).toEqual([0, 0]);
   });
-  it("Grouped bars share one scale", () => {
-    const g = groupedRects([[100, 50], [0, 25]], 60, 40);
-    expect(g[0][0].h).toBe(40);
-    expect(g[0][1].h).toBe(20);
-    expect(g[1][1].h).toBe(10);
+  it("Bar values can be read directly: the nearest place for a position, never outside", () => {
+    expect(slotAt(0, 310, 31)).toBe(0);
+    expect(slotAt(45, 310, 31)).toBe(4);
+    expect([slotAt(-20, 310, 31), slotAt(999, 310, 31)]).toEqual([0, 30]);
+  });
+  it("Bars have a scale and labels: the last day of 28 to 31 is labelled", () => {
+    for (const n of [28, 29, 30, 31]) expect(dayTicks(n)).toEqual([1, 8, 15, 22, n]);
+  });
+});
+
+describe("A category keeps its color", () => {
+  const order = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const of = (...ids: string[]) => sliceTones(ids.map((id) => ({ id })), order);
+  it("Rank changes: the same color whatever the order of the slices", () => {
+    expect(of("a", "c")).toEqual([0, 2]);
+    expect(of("c", "a")).toEqual([2, 0]);
+  });
+  it("Two categories with the same preferred color: the later one gets the next free color", () => {
+    expect(of("g", "a", "b")).toEqual([2, 0, 1]);
+    expect(new Set(of("a", "b", "c", "g", "h", "f")).size).toBe(6);
+  });
+  it("The combined slice and entries without a category have their own colors", () => {
+    expect(sliceTones([{ id: "a" }, { id: null }, { id: null, combined: true }], order)).toEqual([0, 7, 6]);
   });
 });

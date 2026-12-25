@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
-import { Field } from "@/components/Field";
+import { Switch } from "@/components/Switch";
+import { TimeField } from "@/components/TimeField";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/client/api";
 import { disableDevice, enableDevice, pushSupported, thisDeviceKey } from "@/lib/client/push";
@@ -122,12 +123,9 @@ export function ReminderCard() {
       ) : (
         <>
           <p className={styles.muted}>Satu notifikasi lembut sehari, tanpa nominal atau data apa pun. Tidak dikirim bila hari itu kamu sudah mencatat.</p>
-          <label className={styles.pick}>
-            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-            <span>Nyalakan pengingat harian</span>
-          </label>
-          <Field label="Jam pengingat" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          <div role="group" aria-label="Hari pengingat" className={styles.row}>
+          <Switch label="Nyalakan pengingat harian" checked={enabled} onChange={setEnabled} />
+          <TimeField label="Jam pengingat" value={time} onChange={setTime} />
+          <div role="group" aria-label="Hari pengingat" className={styles.week}>
             {DAYS.map(([short, full], i) => (
               <span key={short} title={full}>
                 <Chip pressed={hasDay(days, i)} onClick={() => setDays((d) => d ^ (1 << i))} tone="lavender">

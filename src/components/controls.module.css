@@ -1,0 +1,247 @@
+.icon {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* Month or year switcher */
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border: var(--border-hairline) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.round:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-line);
+  cursor: not-allowed;
+}
+
+.monthName {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-decoration-color: var(--lavender-ink);
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+}
+
+/* The field that opens a picker looks like the text fields next to it. */
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger > .icon {
+  color: var(--color-primary);
+}
+
+.placeholder {
+  color: var(--color-text-secondary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: calc(var(--touch-min) + var(--space-1));
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option[aria-selected="true"] {
+  background: var(--lavender-fill);
+  color: var(--lavender-ink);
+  font-weight: var(--font-weight-bold);
+}
+
+.option:focus-visible {
+  outline-offset: calc(-1 * var(--outline-width));
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Seven days need nearly the whole width of a small phone, so the grid uses part of the sheet's padding. */
+.grid {
+  width: calc(100% + 2 * var(--space-3));
+  margin: 0 calc(-1 * var(--space-3));
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.grid th {
+  padding: 0 0 var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.grid td {
+  padding: 0;
+}
+
+.cell {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: var(--border-chip) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cell[aria-current="date"] {
+  border-color: var(--lavender-ink);
+}
+
+.cell[data-on="true"],
+.cell[aria-pressed="true"] {
+  background: var(--lavender-ink);
+  color: var(--color-surface);
+  font-weight: var(--font-weight-bold);
+}
+
+.cell:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cell:focus-visible {
+  outline-offset: calc(-1 * var(--outline-width));
+}
+
+.cell[data-on="true"]:focus-visible,
+.cell[aria-pressed="true"]:focus-visible {
+  outline-color: var(--lavender-fill);
+  outline-offset: calc(-2 * var(--outline-width));
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.time {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-1);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: var(--switch-width);
+  height: var(--space-8);
+  margin: 0;
+  border: var(--border-chip) solid var(--color-text-secondary);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  appearance: none;
+  cursor: pointer;
+  transition: opacity var(--motion-fast) var(--ease);
+}
+
+.track::after {
+  position: absolute;
+  top: calc(var(--space-1) - var(--border-chip));
+  left: var(--space-1);
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-text-secondary);
+  content: "";
+  transition: transform var(--motion-fast) var(--ease);
+}
+
+.track:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.track:checked::after {
+  background: var(--color-surface);
+  transform: translateX(calc(var(--switch-width) - var(--space-8) - var(--border-chip)));
+}
+
+.file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.file:focus-within {
+  outline: var(--outline-width) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
+.hiddenInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

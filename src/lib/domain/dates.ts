@@ -2,8 +2,10 @@
 export const MIN_DATE = "2000-01-01";
 export const MAX_DATE = "2100-12-31";
 
-const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+export const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+export const MONTHS_LONG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
@@ -32,13 +34,42 @@ export const yesterday = (today: string) => addDays(today, -1);
 /** Only today or earlier may be recorded. */
 export const isAllowedDate = (date: string, today: string) => isRealDate(date) && date <= today;
 
+const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/** "Sabtu, 20 Des 2026" */
+export function dateShort(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${WEEKDAYS[weekday(date)]}, ${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** "Sabtu, 20 Desember 2026" */
+export function dateLong(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${WEEKDAYS[weekday(date)]}, ${d} ${MONTHS_LONG[m - 1]} ${y}`;
+}
+
+/** The same day some months away, or that month's last day when it is shorter. */
+export function shiftDate(date: string, months: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + months, 0)).getUTCDate();
+  const t = new Date(Date.UTC(y, m - 1 + months, Math.min(d, last)));
+  return `${pad(t.getUTCFullYear(), 4)}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+
+/** The weeks of the month containing `date`, starting on Sunday; places outside the month are null. */
+export function monthGrid(date: string): (string | null)[][] {
+  const { from, to, key } = monthRange(date);
+  const cells: (string | null)[] = Array.from({ length: weekday(from) }, () => null);
+  for (let d = 1; d <= Number(to.slice(8)); d++) cells.push(`${key}-${pad(d)}`);
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
 /** "Hari ini", "Kemarin", otherwise "Sabtu, 20 Des 2026". */
 export function dayLabel(date: string, today: string): string {
   if (date === today) return "Hari ini";
   if (date === yesterday(today)) return "Kemarin";
-  const [y, m, d] = date.split("-").map(Number);
-  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return `${DAYS[wd]}, ${d} ${MONTHS[m - 1]} ${y}`;
+  return dateShort(date);
 }
 
 /** First and last day of the month containing `date`. */

@@ -2,19 +2,25 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { ChoiceChips } from "@/components/ChoiceChips";
+import { DateField } from "@/components/DateField";
 import { Field } from "@/components/Field";
 import { LazySheet } from "@/components/LazySheet";
+import { SelectField } from "@/components/SelectField";
 import { useToast } from "@/components/Toast";
 import { saveSub } from "@/lib/client/charges";
 import { nowDate } from "@/lib/client/clock";
 import { activeFor, newCategoryId, sorted } from "@/lib/domain/categories";
-import { todayLocal } from "@/lib/domain/dates";
+import { MONTHS_LONG, todayLocal } from "@/lib/domain/dates";
 import { parseDigits } from "@/lib/domain/money";
 import { validateSub, validationText, type Subscription } from "@/lib/domain/subscriptions";
 import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
 
-const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const CYCLES = [
+  { value: "monthly", label: "Tiap bulan" },
+  { value: "yearly", label: "Tiap tahun" },
+] as const;
 
 /** Add, edit, or end a subscription. Changes go to the encrypted vault, so they need a connection. */
 export function SubSheet({ sub, onClose }: { sub: Subscription | null; onClose: () => void }) {
@@ -55,35 +61,15 @@ export function SubSheet({ sub, onClose }: { sub: Subscription | null; onClose: 
 
   return (
     <LazySheet open onClose={onClose} title={sub ? "Ubah langganan" : "Tambah langganan"}>
-      <div className={styles.col}>
+      <div className={styles.form}>
         <Field label="Nama" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         <Field label="Nominal (Rp)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <label className={styles.label} htmlFor="sub-cycle">Berulang</label>
-        <select id="sub-cycle" className={styles.select} value={cycle} onChange={(e) => setCycle(e.target.value as "monthly" | "yearly")}>
-          <option value="monthly">Tiap bulan</option>
-          <option value="yearly">Tiap tahun</option>
-        </select>
-        {cycle === "yearly" ? (
-          <>
-            <label className={styles.label} htmlFor="sub-month">Bulan tagihan</label>
-            <select id="sub-month" className={styles.select} value={month} onChange={(e) => setMonth(e.target.value)}>
-              {MONTHS.map((m, i) => (
-                <option key={m} value={i + 1}>{m}</option>
-              ))}
-            </select>
-          </>
-        ) : null}
+        <ChoiceChips label="Berulang" value={cycle} onChange={setCycle} options={CYCLES} />
+        {cycle === "yearly" ? <SelectField label="Bulan tagihan" value={month} onChange={setMonth} options={MONTHS_LONG.map((m, i) => ({ value: String(i + 1), label: m }))} /> : null}
         <Field label="Tanggal tagihan (1–31)" type="number" inputMode="numeric" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} />
-        <Field label="Mulai" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-        <Field label="Berakhir (boleh kosong)" type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
-        <label className={styles.label} htmlFor="sub-cat">Kategori</label>
-        <select id="sub-cat" className={styles.select} value={cat} onChange={(e) => setCat(e.target.value)}>
-          {sorted(cats)
-            .filter((c) => options.some((o) => o.id === c.id) || c.id === cat)
-            .map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-        </select>
+        <DateField label="Mulai" value={start} onChange={setStart} />
+        <DateField label="Berakhir (boleh kosong)" value={until} min={start} optional placeholder="Tanpa batas" onChange={setUntil} />
+        <SelectField label="Kategori" value={cat} onChange={setCat} options={sorted(cats).filter((c) => options.some((o) => o.id === c.id) || c.id === cat).map((c) => ({ value: c.id, label: c.name }))} />
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}
         <div className={styles.row}>
           <Button onClick={() => save()} disabled={busy}>Simpan</Button>

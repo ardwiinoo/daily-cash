@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, db, newDevice, signIn, signUp } from "./helpers";
+import { axe, db, newDevice, signIn, signUp, pickDate } from "./helpers";
 
 const NOW = new Date("2026-12-12T03:00:00Z"); // 10:00 on 12 December 2026 in Jakarta
 async function nav(page: Page, name: string) {
@@ -23,7 +23,7 @@ async function addSub(page: Page, o: { name: string; amount: string; day: string
   await d.getByLabel("Nama").fill(o.name);
   await d.getByLabel("Nominal (Rp)").fill(o.amount);
   await d.getByLabel("Tanggal tagihan (1–31)").fill(o.day);
-  await d.getByLabel("Mulai").fill(o.start ?? "2026-12-01");
+  await pickDate(d, "Mulai", o.start ?? "2026-12-01");
   await d.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("status")).toContainText("Langganan tersimpan.");
 }
@@ -63,7 +63,7 @@ test.describe("Marking a charge paid creates a real expense record", () => {
     await page.getByRole("button", { name: "Atur pembayaran Netflix Uji" }).click();
     const d = page.getByRole("dialog", { name: "Bayar Netflix Uji" });
     await d.getByLabel("Nominal (Rp)").fill("195000");
-    await d.getByLabel("Tanggal bayar").fill("2026-12-10");
+    await pickDate(d, "Tanggal bayar", "2026-12-10");
     await d.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByRole("heading", { name: /Dibayar · 1 · Rp 195\.000/ })).toBeVisible();
     await expect(page.getByText("Rp 186.000 per bulan")).toBeVisible();

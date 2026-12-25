@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import auth from "@/components/auth/auth.module.css";
+import controls from "@/components/controls.module.css";
 import numpad from "@/components/Numpad.module.css";
 import styles from "./app.module.css";
-import { BillRows, ButtonShape, ChipShape, DeviceRows, EntryRows, FieldShape, Line, ReminderShapes, Shapes, SummaryShapes } from "./SkeletonParts";
+import { BillRows, ButtonShape, ChipShape, DeviceRows, EntryRows, FieldShape, HeadingShape, Line, ReminderShapes, Shapes, SummaryShapes } from "./SkeletonParts";
 import sk from "./skeleton.module.css";
 
 /*
@@ -24,7 +24,7 @@ function Frame({ title, page = styles.page, children }: { title: ReactNode; page
 
 const MonthBar = () => (
   <Shapes>
-    <div className={styles.dayhead}><ButtonShape like="‹" /><Line like="Des 2026" /><ButtonShape like="›" /></div>
+    <div className={controls.nav}><span className={`${controls.round} ${sk.shape}`} /><Line like="Des 2026" /><span className={`${controls.round} ${sk.shape}`} /></div>
   </Shapes>
 );
 
@@ -40,7 +40,7 @@ export function CatatSkeleton() {
           <ButtonShape like="Kelola kategori" />
         </div>
         <div className={styles.row}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>
-        <FieldShape label="Catatan (boleh kosong)" hint="0/200" />
+        <FieldShape label="Catatan (boleh kosong)" />
         <div className={numpad.pad} data-skeleton="numpad">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`${numpad.key} ${sk.shape}`} />)}</div>
         <ButtonShape like="Simpan" />
       </Shapes>
@@ -52,9 +52,8 @@ export function RiwayatSkeleton() {
   return (
     <Frame title={<h1 className={styles.title}>Riwayat</h1>}>
       <Shapes>
-        <FieldShape label="Cari catatan, kategori, atau nominal" />
+        <div className={styles.search}><div className={styles.grow}><FieldShape label="Cari catatan" /></div><ButtonShape like="⋯⋯ Filter" /></div>
         <div className={styles.row}>{["Semua", "Keluar", "Masuk"].map((c) => <ChipShape key={c} like={c} />)}</div>
-        <span className={styles.pick}><Line like="Filter lain" /></span>
       </Shapes>
       <MonthBar />
       <EntryRows />
@@ -82,15 +81,20 @@ export function LanggananSkeleton() {
 
 export function ProfilSkeleton() {
   return (
-    <Frame title={<h1 className={auth.title}>Profil</h1>} page={auth.page}>
+    <Frame title={<h1 className={styles.title}>Profil</h1>}>
       <Shapes>
-        <div className={auth.section}>
-          <Line like="Tentang kamu" className={`${auth.heading} ${sk.fit}`} />
+        <section className={styles.col}>
+          <HeadingShape like="Tentang kamu" />
           <FieldShape label="Namamu" hint="Dipakai untuk sapaan di halaman Catat. Boleh kosong." />
-          <div className={auth.row}>{["Simpan nama", "Kelola kategori", "Ekspor CSV", "Impor CSV", "Lihat panduan"].map((b) => <ButtonShape key={b} like={b} />)}</div>
-        </div>
+          <div className={styles.row}><ButtonShape like="Simpan nama" /></div>
+        </section>
+        <section className={styles.col}>
+          <HeadingShape like="Data dan bantuan" />
+          <div className={styles.card}>{["Kelola kategori", "Ekspor CSV", "Impor CSV", "Lihat panduan"].map((b) => <span key={b} className={styles.entry}><Line like={b} /></span>)}</div>
+          <Line like="File CSV dibuat di perangkatmu dan isinya tidak terenkripsi. Simpan di tempat yang aman." />
+        </section>
       </Shapes>
-      <div className={styles.col}><ReminderShapes /></div>
+      <section className={styles.col}><ReminderShapes /></section>
       <DeviceRows />
     </Frame>
   );
