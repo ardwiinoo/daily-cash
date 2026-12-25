@@ -114,6 +114,16 @@ test.describe("The breakdown reads as a list", () => {
         for (let i = 1; i < 4; i++) expect(row[i].left).toBeGreaterThanOrEqual(row[i - 1].right);
         expect(row[1].height).toBeLessThanOrEqual(50); // two lines at most
       }
+      // Choosing the longest name moves nothing. With 5% wider letters (another machine's font) it still fits.
+      const longest = rows.first().getByRole("button");
+      const name = longest.locator("span").filter({ hasText: /^Kebutuhan rumah tgg$/ });
+      const before = await longest.boundingBox();
+      await longest.click();
+      expect((await longest.boundingBox())!.height).toBe(before!.height);
+      await name.evaluate((e) => (e.style.fontSize = "105%"));
+      expect((await name.boundingBox())!.height).toBeLessThanOrEqual(52);
+      expect(await axe(page)).toEqual([]);
+      await longest.click(); // back to the total
       const ring = (await page.getByRole("img", { name: /Pengeluaran per kategori/ }).boundingBox())!;
       const total = (await page.getByText("Total keluar", { exact: true }).locator("xpath=following-sibling::strong").boundingBox())!;
       expect(total.width).toBeLessThan(ring.width * 0.66);

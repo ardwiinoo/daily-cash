@@ -115,23 +115,26 @@ li:first-child > .legendItem {
 
 button.legendItem { cursor: pointer; }
 
+/* The mark grows into the page's margin, so the text keeps its place and its width. */
 .legendItem[aria-pressed="true"] {
+  width: calc(100% + 2 * var(--space-2));
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
   background: var(--color-accent);
   box-shadow: inset var(--space-1) 0 0 var(--color-primary);
-  padding-left: var(--space-2);
 }
 
-.legendItem[aria-pressed="true"] .legendText { font-weight: var(--font-weight-bold); }
 .legendItem[aria-pressed="true"] .legendPct { color: var(--color-text); }
 
 .legendAmount,
 .legendPct {
+  font-size: var(--font-size-sm); /* leaves room for the longest name in two lines at 320 px */
   text-align: right;
   white-space: nowrap;
 }
 
 .legendAmount { font-weight: var(--font-weight-medium); }
-.legendPct { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.legendPct { color: var(--color-text-secondary); }
 
 .swatch {
   flex: none;
