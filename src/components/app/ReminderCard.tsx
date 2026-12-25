@@ -8,7 +8,9 @@ import { useToast } from "@/components/Toast";
 import { api } from "@/lib/client/api";
 import { disableDevice, enableDevice, pushSupported, thisDeviceKey } from "@/lib/client/push";
 import { hasDay } from "@/lib/domain/reminders";
+import { timed } from "@/lib/client/timed";
 import { useApp } from "./AppProvider";
+import { ReminderShapes } from "./SkeletonParts";
 import styles from "./app.module.css";
 
 type Device = { id: string; key: string; device_label: string | null; created_at: string };
@@ -38,7 +40,7 @@ export function ReminderCard() {
   const supported = pushSupported();
 
   const load = useCallback(async () => {
-    const r = await api<State>("GET", "/api/reminders");
+    const r = await timed(api)<State>("GET", "/api/reminders");
     if (!r.ok) return setNote("Belum bisa memuat pengaturan pengingat. Coba lagi sebentar lagi ya.");
     setS(r.data);
     setEnabled(r.data.enabled);
@@ -114,7 +116,7 @@ export function ReminderCard() {
     <section className={styles.col} aria-labelledby="reminder-h">
       <h2 id="reminder-h" className={styles.heading}>Pengingat harian</h2>
       {s === null ? (
-        <p className={styles.muted}>Memuat…</p>
+        note ? <div className={styles.row}><Button variant="secondary" onClick={() => { setNote(""); void load(); }}>Coba lagi</Button></div> : <ReminderShapes />
       ) : !s.configured ? (
         <p className={styles.muted}>Pengingat belum aktif di server ini. Nanti akan muncul di sini begitu sudah siap.</p>
       ) : (

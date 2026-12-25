@@ -16,6 +16,8 @@ const libs = () => import("@/lib/client/libs");
 /** Past this, something is wrong no matter which step is slow. Leaves room to stay under 20 s on screen. */
 export const START_LIMIT_MS = 18_000;
 
+export const CODE_NOT_LOADED = "Sebagian aplikasi belum termuat. Periksa koneksi, lalu coba lagi ya.";
+
 type Status = "loading" | "ready" | "stuck";
 type Change = Parameters<typeof mutateVault>[1];
 
@@ -62,12 +64,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const again = useRef<() => void>(() => undefined);
 
+  const changeVault = useCallback(
+    async (fn: Change) => {
+      const c = ctxRef.current;
+      if (!c) return { ok: false, reason: "failed" } as const;
+      const { mutateVault } = await libs();
+      const r = await mutateVault(c, fn);
+      if (r.ok) {
+        setVault(r.state.content);
+        await storeRef.current?.setVaultCopy(r.state.blob);
+      }
+      return r;
+    },
+    [],
+  );
+
   const syncNow = useCallback(async () => {
     const c = ctxRef.current;
     const q = storeRef.current;
     if (!c || !q) return;
     clearTimeout(retry.current);
-    const { replay } = await libs();
+    const { replay, sendGuideClosed } = await libs();
+    void sendGuideClosed(changeVault, q).catch(() => undefined);
     const r = await replay(c, q);
     const left = (await q.all()).length;
     setPending(left);
@@ -77,7 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const wait = backoffSeconds(attempt.current++);
       retry.current = setTimeout(() => again.current(), wait * 1000);
     } else attempt.current = 0;
-  }, [toast]);
+  }, [toast, changeVault]);
 
   useEffect(() => {
     again.current = () => void syncNow().catch(() => undefined);
@@ -112,7 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     libs()
       .then(({ startApp, loadKey, indexedDbQueueStore }) => startApp({ http: api, loadKey, store: (storeRef.current ??= indexedDbQueueStore()) }))
       .then(finish)
-      .catch(() => finish({ kind: "stuck", code: "kode", problem: "Sebagian aplikasi belum termuat. Periksa koneksi, lalu coba lagi ya." }));
+      .catch(() => finish({ kind: "stuck", code: "kode", problem: CODE_NOT_LOADED }));
     return () => {
       settled = true;
       clearTimeout(limit);
@@ -138,21 +156,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);
-
-  const changeVault = useCallback(
-    async (fn: Change) => {
-      const c = ctxRef.current;
-      if (!c) return { ok: false, reason: "failed" } as const;
-      const { mutateVault } = await libs();
-      const r = await mutateVault(c, fn);
-      if (r.ok) {
-        setVault(r.state.content);
-        await storeRef.current?.setVaultCopy(r.state.blob);
-      }
-      return r;
-    },
-    [],
-  );
 
   const save = useCallback(
     async (op: QueueOp) => {

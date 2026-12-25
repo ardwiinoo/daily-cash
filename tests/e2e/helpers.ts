@@ -5,7 +5,17 @@ import { Client } from "pg";
 import { e2eAdminUrl } from "./global-setup";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-export const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+/** Waits until no animation has been running for a moment. Skeleton pulses (endless) and the rescue link (waits 18 s) do not count. */
+export const settle = (page: Page) =>
+  page.evaluate(async () => {
+    const running = () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && Number(a.effect?.getComputedTiming().delay) < 1000);
+    for (let quiet = 0; quiet < 3; ) {
+      const now = running();
+      quiet = now.length === 0 ? quiet + 1 : 0;
+      await Promise.all(now.map((a) => a.finished.catch(() => undefined)));
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  });
 export const axe = async (page: Page) => {
   await settle(page);
   return (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
@@ -34,11 +44,35 @@ export async function addInvite(grants = false): Promise<string> {
 /** Sign-up and sign-in both open Catat with its form ready. */
 export async function landOnCatat(page: Page) {
   await page.waitForURL((u) => u.pathname === "/");
-  await expect(page.getByRole("group", { name: "Papan angka" })).toBeVisible();
+  await expect(numpad(page)).toBeVisible();
 }
 
-/** Signs up through the screens and returns the recovery words; ends on /profil. */
+/** The number pad, also while the guide covers it (a modal hides the rest from roles). */
+const numpad = (page: Page) => page.locator('[aria-label="Papan angka"]');
+
+export const GUIDE = "Catat dalam beberapa ketukan";
+export const guide = (page: Page) => page.getByRole("dialog", { name: GUIDE });
+
+/** Closes the guide that greets a new account, and waits until the vault knows. */
+export async function skipGuide(page: Page) {
+  await expect(guide(page)).toBeVisible();
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/vault") && r.request().method() === "PUT" && r.ok());
+  await guide(page).getByRole("button", { name: "Lewati" }).click();
+  await saved;
+}
+
+/** Signs up through the screens, closes the guide, and returns the recovery words; ends on /profil. */
 export async function signUp(page: Page, invite = ""): Promise<string[]> {
+  const words = await register(page, invite);
+  await skipGuide(page);
+  await page.getByRole("link", { name: "Profil" }).click();
+  await page.waitForURL("**/profil");
+  await expect(page.getByRole("button", { name: "Simpan nama" })).toBeVisible();
+  return words;
+}
+
+/** Signs up through the screens and returns the recovery words; ends on Catat with the guide opening by itself. */
+export async function register(page: Page, invite = ""): Promise<string[]> {
   await spoofIp(page);
   await page.goto("/daftar");
   await page.getByLabel("Kode undangan").fill(invite || (await addInvite()));
@@ -51,9 +85,6 @@ export async function signUp(page: Page, invite = ""): Promise<string[]> {
   for (const l of labels) await page.getByLabel(l, { exact: true }).fill(words[Number(l.replace("Kata ke-", "")) - 1]);
   await page.getByRole("button", { name: "Buat akun" }).click();
   await landOnCatat(page);
-  await page.getByRole("link", { name: "Profil" }).click();
-  await page.waitForURL("**/profil");
-  await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
   return words;
 }
 
@@ -90,3 +121,29 @@ export async function record(page: Page, o: { amount: string; category?: string;
   await expect(page.getByRole("status")).toContainText("Tersimpan.");
 }
 
+
+/** The fixed "now" that `fillAccount` data belongs to: 10:00 on 12 December 2026 in Jakarta. */
+export const NOW = new Date("2026-12-12T03:00:00Z");
+
+/** From /profil: imports 30 entries of December 2026 and adds one subscription. Sets the clock to `NOW`. */
+export async function fillAccount(page: Page) {
+  await page.clock.setFixedTime(NOW);
+  await page.goto("/profil");
+  await page.getByRole("button", { name: "Impor CSV" }).click();
+  const d = page.getByRole("dialog", { name: "Impor CSV" });
+  const cats = ["Makan", "Transport", "Hiburan"];
+  const rows = Array.from({ length: 30 }, (_, i) => `2026-12-${String((i % 12) + 1).padStart(2, "0")},${i === 0 ? "masuk,Gaji" : `keluar,${cats[i % 3]}`},${(i + 1) * 1000},catatan ${i + 1}`);
+  const buffer = Buffer.from(["tanggal,jenis,kategori,jumlah,catatan", ...rows, ""].join("\n"), "utf8");
+  await d.locator('input[type="file"]').setInputFiles({ name: "kas.csv", mimeType: "text/csv", buffer });
+  await d.getByRole("button", { name: "Impor 30 catatan" }).click();
+  await expect(d.getByText(/Selesai\. 30 catatan ditambahkan/)).toBeVisible();
+  await page.goto("/langganan");
+  await page.getByRole("button", { name: "Tambah langganan" }).click();
+  const sub = page.getByRole("dialog", { name: "Tambah langganan" });
+  await sub.getByLabel("Nama").fill("Netflix Uji");
+  await sub.getByLabel("Nominal (Rp)").fill("186000");
+  await sub.getByLabel("Tanggal tagihan (1–31)").fill("5");
+  await sub.getByLabel("Mulai").fill("2026-12-01");
+  await sub.getByRole("button", { name: "Simpan" }).click();
+  await expect(page.getByRole("status")).toContainText("Langganan tersimpan.");
+}

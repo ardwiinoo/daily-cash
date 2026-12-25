@@ -13,6 +13,11 @@ describe("All styling goes through tokens", () => {
     const kinds = scanText("a.css", "a{padding: 12px; font-size: 1rem}").map((v) => v.kind);
     expect(kinds).toEqual(expect.arrayContaining(["px", "font-size"]));
   });
+  it("Motion respects user preference: a literal duration outside tokens is reported with file and line", () => {
+    expect(scanText("b.css", ".a {\n  animation: enter 200ms;\n}")).toEqual([{ file: "b.css", line: 2, kind: "duration" }]);
+    expect(scanText("b.css", ".a { transition: opacity .2s; }").map((v) => v.kind)).toEqual(["duration"]);
+    expect(scanText("b.css", ".a { animation: enter var(--motion-base); }")).toEqual([]);
+  });
   it("allows var() usage", () => {
     expect(scanText("a.css", "a{color: var(--color-text); font-size: var(--font-size-md)}")).toEqual([]);
   });

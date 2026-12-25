@@ -1,0 +1,97 @@
+import type { ReactNode } from "react";
+import auth from "@/components/auth/auth.module.css";
+import numpad from "@/components/Numpad.module.css";
+import styles from "./app.module.css";
+import { BillRows, ButtonShape, ChipShape, DeviceRows, EntryRows, FieldShape, Line, ReminderShapes, Shapes, SummaryShapes } from "./SkeletonParts";
+import sk from "./skeleton.module.css";
+
+/*
+ * What the server sends for each signed-in screen, and what Next prefetches for the tabs. Titles are real text;
+ * nothing here depends on the person.
+ */
+
+function Frame({ title, page = styles.page, children }: { title: ReactNode; page?: string; children: ReactNode }) {
+  return (
+    <main className={page} aria-busy="true">
+      {title}
+      <p role="status" className={styles.sr}>Sedang memuat</p>
+      {children}
+      {/* Works without scripts: CSS reveals it late, in case the app's code never runs. */}
+      <a href="?" className={styles.rescue}>Coba lagi</a>
+    </main>
+  );
+}
+
+const MonthBar = () => (
+  <Shapes>
+    <div className={styles.dayhead}><ButtonShape like="‹" /><Line like="Des 2026" /><ButtonShape like="›" /></div>
+  </Shapes>
+);
+
+export function CatatSkeleton() {
+  // The greeting depends on the device's clock and the name, so the server only keeps its place.
+  return (
+    <Frame title={<h1 className={styles.title}><span className={styles.sr}>Catat</span><span className={sk.group} aria-hidden="true"><Line like="Selamat pagi" /></span></h1>}>
+      <Shapes>
+        <div className={styles.row}><ChipShape like="Keluar" /><ChipShape like="Masuk" /></div>
+        <span className={`${styles.amount} ${sk.shape}`}><span className={sk.ghost}>Rp 0</span></span>
+        <div className={styles.row}>
+          {["Makan", "Transport", "Belanja", "Tagihan", "Hiburan", "Kesehatan", "Lainnya"].map((c) => <ChipShape key={c} like={c} />)}
+          <ButtonShape like="Kelola kategori" />
+        </div>
+        <div className={styles.row}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>
+        <FieldShape label="Catatan (boleh kosong)" hint="0/200" />
+        <div className={numpad.pad} data-skeleton="numpad">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`${numpad.key} ${sk.shape}`} />)}</div>
+        <ButtonShape like="Simpan" />
+      </Shapes>
+    </Frame>
+  );
+}
+
+export function RiwayatSkeleton() {
+  return (
+    <Frame title={<h1 className={styles.title}>Riwayat</h1>}>
+      <Shapes>
+        <FieldShape label="Cari catatan, kategori, atau nominal" />
+        <div className={styles.row}>{["Semua", "Keluar", "Masuk"].map((c) => <ChipShape key={c} like={c} />)}</div>
+        <span className={styles.pick}><Line like="Filter lain" /></span>
+      </Shapes>
+      <MonthBar />
+      <EntryRows />
+    </Frame>
+  );
+}
+
+export function RingkasanSkeleton() {
+  return (
+    <Frame title={<h1 className={styles.title}>Ringkasan</h1>}>
+      <MonthBar />
+      <SummaryShapes />
+    </Frame>
+  );
+}
+
+export function LanggananSkeleton() {
+  return (
+    <Frame title={<h1 className={styles.title}>Langganan</h1>}>
+      <p className={styles.muted}>Tagihan baru memotong saldo setelah kamu menandainya dibayar.</p>
+      <BillRows />
+    </Frame>
+  );
+}
+
+export function ProfilSkeleton() {
+  return (
+    <Frame title={<h1 className={auth.title}>Profil</h1>} page={auth.page}>
+      <Shapes>
+        <div className={auth.section}>
+          <Line like="Tentang kamu" className={`${auth.heading} ${sk.fit}`} />
+          <FieldShape label="Namamu" hint="Dipakai untuk sapaan di halaman Catat. Boleh kosong." />
+          <div className={auth.row}>{["Simpan nama", "Kelola kategori", "Ekspor CSV", "Impor CSV", "Lihat panduan"].map((b) => <ButtonShape key={b} like={b} />)}</div>
+        </div>
+      </Shapes>
+      <div className={styles.col}><ReminderShapes /></div>
+      <DeviceRows />
+    </Frame>
+  );
+}

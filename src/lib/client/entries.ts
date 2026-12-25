@@ -5,6 +5,7 @@ import type { EntryView } from "@/lib/domain/history";
 import { monthRange } from "@/lib/domain/dates";
 import type { QueueOp } from "@/lib/domain/queue";
 import { KEY_VERSION, type Ctx } from "./ctx";
+import { timed } from "./timed";
 
 export type NewEntry = Omit<EntryContent, "v">;
 
@@ -37,16 +38,17 @@ type Page = { items: Item[]; next_cursor: string | null };
 
 export type Fetched = { ok: true; items: Item[] } | { ok: false; reason: "network" | "failed" };
 
-/** Every page of a range (500 per request). */
+/** Every page of a range (500 per request). Each request is given up after 10 seconds, so no screen waits forever. */
 export async function fetchRange(ctx: Ctx, from?: string, to?: string, onPage?: (n: number) => void): Promise<Fetched> {
   const items: Item[] = [];
+  const http = timed(ctx.http);
   let cursor: string | null = null;
   do {
     const q = new URLSearchParams({ limit: "500" });
     if (from) q.set("from", from);
     if (to) q.set("to", to);
     if (cursor) q.set("cursor", cursor);
-    const r = await ctx.http<Page>("GET", `/api/entries?${q}`);
+    const r = await http<Page>("GET", `/api/entries?${q}`);
     if (!r.ok) return { ok: false, reason: r.status === 0 ? "network" : "failed" };
     items.push(...r.data.items);
     onPage?.(items.length);

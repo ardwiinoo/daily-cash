@@ -8,18 +8,24 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import dynamic from "next/dynamic";
 import { useApp } from "@/components/app/AppProvider";
+import { DeviceRows, ReminderShapes } from "@/components/app/SkeletonParts";
+import { useGuide } from "@/components/app/useGuide";
 import appStyles from "@/components/app/app.module.css";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/client/api";
 import { forgetKey, signOut } from "@/lib/client/leave";
 import { toSignIn, toSignUp } from "@/lib/client/navigate";
 import { erase } from "@/lib/client/erase";
+import { timed } from "@/lib/client/timed";
 import { todayLocal } from "@/lib/domain/dates";
+import { withGuideSeen } from "@/lib/domain/guide";
 
 const ProfileSheets = dynamic(() => import("./ProfileSheets").then((m) => m.ProfileSheets), { ssr: false });
-const ReminderCard = dynamic(() => import("@/components/app/ReminderCard").then((m) => m.ReminderCard), { ssr: false });
+const ReminderCard = dynamic(() => import("@/components/app/ReminderCard").then((m) => m.ReminderCard), { ssr: false, loading: () => <section className={appStyles.col} aria-busy="true"><ReminderShapes /></section> });
 const ImportSheet = dynamic(() => import("@/components/app/ImportSheet").then((m) => m.ImportSheet), { ssr: false });
 const CategorySheet = dynamic(() => import("@/components/app/CategorySheet").then((m) => m.CategorySheet), { ssr: false });
+
+const read = timed(api);
 
 type Device = { id: string; device_label: string; created_at: string; last_used_at: string; current: boolean };
 type Invite = { created_at: string; expires_at: string; used: boolean };
@@ -27,13 +33,16 @@ type Sheet = null | "data" | "account" | "invite" | "cat" | "import";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
-function Body() {
+/** Profil: name, data, reminders, devices, invites, and deletion. */
+export function ProfileBody() {
   const router = useRouter();
   const toast = useToast();
   const app = useApp();
   const [name, setName] = useState("");
   const [exporting, setExporting] = useState(false);
-  const [devices, setDevices] = useState<Device[]>([]);
+  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const guide = useGuide();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -42,15 +51,17 @@ function Body() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [s, d] = await Promise.all([api<{ is_owner: boolean }>("GET", "/api/auth/session"), api<{ sessions: Device[] }>("GET", "/api/sessions")]);
-    if (!s.ok) {
+    const [s, d] = await Promise.all([read<{ is_owner: boolean }>("GET", "/api/auth/session"), read<{ sessions: Device[] }>("GET", "/api/sessions")]);
+    if (!s.ok && s.status === 401) {
       router.replace("/masuk");
       return;
     }
-    setIsOwner(s.data.is_owner);
+    setFailed(!s.ok || !d.ok);
     if (d.ok) setDevices(d.data.sessions);
+    if (!s.ok) return;
+    setIsOwner(s.data.is_owner);
     if (s.data.is_owner) {
-      const i = await api<{ invites: Invite[] }>("GET", "/api/invites");
+      const i = await read<{ invites: Invite[] }>("GET", "/api/invites");
       if (i.ok) setInvites(i.data.invites);
     }
   }, [router]);
@@ -122,7 +133,7 @@ function Body() {
       await forgetKey();
       toSignUp();
     } else {
-      await app.changeVault((v) => ({ ok: true, value: v })); // a fresh start: default categories again
+      await app.changeVault((v) => ({ ok: true, value: withGuideSeen(v) })); // a fresh start: default categories again, but not the guide
       toast("Semua data sudah dihapus.");
     }
   }
@@ -141,7 +152,7 @@ function Body() {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${appStyles.enter}`}>
       <h1 className={styles.title}>Profil</h1>
 
       <section className={styles.section} aria-labelledby="me-h">
@@ -152,6 +163,7 @@ function Body() {
           <Button variant="secondary" onClick={() => setSheet("cat")}>Kelola kategori</Button>
           <Button variant="secondary" onClick={exportCsv} disabled={exporting}>Ekspor CSV</Button>
           <Button variant="secondary" onClick={() => setSheet("import")}>Impor CSV</Button>
+          <Button variant="secondary" onClick={guide.open}>Lihat panduan</Button>
         </div>
         <p className={appStyles.muted}>File CSV dibuat di perangkatmu dan isinya tidak terenkripsi. Simpan di tempat yang aman.</p>
       </section>
@@ -160,8 +172,15 @@ function Body() {
 
       <section className={styles.section} aria-labelledby="devices-h">
         <h2 id="devices-h" className={styles.heading}>Perangkat aktif</h2>
+        {devices === null && !failed ? <DeviceRows /> : null}
+        {failed ? (
+          <div className={appStyles.col}>
+            <p role="alert" className={appStyles.error}>Belum bisa memuat daftar perangkat. Coba lagi sebentar lagi ya.</p>
+            <div className={styles.row}><Button variant="secondary" onClick={() => { setFailed(false); void load(); }}>Coba lagi</Button></div>
+          </div>
+        ) : null}
         <ul className={styles.list}>
-          {devices.map((d) => (
+          {(devices ?? []).map((d) => (
             <li key={d.id} className={styles.item}>
               <div>
                 <strong>{d.device_label}</strong> {d.current ? <span className={styles.badge}>Perangkat ini</span> : null}
@@ -213,6 +232,7 @@ function Body() {
         </div>
       </section>
 
+      {guide.sheet}
       {sheet === "cat" ? <CategorySheet onClose={close} /> : null}
       {sheet === "import" ? <ImportSheet onClose={close} /> : null}
       {sheet && sheet !== "cat" && sheet !== "import" ? (
@@ -220,8 +240,4 @@ function Body() {
       ) : null}
     </main>
   );
-}
-
-export function ProfileClient() {
-  return <Body />;
 }

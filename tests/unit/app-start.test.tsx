@@ -8,9 +8,12 @@ vi.mock("@/lib/client/navigate", () => ({ toSignIn: h.toSignIn }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 import { AppShell } from "@/components/app/AppShell";
+import { Screen } from "@/components/app/Screen";
+import { screenSource } from "@/components/app/screen-source";
 
 const ready = { kind: "ready", ctx: {}, vault: { subs: [], skips: {} }, pending: 0 } as unknown as Start;
-const show = () => render(<AppShell><p>isi layar</p></AppShell>);
+const Body = () => <p>isi layar</p>;
+const show = (get: () => Promise<typeof Body> = async () => Body) => render(<AppShell><Screen source={screenSource(get)} skeleton={<p>kerangka</p>} /></AppShell>);
 const flush = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
@@ -44,6 +47,29 @@ describe("Loading never hangs", () => {
     late(ready);
     await flush();
     expect(screen.queryByText("isi layar")).toBeNull();
+  });
+
+  it("Shows the skeleton until both the start and the screen's code are there", async () => {
+    let code: (b: typeof Body) => void = () => undefined;
+    h.startApp.mockResolvedValue(ready);
+    show(() => new Promise((r) => (code = r)));
+    await flush(1_000);
+    expect(screen.getByText("kerangka")).toBeTruthy();
+    code(Body);
+    await flush();
+    expect(screen.getByText("isi layar")).toBeTruthy();
+    expect(screen.queryByText("kerangka")).toBeNull();
+  });
+
+  it("A screen's code that fails or never arrives ends on the error screen", async () => {
+    h.startApp.mockResolvedValue(ready);
+    for (const get of [async () => Promise.reject(new Error("x")), () => new Promise<typeof Body>(() => undefined)]) {
+      show(get);
+      await flush(19_000);
+      expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
+      expect(screen.getByText("Kode: kode")).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("Shows the reason and code of a failed step", async () => {

@@ -46,6 +46,8 @@ See proposal.md for motivation. What shapes the approach:
 
 11. **The rescue link stays.** The scriptless "Coba lagi" that appears at 18 s moves from the gate into the skeleton wrapper, so the guarantee "Loading never hangs" is unchanged.
 
+12. **Category breakdown: ring above, rows below.** Next to the ring, a phone leaves about 140 px for a name, an amount, and a share, so names broke into single letters. Rows below the ring use the full width at every size. The ring becomes slightly thinner so the total fits inside. Chart animation stays in `grafik-beranimasi`.
+
 ## Security impact
 
 - Data shape: one optional boolean inside the encrypted vault. Older releases keep it untouched. The server sees one more vault write and a blob that is a few bytes longer; it cannot read why.

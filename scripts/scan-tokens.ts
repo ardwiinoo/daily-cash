@@ -1,11 +1,13 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-export type Violation = { file: string; line: number; kind: "hex" | "px" | "font-size" | "color-fn" };
+export type Violation = { file: string; line: number; kind: "hex" | "px" | "font-size" | "color-fn" | "duration" };
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 const PX = /(?<![\w-])-?\d*\.?\d+px\b/;
 const FONT_SIZE = /font-size\s*:\s*(?!var\()\S/;
+/** A literal time in a stylesheet, such as `200ms` or `.2s`. */
+const DURATION = /(?<![\w.-])\d*\.?\d+m?s\b/;
 const COLOR_FN = /\b(?:rgb|rgba|hsl|hsla)\(/;
 
 /** Scan one file's text. Lines carrying a `token-ok` comment are exempt. */
@@ -18,6 +20,7 @@ export function scanText(file: string, text: string): Violation[] {
     if (COLOR_FN.test(line)) add("color-fn");
     if (PX.test(line)) add("px");
     if (FONT_SIZE.test(line)) add("font-size");
+    if (file.endsWith(".css") && DURATION.test(line)) add("duration");
   });
   return out;
 }

@@ -11,6 +11,7 @@ The app now opens reliably, but it opens on a line of plain text, swaps screens 
 - Tapping a tab shows the next screen's skeleton at once instead of waiting for the server.
 - One set of motion rules (duration, easing, stagger) as tokens, removed entirely under reduced motion.
 - A four-step guide, shown once, skippable at any step, and available again from Profil. It includes how to install the app on the home screen.
+- "Pengeluaran per kategori" in Ringkasan is laid out again: the total inside the ring, and a full-width legend with aligned amounts and shares. The names were squeezed to one letter per line on phones.
 - Friendly empty states with a small drawing and one action in Catat, Riwayat, Ringkasan, and Langganan.
 
 Out of scope: chart animation (`grafik-beranimasi`); tablet and desktop layout, button feedback, and typography (`ui-responsif`); dark mode; opening another screen while offline; database or API changes.
@@ -24,6 +25,7 @@ Prerequisites: `perbaiki-muat-awal` (merged), which provides the bounded start a
 - `app-shell`: the frame around every signed-in screen: what is visible before content is ready, how content replaces it, and how screens change.
 - `onboarding`: the short guide for new people, when it appears, and how the app remembers that it was seen.
 - `empty-states`: what each screen says and offers when there is nothing to show yet.
+- `category-breakdown`: how the share of each category is laid out so that it can be read on a phone.
 
 ### Modified Capabilities
 

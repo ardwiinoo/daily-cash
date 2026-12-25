@@ -37,13 +37,88 @@
   color: var(--color-primary);
   font-weight: var(--font-weight-medium);
   visibility: hidden;
-  animation: rescue 1ms 18s forwards;
+  animation: rescue 1ms 18s forwards; /* token-ok: a safety net, not a motion */
 }
 
 @keyframes rescue {
   to {
     visibility: visible;
   }
+}
+
+/*
+ * Entrance of a screen: everything except the title (already visible in the skeleton) fades and slides in,
+ * one after another for the first six. No fill after the end, so no transform stays behind.
+ */
+.enter > :not(h1, dialog, .region),
+.enter > .first > * {
+  animation: enter var(--motion-slow) var(--ease) calc(var(--i) * var(--motion-stagger)) backwards;
+}
+
+.enter > :nth-child(n),
+.first > :nth-child(n) { --i: 5; }
+.enter > :nth-child(1),
+.first > :nth-child(1) { --i: 0; }
+.enter > :nth-child(2),
+.first > :nth-child(2) { --i: 1; }
+.enter > :nth-child(3),
+.first > :nth-child(3) { --i: 2; }
+.enter > :nth-child(4),
+.first > :nth-child(4) { --i: 3; }
+.enter > :nth-child(5),
+.first > :nth-child(5) { --i: 4; }
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-slide));
+  }
+}
+
+/* The part of a screen that waits for data. `first` is only there while the first data enters. */
+.region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter > :not(h1, dialog, .region),
+  .enter > .first > * {
+    animation: none;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.empty > h2,
+.empty > p {
+  margin: 0;
+}
+
+.art {
+  width: var(--art-small);
+  height: var(--art-small);
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-5);
+  border: var(--border-chip) solid var(--color-primary);
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
 }
 
 .notice {

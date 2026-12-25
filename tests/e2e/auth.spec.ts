@@ -1,36 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { Client } from "pg";
-import { e2eAdminUrl } from "./global-setup";
-import { landOnCatat } from "./helpers";
-
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-const axe = async (page: Page) => {
-  await settle(page);
-  return (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
-};
-
-const randomIp = () => `10.${randomBytes(1)[0]}.${randomBytes(1)[0]}.${randomBytes(1)[0]}`;
-const spoofIp = (page: Page) => page.context().setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
-
-async function db<T>(fn: (c: Client) => Promise<T>): Promise<T> {
-  const c = new Client({ connectionString: e2eAdminUrl() });
-  await c.connect();
-  try {
-    return await fn(c);
-  } finally {
-    await c.end();
-  }
-}
-
-async function addInvite(grants = false): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
-  const hash = createHash("sha256").update(token).digest("hex");
-  await db((c) => c.query("insert into invites (token_hash, expires_at, grants_owner) values ($1, now() + interval '7 days', $2)", [hash, grants]));
-  return token;
-}
+import { expect, test, type Page } from "@playwright/test";
+import { addInvite, axe, db, newDevice, signIn, signUp, spoofIp } from "./helpers";
 
 /** Collects CSP violations reported by the page. */
 async function watchCsp(page: Page) {
@@ -40,38 +9,6 @@ async function watchCsp(page: Page) {
   });
 }
 const violations = (page: Page) => page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
-
-async function signUp(page: Page, invite: string): Promise<string[]> {
-  await spoofIp(page);
-  await page.goto("/daftar");
-  await page.getByLabel("Kode undangan").fill(invite);
-  await page.getByRole("button", { name: "Lanjut" }).click();
-  const list = page.getByRole("list", { name: "Frasa pemulihan" });
-  await expect(list).toBeVisible();
-  const words = (await list.getByRole("listitem").allTextContents()).map((t) => t.replace(/^\s*\d+\.\s*/, "").trim());
-  expect(words).toHaveLength(12);
-  await page.getByRole("button", { name: "Sudah kutulis" }).click();
-  const labels = await page.locator("label", { hasText: /^Kata ke-\d+$/ }).allTextContents();
-  expect(labels).toHaveLength(3);
-  for (const l of labels) await page.getByLabel(l, { exact: true }).fill(words[Number(l.replace("Kata ke-", "")) - 1]);
-  await page.getByRole("button", { name: "Buat akun" }).click();
-  await landOnCatat(page);
-  await page.getByRole("link", { name: "Profil" }).click();
-  await page.waitForURL("**/profil");
-  return words;
-}
-
-async function signIn(page: Page, words: string[]) {
-  await spoofIp(page);
-  await page.goto("/masuk");
-  await page.getByLabel("Frasa pemulihan").fill(words.join(" "));
-  await page.getByRole("button", { name: "Masuk" }).click();
-  await landOnCatat(page);
-  await page.getByRole("link", { name: "Profil" }).click();
-  await page.waitForURL("**/profil");
-}
-
-const newDevice = (browser: Browser) => browser.newContext({ baseURL: "http://127.0.0.1:3003", timezoneId: "Asia/Jakarta", locale: "id-ID" });
 
 const storedKey = (page: Page) =>
   page.evaluate(
