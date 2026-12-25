@@ -5,6 +5,6 @@ import { SignUpFlow } from "./SignUpFlow";
 export const metadata = { title: "Buat akun · Kas Harian" };
 
 export default async function Page() {
-  if (await currentSession()) redirect("/profil");
+  if (await currentSession()) redirect("/");
   return <SignUpFlow />;
 }

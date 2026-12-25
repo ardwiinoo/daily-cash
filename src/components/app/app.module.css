@@ -28,6 +28,24 @@
   color: var(--color-text-secondary);
 }
 
+/* Hidden (also from focus and screen readers) until the app is clearly not going to start. */
+.rescue {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+  visibility: hidden;
+  animation: rescue 1ms 18s forwards;
+}
+
+@keyframes rescue {
+  to {
+    visibility: visible;
+  }
+}
+
 .notice {
   margin: 0;
   padding: var(--space-3) var(--space-4);

@@ -12,6 +12,7 @@ import appStyles from "@/components/app/app.module.css";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/client/api";
 import { forgetKey, signOut } from "@/lib/client/leave";
+import { toSignIn, toSignUp } from "@/lib/client/navigate";
 import { erase } from "@/lib/client/erase";
 import { todayLocal } from "@/lib/domain/dates";
 
@@ -99,7 +100,7 @@ function Body() {
   async function leave(everywhere: boolean) {
     setBusy(true);
     await signOut(everywhere);
-    router.replace("/masuk");
+    toSignIn();
   }
 
   async function revoke(id: string) {
@@ -119,7 +120,7 @@ function Body() {
     close();
     if (kind === "account") {
       await forgetKey();
-      router.replace("/daftar");
+      toSignUp();
     } else {
       await app.changeVault((v) => ({ ok: true, value: v })); // a fresh start: default categories again
       toast("Semua data sudah dihapus.");

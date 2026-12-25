@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { signIn } from "@/lib/client/auth";
 
-export function SignInForm() {
+export function SignInForm({ keyMissing = false }: { keyMissing?: boolean }) {
   const router = useRouter();
   const [phrase, setPhrase] = useState("");
   const [error, setError] = useState("");
@@ -21,7 +21,7 @@ export function SignInForm() {
     setBusy(false);
     if (r.ok) {
       setPhrase("");
-      router.replace("/profil");
+      router.replace("/");
       return;
     }
     setError(
@@ -29,7 +29,9 @@ export function SignInForm() {
         ? "Terlalu banyak percobaan. Coba lagi sebentar lagi."
         : r.reason === "network"
           ? "Tidak ada sambungan. Coba lagi saat sinyal membaik."
-          : "Frasa belum cocok. Coba periksa lagi tiap kata.",
+          : r.reason === "key_not_saved"
+            ? "Kunci belum bisa disimpan di perangkat ini. Coba lagi, atau pakai jendela biasa (bukan mode penyamaran)."
+            : "Frasa belum cocok. Coba periksa lagi tiap kata.",
     );
   }
 
@@ -37,6 +39,7 @@ export function SignInForm() {
     <main className={styles.page}>
       <h1 className={styles.title}>Masuk</h1>
       <form className={styles.form} onSubmit={submit}>
+        {keyMissing ? <p className={styles.notice} role="status">Kunci di perangkat ini tidak ada. Masuk lagi dengan frasamu ya.</p> : null}
         <p className={styles.lead}>Ketik 12 kata pemulihanmu, dipisah spasi.</p>
         <Field
           label="Frasa pemulihan"

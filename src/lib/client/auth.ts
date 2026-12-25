@@ -3,8 +3,9 @@ import { importEncKey } from "@/lib/crypto/envelope";
 import { saveKey } from "@/lib/crypto/key-store";
 import { isValidPhrase, loadWordlist, phraseToEntropy } from "@/lib/crypto/phrase";
 import { api, deviceLabel } from "./api";
+import { NETWORK_MS, STORAGE_MS, within } from "./within";
 
-export type AuthOutcome = { ok: true; userId: string; isOwner: boolean } | { ok: false; reason: "invalid_phrase" | "failed" | "limited" | "network"; retryAfter?: number };
+export type AuthOutcome = { ok: true; userId: string; isOwner: boolean } | { ok: false; reason: "invalid_phrase" | "failed" | "limited" | "network" | "key_not_saved"; retryAfter?: number };
 
 /** Derives the keys, keeps only a non-extractable CryptoKey, and wipes the raw bytes. */
 async function keepKey(entropy: Uint8Array<ArrayBuffer>) {
@@ -24,6 +25,18 @@ function outcome(r: Awaited<ReturnType<typeof api<Reply>>>): AuthOutcome {
   return { ok: false, reason: "failed" };
 }
 
+/** The server said yes. Without the key on this device the session is useless, so it is ended again. */
+async function keepOnDevice(out: AuthOutcome, key: CryptoKey): Promise<AuthOutcome> {
+  if (!out.ok) return out;
+  try {
+    await within(saveKey(key), STORAGE_MS);
+    return out;
+  } catch {
+    await within(api("POST", "/api/auth/logout"), NETWORK_MS).catch(() => undefined);
+    return { ok: false, reason: "key_not_saved" };
+  }
+}
+
 export async function signUp(invite: string, phrase: string): Promise<AuthOutcome> {
   const list = await loadWordlist();
   if (!isValidPhrase(phrase, list)) return { ok: false, reason: "invalid_phrase" };
@@ -36,9 +49,7 @@ export async function signUp(invite: string, phrase: string): Promise<AuthOutcom
     tz,
     device_label: deviceLabel(),
   });
-  const out = outcome(r);
-  if (out.ok) await saveKey(cryptoKey);
-  return out;
+  return keepOnDevice(outcome(r), cryptoKey);
 }
 
 export type InviteCheck = "ok" | "invalid" | "limited" | "network";
@@ -61,9 +72,7 @@ export async function signIn(phrase: string): Promise<AuthOutcome> {
     auth_secret: keys.authSecret,
     device_label: deviceLabel(),
   });
-  const out = outcome(r);
-  if (out.ok) await saveKey(cryptoKey);
-  return out;
+  return keepOnDevice(outcome(r), cryptoKey);
 }
 
 export { forgetKey, signOut } from "./leave";

@@ -31,6 +31,12 @@ export async function addInvite(grants = false): Promise<string> {
   return token;
 }
 
+/** Sign-up and sign-in both open Catat with its form ready. */
+export async function landOnCatat(page: Page) {
+  await page.waitForURL((u) => u.pathname === "/");
+  await expect(page.getByRole("group", { name: "Papan angka" })).toBeVisible();
+}
+
 /** Signs up through the screens and returns the recovery words; ends on /profil. */
 export async function signUp(page: Page, invite = ""): Promise<string[]> {
   await spoofIp(page);
@@ -44,6 +50,8 @@ export async function signUp(page: Page, invite = ""): Promise<string[]> {
   const labels = await page.locator("label", { hasText: /^Kata ke-\d+$/ }).allTextContents();
   for (const l of labels) await page.getByLabel(l, { exact: true }).fill(words[Number(l.replace("Kata ke-", "")) - 1]);
   await page.getByRole("button", { name: "Buat akun" }).click();
+  await landOnCatat(page);
+  await page.getByRole("link", { name: "Profil" }).click();
   await page.waitForURL("**/profil");
   await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
   return words;
@@ -54,6 +62,8 @@ export async function signIn(page: Page, words: string[]) {
   await page.goto("/masuk");
   await page.getByLabel("Frasa pemulihan").fill(words.join(" "));
   await page.getByRole("button", { name: "Masuk" }).click();
+  await landOnCatat(page);
+  await page.getByRole("link", { name: "Profil" }).click();
   await page.waitForURL("**/profil");
 }
 

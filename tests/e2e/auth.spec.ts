@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { e2eAdminUrl } from "./global-setup";
+import { landOnCatat } from "./helpers";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
@@ -54,6 +55,8 @@ async function signUp(page: Page, invite: string): Promise<string[]> {
   expect(labels).toHaveLength(3);
   for (const l of labels) await page.getByLabel(l, { exact: true }).fill(words[Number(l.replace("Kata ke-", "")) - 1]);
   await page.getByRole("button", { name: "Buat akun" }).click();
+  await landOnCatat(page);
+  await page.getByRole("link", { name: "Profil" }).click();
   await page.waitForURL("**/profil");
   return words;
 }
@@ -63,6 +66,8 @@ async function signIn(page: Page, words: string[]) {
   await page.goto("/masuk");
   await page.getByLabel("Frasa pemulihan").fill(words.join(" "));
   await page.getByRole("button", { name: "Masuk" }).click();
+  await landOnCatat(page);
+  await page.getByRole("link", { name: "Profil" }).click();
   await page.waitForURL("**/profil");
 }
 
