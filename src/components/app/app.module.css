@@ -175,3 +175,11 @@
   flex: 1;
   min-width: 0;
 }
+
+/* A checkbox or file picker with its text: the whole label is the touch target. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}

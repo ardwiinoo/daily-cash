@@ -5,7 +5,7 @@ import { Client } from "pg";
 import { e2eAdminUrl } from "./global-setup";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-export const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+export const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 export const axe = async (page: Page) => {
   await settle(page);
   return (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;

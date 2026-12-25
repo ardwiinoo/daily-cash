@@ -3,17 +3,21 @@ import { connection } from "next/server";
 import { Inter } from "next/font/google";
 import "../styles/tokens.css";
 import "../styles/base.css";
+import { BRAND } from "./manifest";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Kas Harian",
   description: "Pencatat uang harian",
+  icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Kas Harian", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: BRAND.theme,
 };
 
 // The CSP nonce is created per request, so every page renders dynamically.

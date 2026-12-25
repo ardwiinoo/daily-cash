@@ -120,7 +120,7 @@ export function ReminderCard() {
       ) : (
         <>
           <p className={styles.muted}>Satu notifikasi lembut sehari, tanpa nominal atau data apa pun. Tidak dikirim bila hari itu kamu sudah mencatat.</p>
-          <label className={styles.row}>
+          <label className={styles.pick}>
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
             <span>Nyalakan pengingat harian</span>
           </label>

@@ -8,7 +8,7 @@ self.addEventListener("push", (event) => {
   }
   const title = typeof data.title === "string" && data.title ? data.title : "Kas Harian";
   const body = typeof data.body === "string" && data.body ? data.body : "Sudah mencatat hari ini? Satu menit cukup.";
-  event.waitUntil(self.registration.showNotification(title, { body, tag: "kas-pengingat" }));
+  event.waitUntil(self.registration.showNotification(title, { body, tag: "kas-pengingat", icon: "/icons/icon-192.png" }));
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -13,7 +13,7 @@ export const TABS = [
 const BUILT = new Set(["/", "/ringkasan", "/riwayat", "/langganan", "/profil"]);
 
 /** Presentational bottom tab bar. `current` is the active pathname. */
-export function TabBar({ current, showAll = false, badges = {} }: { current: string; showAll?: boolean; badges?: Record<string, number> }) {
+export function TabBar({ current, showAll = false, badges = {}, online = true, onOffline }: { current: string; showAll?: boolean; badges?: Record<string, number>; online?: boolean; onOffline?: () => void }) {
   const tabs = TABS.filter((t) => showAll || BUILT.has(t.href));
   return (
     <nav aria-label="Navigasi utama" className={styles.bar}>
@@ -22,7 +22,18 @@ export function TabBar({ current, showAll = false, badges = {} }: { current: str
           const active = t.href === "/" ? current === "/" : current.startsWith(t.href);
           return (
             <li key={t.href} className={styles.item}>
-              <Link href={t.href} className={styles.link} aria-current={active ? "page" : undefined}>
+              <Link
+                href={t.href}
+                className={styles.link}
+                aria-current={active ? "page" : undefined}
+                onClick={(e) => {
+                  // Moving to another screen needs the network; stay on the open screen and say why.
+                  if (!online && !active) {
+                    e.preventDefault();
+                    onOffline?.();
+                  }
+                }}
+              >
                 <svg viewBox="0 0 24 24" className={styles.icon} aria-hidden="true" focusable="false">
                   <path d={t.icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
