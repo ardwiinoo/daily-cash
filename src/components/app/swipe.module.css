@@ -1,0 +1,84 @@
+.box {
+  position: relative;
+  overflow: hidden;
+}
+
+.actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+}
+
+/* Gone once the row has slid back over them. */
+.actions[inert]:not([data-moving]) {
+  visibility: hidden;
+  transition: visibility var(--motion-base);
+}
+
+.actions > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: var(--swipe-action);
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.actions > button:focus-visible {
+  outline-color: var(--color-surface);
+  outline-offset: calc(-2 * var(--outline-width));
+}
+
+.edit {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.remove {
+  background: var(--mawar-ink);
+  color: var(--color-surface);
+}
+
+.icon {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* Up and down belongs to the page, sideways to the row. */
+.front {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: calc(var(--touch-min) + var(--space-3));
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform var(--motion-base) var(--ease);
+}
+
+.box[data-open] > .front {
+  transform: translateX(calc(-2 * var(--swipe-action)));
+}
+
+.front:active {
+  background: var(--color-bg);
+}
+
+.front:focus-visible {
+  outline-offset: calc(-1 * var(--outline-width));
+}

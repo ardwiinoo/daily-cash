@@ -18,6 +18,17 @@ body {
   margin: 0;
 }
 
+/* The page behind an open sheet stays where it is. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (min-width: 768px) { /* token-ok: breakpoint */
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
 :focus-visible {
   outline: var(--outline-width) solid var(--color-focus);
   outline-offset: var(--space-1);

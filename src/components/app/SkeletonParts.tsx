@@ -4,6 +4,7 @@ import controls from "@/components/controls.module.css";
 import chip from "@/components/Chip.module.css";
 import field from "@/components/Field.module.css";
 import styles from "./app.module.css";
+import look from "./badge.module.css";
 import charts from "./charts.module.css";
 import sk from "./skeleton.module.css";
 
@@ -30,6 +31,7 @@ export const FieldShape = ({ label, hint }: { label: string; hint?: string }) =>
     {hint ? <span className={`${field.hint} ${sk.shape} ${sk.line} ${sk.fit}`}><span className={sk.ghost}>{hint}</span></span> : null}
   </div>
 );
+export const BadgeShape = ({ small }: { small?: boolean }) => <span className={`${look.badge} ${small ? look.small : ""} ${sk.shape}`} />;
 export const HeadingShape = ({ like }: { like: string }) => <Line like={like} className={`${styles.heading} ${sk.fit}`} />;
 
 /** Days of history: a day line, then its entries. */
@@ -45,7 +47,7 @@ export function EntryRows() {
           <div className={styles.card}>
             {Array.from({ length: n }, (_, i) => (
               <span key={i} className={styles.entry}>
-                <span className={styles.entryText}><Line like="Kategori" /><Line like="catatan" className={styles.entryNote} /></span>
+                <span className={styles.withBadge}><BadgeShape /><span className={styles.entryText}><Line like="Kategori" /><Line like="catatan" className={styles.entryNote} /></span></span>
                 <Line like="Rp 00.000" />
               </span>
             ))}
@@ -60,6 +62,8 @@ export function EntryRows() {
 export function SummaryShapes() {
   return (
     <Shapes>
+      <div className={styles.columns}>
+      <div className={styles.region}>
       <div className={styles.col}>
         <HeadingShape like="Bulan ini dalam angka" />
         <div className={charts.cards}>
@@ -80,7 +84,7 @@ export function SummaryShapes() {
           <div>
             {["Makan", "Transport", "Belanja"].map((c) => (
               <div key={c} className={charts.legendItem}>
-                <span className={`${charts.swatch} ${sk.shape}`} />
+                <BadgeShape small />
                 <span><Line like={c} /></span>
                 <Line like="Rp 000.000" className={charts.legendAmount} />
                 <Line like="00%" className={charts.legendPct} />
@@ -89,9 +93,13 @@ export function SummaryShapes() {
           </div>
         </div>
       </div>
+      </div>
+      <div className={styles.region}>
       <div className={styles.col}>
         <HeadingShape like="Pengeluaran harian" />
         <span className={`${charts.barsPlace} ${sk.shape} ${sk.line}`} />
+      </div>
+      </div>
       </div>
     </Shapes>
   );
@@ -107,7 +115,7 @@ export function BillRows() {
         {[1, 2].map((n) => (
           <div key={n} className={styles.cardBody}>
             <div className={styles.dayhead}>
-              <span className={styles.entryText}><Line like="Nama langganan" /><Line like="Kemarin" className={styles.entryNote} /></span>
+              <span className={styles.withBadge}><BadgeShape /><span className={styles.entryText}><Line like="Nama langganan" /><Line like="Kemarin" className={styles.entryNote} /></span></span>
               <Line like="Rp 000.000" />
             </div>
             <div className={styles.actions}><ButtonShape like="Bayar sesuai nominal" /><ButtonShape like="Atur…" /><ButtonShape like="Lewati" /></div>

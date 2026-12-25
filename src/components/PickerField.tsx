@@ -12,6 +12,9 @@ type Props = {
   shown: string;
   placeholder?: string;
   icon: "calendar" | "clock" | "down";
+  error?: string;
+  /** Drawn in front of the current choice. */
+  mark?: ReactNode;
   children: (close: () => void) => ReactNode;
 };
 
@@ -19,17 +22,18 @@ type Props = {
 export const focusFirst = (el: HTMLElement | null) => el?.setAttribute("autofocus", "");
 
 /** A field that shows a choice and opens a sheet to change it. The sheet returns focus here when it closes. */
-export function PickerField({ label, shown, placeholder = "Belum dipilih", icon, children }: Props) {
+export function PickerField({ label, shown, placeholder = "Belum dipilih", icon, error, mark, children }: Props) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
     <div className={field.field}>
       <span id={`${id}-l`} className={field.label}>{label}</span>
-      <button type="button" className={`${field.input} ${controls.trigger}`} aria-haspopup="dialog" aria-labelledby={`${id}-l ${id}-v`} onClick={() => setOpen(true)}>
-        <span id={`${id}-v`} className={shown ? undefined : controls.placeholder}>{shown || placeholder}</span>
+      <button type="button" className={`${field.input} ${controls.trigger}`} aria-haspopup="dialog" aria-labelledby={`${id}-l ${id}-v`} data-invalid={error ? true : undefined} aria-describedby={error ? `${id}-e` : undefined} onClick={() => setOpen(true)}>
+        <span id={`${id}-v`} className={`${controls.shown} ${shown ? "" : controls.placeholder}`}>{mark}{shown || placeholder}</span>
         <Icon name={icon} className={controls.icon} />
       </button>
+      {error ? <p id={`${id}-e`} className={field.error}>{error}</p> : null}
       {open ? <LazySheet open onClose={close} title={label}>{children(close)}</LazySheet> : null}
     </div>
   );

@@ -1,0 +1,16 @@
+/* The eight colors as a pair of variables. Everything that takes a category's color wears one of these. */
+.mint { --tone: var(--mint-ink); --tone-fill: var(--mint-fill); }
+.mawar { --tone: var(--mawar-ink); --tone-fill: var(--mawar-fill); }
+.lavender { --tone: var(--lavender-ink); --tone-fill: var(--lavender-fill); }
+.mentega { --tone: var(--mentega-ink); --tone-fill: var(--mentega-fill); }
+.langit { --tone: var(--langit-ink); --tone-fill: var(--langit-fill); }
+.persik { --tone: var(--persik-ink); --tone-fill: var(--persik-fill); }
+.sage { --tone: var(--sage-ink); --tone-fill: var(--sage-fill); }
+.muda { --tone: var(--muda-ink); --tone-fill: var(--muda-fill); }
+
+/* No color of its own: the combined slice, and entries without a known category. */
+.rest { --tone: var(--color-text-secondary); --tone-fill: var(--color-neutral); }
+.none { --tone: var(--color-text-secondary); --tone-fill: var(--color-surface); }
+
+/* Everything that belongs to the app and not to a category. */
+.main { --tone: var(--color-primary); --tone-fill: var(--color-surface); }

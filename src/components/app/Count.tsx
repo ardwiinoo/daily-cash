@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import styles from "./charts.module.css";
-import { motionMs } from "./useDraw";
+import { motionMs } from "@/components/motion";
 
 const ease = (t: number) => 1 - (1 - t) ** 3;
 

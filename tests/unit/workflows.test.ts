@@ -22,6 +22,14 @@ describe("CI quality gates", () => {
   });
 });
 
+describe("Screens can be reviewed as pictures", () => {
+  it("Artifact: the pictures are kept, also when a test failed", () => {
+    const step = steps(test.jobs.run).find((s) => s.with?.path === "screens/");
+    expect(step?.uses).toMatch(/^actions\/upload-artifact@/);
+    expect(step?.if).toBe("always()");
+  });
+});
+
 describe("Pipeline is organized in stages", () => {
   it("ci only orchestrates: a test job and a build job that call the stage files, build needs test", () => {
     expect(Object.keys(ci.jobs).sort()).toEqual(["build", "test"]);

@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { defaultCategories } from "@/lib/domain/categories";
-import { barShare, dayTicks, donutArcs, sliceTones, slotAt } from "@/lib/domain/chart";
+import { barShare, dayTicks, donutArcs, slotAt } from "@/lib/domain/chart";
 import type { EntryView } from "@/lib/domain/history";
+import { COLORS, sliceTones, type Tone } from "@/lib/domain/look";
 import { balance, biggest, categoryShares, dailySeries, monthlySeries, monthTotals, unreadableCount } from "@/lib/domain/summary";
 
 let k = 0;
@@ -147,17 +148,19 @@ describe("Chart geometry", () => {
 });
 
 describe("A category keeps its color", () => {
-  const order = ["a", "b", "c", "d", "e", "f", "g", "h"];
-  const of = (...ids: string[]) => sliceTones(ids.map((id) => ({ id })), order);
+  const list = (colors: Record<string, Tone> = {}) => ["a", "b", "c", "d", "e", "f", "g", "h", "i"].map((id, i) => ({ id, name: id, type: "out" as const, order: i, archived: false, color: colors[id] }));
+  const of = (colors: Record<string, Tone>, ...ids: string[]) => sliceTones(ids.map((id) => ({ id })), list(colors));
   it("Rank changes: the same color whatever the order of the slices", () => {
-    expect(of("a", "c")).toEqual([0, 2]);
-    expect(of("c", "a")).toEqual([2, 0]);
+    expect(of({}, "a", "c")).toEqual([COLORS[0], COLORS[2]]);
+    expect(of({}, "c", "a")).toEqual([COLORS[2], COLORS[0]]);
   });
-  it("Two categories with the same preferred color: the later one gets the next free color", () => {
-    expect(of("g", "a", "b")).toEqual([2, 0, 1]);
-    expect(new Set(of("a", "b", "c", "g", "h", "f")).size).toBe(6);
+  it("Two categories with the same default color: the later one gets the next free color", () => {
+    expect(of({}, "i", "a", "b")).toEqual([COLORS[2], COLORS[0], COLORS[1]]);
+  });
+  it("A chosen color always wins, also twice; a default color makes room for it", () => {
+    expect(of({ b: "mint", c: "mint" }, "a", "b", "c")).toEqual([COLORS[1], "mint", "mint"]);
   });
   it("The combined slice and entries without a category have their own colors", () => {
-    expect(sliceTones([{ id: "a" }, { id: null }, { id: null, combined: true }], order)).toEqual([0, 7, 6]);
+    expect(sliceTones([{ id: "a" }, { id: null }, { id: null, combined: true }], list())).toEqual([COLORS[0], "none", "rest"]);
   });
 });

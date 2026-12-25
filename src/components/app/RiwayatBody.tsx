@@ -15,16 +15,18 @@ import { dateShort, dayLabel, monthLabel, previousMonth, todayLocal, addDays, mo
 import { filterEntries, groupByDay, type EntryView } from "@/lib/domain/history";
 import { formatRupiah } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
+import { CategoryBadge } from "./Badge";
 import { ArtNote, ArtSearch, Empty } from "./Empty";
 import { type Filter, NO_FILTER } from "./filter";
 import { EntryRows } from "./SkeletonParts";
+import { SwipeRow } from "./SwipeRow";
+import { type Readable, useRemove } from "./useRemove";
 import styles from "./app.module.css";
 import { useFirst } from "./useFirst";
 
 const FilterSheet = dynamic(() => import("./FilterSheet").then((m) => m.FilterSheet), { ssr: false });
 const EditSheet = dynamic(() => import("./EditSheet").then((m) => m.EditSheet), { ssr: false });
 
-type Readable = EntryView & { content: NonNullable<EntryView["content"]> };
 const isReadable = (e: EntryView): e is Readable => e.content !== null;
 
 export function RiwayatBody() {
@@ -42,6 +44,8 @@ export function RiwayatBody() {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [filtering, setFiltering] = useState(false);
   const [editing, setEditing] = useState<Readable | null>(null);
+  const [swiped, setSwiped] = useState<string | null>(null);
+  const remove = useRemove();
 
   const { cat, from, to } = filter;
   const active = [cat, from, to].filter(Boolean).length;
@@ -89,9 +93,11 @@ export function RiwayatBody() {
   const nextMonth = () => setMonth(addDays(monthRange(month).to, 1));
 
   return (
-    <main className={`${styles.page} ${styles.enter}`}>
+    <main className={`${styles.page} ${styles.wide} ${styles.enter}`}>
       <h1 className={styles.title}>Riwayat</h1>
 
+      <div className={styles.split}>
+      <div className={styles.side}>
       <div className={styles.search}>
         <div className={styles.grow}>
           <Field label="Cari catatan" placeholder="Isi atau nominal" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
@@ -102,7 +108,7 @@ export function RiwayatBody() {
         </Button>
       </div>
       <div className={styles.row} role="group" aria-label="Jenis">
-        <Chip tone="langit" pressed={type === "all"} onClick={() => setType("all")}>Semua</Chip>
+        <Chip pressed={type === "all"} onClick={() => setType("all")}>Semua</Chip>
         <Chip tone="mawar" pressed={type === "out"} onClick={() => setType("out")}>Keluar</Chip>
         <Chip tone="mint" pressed={type === "in"} onClick={() => setType("in")}>Masuk</Chip>
       </div>
@@ -129,6 +135,8 @@ export function RiwayatBody() {
           <div className={styles.row}><Button variant="secondary" onClick={() => void reload()}>Coba lagi</Button></div>
         </div>
       ) : null}
+
+      </div>
 
       <div className={`${styles.region} ${first ? styles.first : ""}`} aria-busy={loading}>
       {loading && groups.length === 0 ? <EntryRows /> : null}
@@ -165,23 +173,34 @@ export function RiwayatBody() {
               const out = e.content.type === "out";
               return (
                 <li key={e.id}>
-                  <button type="button" className={styles.entry} onClick={() => setEditing(e)}>
+                  <SwipeRow
+                    open={swiped === e.id}
+                    onOpen={(o) => setSwiped((id) => (o ? e.id : id === e.id ? null : id))}
+                    onTap={() => setEditing(e)}
+                    onEdit={() => setEditing(e)}
+                    onDelete={() => void remove(e)}
+                    name={`${categoryName(cats, e.content.cat)} Rp ${formatRupiah(e.content.amt)}`}
+                  >
+                    <span className={styles.withBadge}>
+                    <CategoryBadge cats={cats} id={e.content.cat} />
                     <span className={styles.entryText}>
                       <span>{categoryName(cats, e.content.cat)}</span>
                       {e.content.note ? <span className={styles.entryNote}>{e.content.note}</span> : null}
                       {e.pending ? <span className={styles.pending}>Menunggu terkirim</span> : null}
                     </span>
+                    </span>
                     <span className={out ? styles.out : styles.in}>
                       <span className={styles.sr}>{out ? "Keluar " : "Masuk "}</span>
                       {out ? "−" : "+"}Rp {formatRupiah(e.content.amt)}
                     </span>
-                  </button>
+                  </SwipeRow>
                 </li>
               );
             })}
           </ul>
         </section>
       ))}
+      </div>
       </div>
 
       {filtering ? <FilterSheet value={filter} cats={cats} today={today} onChange={setFilter} onClose={() => setFiltering(false)} /> : null}
@@ -192,7 +211,7 @@ export function RiwayatBody() {
 
 function ActiveFilter({ text, onRemove }: { text: string; onRemove: () => void }) {
   return (
-    <Chip tone="langit" label={`Hapus filter ${text}`} onClick={onRemove}>
+    <Chip label={`Hapus filter ${text}`} onClick={onRemove}>
       <span className={styles.withIcon}>{text}<Icon name="close" className={styles.icon} /></span>
     </Chip>
   );

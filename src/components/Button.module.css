@@ -1,4 +1,5 @@
 .button {
+  position: relative;
   min-height: var(--touch-min);
   min-width: var(--touch-min);
   padding: 0 var(--space-5);
@@ -7,7 +8,8 @@
   font: inherit;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease);
+  transition: transform var(--motion-fast) var(--ease), opacity var(--motion-fast) var(--ease);
+  touch-action: manipulation;
 }
 
 .primary {
@@ -36,4 +38,68 @@
 .ghost:disabled {
   background: transparent;
   border-color: transparent;
+}
+
+.danger {
+  border-color: var(--mawar-ink);
+  background: var(--color-surface);
+  color: var(--mawar-ink);
+}
+
+.button:active:not(:disabled, [aria-busy="true"]) {
+  opacity: 0.8;
+  transform: scale(0.97);
+}
+
+/* The label stays in place, so the width never changes. Both only show after a moment: fast actions do not flicker. */
+.button[aria-busy="true"] > .label {
+  animation: away var(--motion-fast) var(--ease) var(--busy-delay) forwards;
+}
+
+.mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  opacity: 0;
+  animation: show var(--motion-fast) var(--ease) var(--busy-delay) forwards;
+}
+
+.mark > i {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: currentcolor;
+  animation: dot var(--motion-pulse) var(--ease) infinite alternate;
+}
+
+.mark > i:nth-child(2) { opacity: 0.6; }
+.mark > i:nth-child(3) { opacity: 0.4; }
+
+.sr {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes away {
+  to { opacity: 0; }
+}
+
+@keyframes show {
+  to { opacity: 1; }
+}
+
+@keyframes dot {
+  to { transform: scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled, [aria-busy="true"]) { transform: none; }
+  .mark > i { animation: none; }
 }

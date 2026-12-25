@@ -88,6 +88,7 @@ test.describe("Category values can be read directly", () => {
     for (let i = 1; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom - 1);
     for (const r of await page.getByRole("list", { name: "Rincian pengeluaran per kategori" }).getByRole("button").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
+    await page.getByRole("img", { name: /Pengeluaran per kategori/ }).scrollIntoViewIfNeeded();
     await settle(page);
     const at = await page.locator('[data-slice="Transport"]').evaluate((p) => {
       const path = p as unknown as SVGGeometryElement; // the middle of the slice's outer arc, a bit towards the center

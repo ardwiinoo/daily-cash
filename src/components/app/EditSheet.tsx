@@ -7,17 +7,17 @@ import { ChoiceChips } from "@/components/ChoiceChips";
 import { DateField } from "@/components/DateField";
 import { Field } from "@/components/Field";
 import { LazySheet } from "@/components/LazySheet";
-import { SelectField } from "@/components/SelectField";
+import { dismiss } from "@/components/dismiss";
 import { useToast } from "@/components/Toast";
+import { useFormError } from "@/components/useFormError";
 import { sealEntry } from "@/lib/client/entries";
-import { activeFor, categoryName } from "@/lib/domain/categories";
+import { activeFor } from "@/lib/domain/categories";
 import { isAllowedDate, todayLocal } from "@/lib/domain/dates";
-import type { EntryView } from "@/lib/domain/history";
 import { formatRupiah, parseDigits } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
-
-type Readable = EntryView & { content: NonNullable<EntryView["content"]> };
+import { CategoryField } from "./CategoryField";
+import { type Readable, useRemove } from "./useRemove";
 
 const TYPES = [
   { value: "out", label: "Keluar", tone: "mawar" },
@@ -34,7 +34,8 @@ export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => 
   const [catId, setCatId] = useState(c.cat);
   const [date, setDate] = useState(entry.occurredOn);
   const [note, setNote] = useState(c.note);
-  const [error, setError] = useState("");
+  const { ref: fields, ...err } = useFormError<"amount" | "date">();
+  const remove = useRemove();
   const today = todayLocal(nowDate());
   const all = app.vault?.categories ?? [];
   const options = activeFor(all, type);
@@ -47,36 +48,42 @@ export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => 
   }
 
   async function save() {
-    setError("");
+    err.clear();
     const amt = parseDigits(amount);
-    if (!amt || amt <= 0) return setError("Isi nominal dengan angka lebih dari nol.");
-    if (!isAllowedDate(date, today)) return setError("Tanggalnya belum bisa dipakai. Pilih hari ini atau sebelumnya.");
+    if (!amt || amt <= 0) return err.fail("Isi nominal dengan angka lebih dari nol.", "amount");
+    if (!isAllowedDate(date, today)) return err.fail("Tanggalnya belum bisa dipakai. Pilih hari ini atau sebelumnya.", "date");
     await write({ ...c, amt, type, cat: catId || shown[0]?.id || c.cat, note: note.trim() }, date);
     toast("Perubahan tersimpan.");
     onClose();
   }
 
-  async function remove() {
-    if (!app.ctx) return;
-    await app.save({ id: entry.id, kind: "delete", ts: nowMs() });
+  async function erase() {
     onClose();
-    toast("Catatan dihapus.", { label: "Urungkan", onClick: () => void write(c, entry.occurredOn) });
+    await remove(entry);
   }
 
+  const dirty = amount !== String(c.amt) || type !== c.type || catId !== c.cat || date !== entry.occurredOn || note !== c.note;
+
   return (
-    <LazySheet open onClose={onClose} title="Ubah catatan">
-      <div className={styles.form}>
-        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
-        <ChoiceChips label="Jenis catatan" hideLabel value={type} onChange={setType} options={TYPES} />
-        <SelectField label="Kategori" value={catId} onChange={setCatId} options={[...shown.map((o) => ({ value: o.id, label: o.name })), ...(shown.some((o) => o.id === catId) ? [] : [{ value: catId, label: categoryName(all, catId) }])]} />
-        <DateField label="Tanggal" value={date} max={today} onChange={setDate} />
-        <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
-        {error ? <p role="alert" className={styles.error}>{error}</p> : null}
-        <div className={styles.row}>
+    <LazySheet
+      open
+      onClose={onClose}
+      dirty={dirty}
+      title="Ubah catatan"
+      actions={
+        <>
           <Button onClick={save}>Simpan</Button>
-          <Button variant="secondary" onClick={remove}>Hapus</Button>
-          <Button variant="ghost" onClick={onClose}>Batal</Button>
-        </div>
+          <Button variant="danger" onClick={erase}>Hapus</Button>
+          <Button variant="ghost" onClick={dismiss}>Batal</Button>
+        </>
+      }
+    >
+      <div ref={fields} className={styles.form}>
+        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} error={err.at("amount")} onChange={(e) => { setAmount(e.target.value); err.clear(); }} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
+        <ChoiceChips label="Jenis catatan" hideLabel value={type} onChange={setType} options={TYPES} />
+        <CategoryField label="Kategori" value={catId} cats={all} options={shown} onChange={setCatId} />
+        <DateField label="Tanggal" value={date} max={today} error={err.at("date")} onChange={(d) => { setDate(d); err.clear(); }} />
+        <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
       </div>
     </LazySheet>
   );

@@ -1,11 +1,11 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import styles from "./controls.module.css";
 import { Icon } from "./Icon";
 import { focusFirst, PickerField } from "./PickerField";
 
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; mark?: ReactNode };
 type Props = { label: string; value: string; options: Option[]; onChange: (value: string) => void };
 
 /** Moves focus among the options of a list with the arrow keys, Home, and End. */
@@ -22,7 +22,7 @@ function move(e: KeyboardEvent<HTMLElement>) {
 export function SelectField({ label, value, options, onChange }: Props) {
   const known = options.some((o) => o.value === value);
   return (
-    <PickerField label={label} shown={options.find((o) => o.value === value)?.label ?? ""} icon="down">
+    <PickerField label={label} shown={options.find((o) => o.value === value)?.label ?? ""} icon="down" mark={options.find((o) => o.value === value)?.mark}>
       {(close) => (
         <div role="listbox" aria-label={label} className={styles.options} onKeyDown={move}>
           {options.map((o, i) => {
@@ -42,7 +42,7 @@ export function SelectField({ label, value, options, onChange }: Props) {
                   close();
                 }}
               >
-                <span>{o.label}</span>
+                <span className={styles.shown}>{o.mark}{o.label}</span>
                 {on ? <Icon name="check" className={styles.icon} /> : null}
               </button>
             );

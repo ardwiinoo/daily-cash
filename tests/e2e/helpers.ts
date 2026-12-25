@@ -8,7 +8,7 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 /** Waits until no animation has been running for a moment. Skeleton pulses (endless) and the rescue link (waits 18 s) do not count. */
 export const settle = (page: Page) =>
   page.evaluate(async () => {
-    const running = () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && Number(a.effect?.getComputedTiming().delay) < 1000);
+    const running = () => document.getAnimations().filter((a) => a.playState !== "finished" && a.effect?.getComputedTiming().iterations !== Infinity && Number(a.effect?.getComputedTiming().delay) < 1000);
     for (let quiet = 0; quiet < 3; ) {
       const now = running();
       quiet = now.length === 0 ? quiet + 1 : 0;
@@ -113,7 +113,7 @@ export async function typeAmount(page: Page, digits: string) {
 
 export async function record(page: Page, o: { amount: string; category?: string; note?: string; type?: "Keluar" | "Masuk"; day?: "Hari ini" | "Kemarin" }) {
   if (o.type) await page.getByRole("group", { name: "Jenis catatan" }).getByRole("button", { name: o.type, exact: true }).click();
-  if (o.category) await page.getByRole("group", { name: "Kategori" }).getByRole("button", { name: o.category, exact: true }).click();
+  if (o.category) await page.getByRole("group", { name: "Kategori", exact: true }).getByRole("button", { name: o.category, exact: true }).click();
   if (o.day) await page.getByRole("group", { name: "Tanggal" }).getByRole("button", { name: o.day, exact: true }).click();
   if (o.note !== undefined) await page.getByLabel("Catatan (boleh kosong)").fill(o.note);
   await typeAmount(page, o.amount);
@@ -182,5 +182,39 @@ export async function importRows(page: Page, rows: string[]) {
   const d = page.getByRole("dialog", { name: "Impor CSV" });
   await d.locator('input[type="file"]').setInputFiles({ name: "kas.csv", mimeType: "text/csv", buffer: Buffer.from(["tanggal,jenis,kategori,jumlah,catatan", ...rows, ""].join("\n"), "utf8") });
   await d.getByRole("button", { name: `Impor ${rows.length} catatan` }).click();
-  await expect(d.getByText(/Selesai/)).toBeVisible();
+  await expect(d.getByText(/Selesai\./)).toBeVisible();
 }
+
+/** With the category settings open: adds one, optionally with a look, and waits until the form has closed. */
+export async function addCategory(page: Page, name: string, look: { find?: string; icon?: string; color?: string } = {}) {
+  await page.getByRole("dialog", { name: "Kategori", exact: true }).getByRole("button", { name: "Tambah kategori" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah kategori" });
+  await form.getByLabel("Nama").fill(name);
+  if (look.color) await form.getByRole("button", { name: look.color, exact: true }).click();
+  if (look.find) await form.getByLabel("Cari ikon").fill(look.find);
+  if (look.icon) await form.getByRole("button", { name: look.icon, exact: true }).click();
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form).toHaveCount(0);
+}
+
+/** Real touch events, which the app cannot tell from a finger. Points are given in page view coordinates. */
+export async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", p?: { x: number; y: number }) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [p] : [] });
+  return {
+    down: (x: number, y: number) => send("touchStart", { x, y }),
+    move: (x: number, y: number) => send("touchMove", { x, y }),
+    up: () => send("touchEnd"),
+    /** From one point to another in steps, about one frame apart. */
+    async drag(a: { x: number; y: number }, b: { x: number; y: number }, steps = 10, up = true) {
+      await send("touchStart", a);
+      for (let i = 1; i <= steps; i++) {
+        await send("touchMove", { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps });
+        await new Promise((r) => setTimeout(r, 16));
+      }
+      if (up) await send("touchEnd");
+    },
+  };
+}
+
+export const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

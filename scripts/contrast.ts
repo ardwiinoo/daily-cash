@@ -31,6 +31,9 @@ export function pairs(): Pair[] {
     { fg: "color-text-secondary", bg: "color-surface", min: 4.5 },
     { fg: "color-on-primary", bg: "color-primary", min: 4.5 },
     { fg: "color-primary", bg: "color-bg", min: 4.5 },
+    { fg: "color-primary", bg: "color-accent", min: 4.5 },
+    { fg: "color-text", bg: "color-neutral", min: 4.5 },
+    { fg: "color-text-secondary", bg: "color-neutral", min: 4.5 },
     { fg: "color-focus", bg: "color-bg", min: 3 },
   ];
   for (const n of PALETTE) {

@@ -1,13 +1,13 @@
 .line {
   fill: none;
-  stroke: var(--lavender-ink);
+  stroke: var(--color-primary);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.paper { fill: var(--color-surface); stroke: var(--lavender-ink); stroke-width: 2; stroke-linejoin: round; }
-.lavender { fill: var(--lavender-fill); stroke: var(--lavender-ink); stroke-width: 2; stroke-linejoin: round; }
+.paper { fill: var(--color-surface); stroke: var(--color-primary); stroke-width: 2; stroke-linejoin: round; }
+.main { fill: var(--color-accent); stroke: var(--color-primary); stroke-width: 2; stroke-linejoin: round; }
 .mint { fill: var(--mint-fill); stroke: var(--mint-ink); stroke-width: 2; stroke-linejoin: round; }
 .mentega { fill: var(--mentega-fill); stroke: var(--mentega-ink); stroke-width: 2; stroke-linejoin: round; }
 .mawar { fill: var(--mawar-fill); stroke: var(--mawar-ink); stroke-width: 2; stroke-linejoin: round; }
@@ -39,16 +39,17 @@
 .dot {
   width: var(--space-2);
   height: var(--space-2);
-  border: var(--border-chip) solid var(--lavender-ink);
+  border: var(--border-chip) solid var(--color-primary);
   border-radius: var(--radius-pill);
 }
 
 .dot[data-on="true"] {
-  background: var(--lavender-ink);
+  background: var(--color-primary);
 }
 
 .actions {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-2);

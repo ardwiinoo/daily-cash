@@ -7,6 +7,10 @@ const PATHS = {
   filter: "M4 6h16M7 12h10M10 18h4",
   close: "M6 6l12 12M18 6L6 18",
   check: "M5 12l5 5 9-10",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   file: "M12 16V4M7 9l5-5 5 5M4 20h16",
 } as const;
 

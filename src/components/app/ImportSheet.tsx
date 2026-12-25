@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { FileButton } from "@/components/FileButton";
 import { LazySheet } from "@/components/LazySheet";
+import { dismiss } from "@/components/dismiss";
 import { useToast } from "@/components/Toast";
 import { nowIso, nowMs } from "@/lib/client/clock";
 import { commitImport, prepareImport, waitSent } from "@/lib/client/import";
@@ -57,7 +58,23 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <LazySheet open onClose={onClose} title="Impor CSV">
+    <LazySheet
+      open
+      onClose={onClose}
+      title="Impor CSV"
+      actions={step.name === "saving" || step.name === "reading" ? undefined : (
+        <>
+          {step.name === "preview" ? (
+            <Button onClick={() => void confirm(step.plan)} disabled={step.plan.ready.length === 0 || step.plan.overLimit}>
+              {step.plan.ready.length === 0 ? "Tidak ada yang diimpor" : `Impor ${formatRupiah(step.plan.ready.length)} catatan`}
+            </Button>
+          ) : null}
+          <Button variant={step.name === "done" ? "primary" : "ghost"} onClick={dismiss}>
+              {step.name === "done" ? "Selesai" : "Batal"}
+            </Button>
+        </>
+      )}
+    >
       <div className={styles.form}>
         {step.name === "choose" ? (
           <>
@@ -91,19 +108,6 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
         ) : null}
 
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}
-
-        <div className={styles.row}>
-          {step.name === "preview" ? (
-            <Button onClick={() => void confirm(step.plan)} disabled={step.plan.ready.length === 0 || step.plan.overLimit}>
-              {step.plan.ready.length === 0 ? "Tidak ada yang diimpor" : `Impor ${formatRupiah(step.plan.ready.length)} catatan`}
-            </Button>
-          ) : null}
-          {step.name !== "saving" && step.name !== "reading" ? (
-            <Button variant={step.name === "done" ? "primary" : "ghost"} onClick={onClose}>
-              {step.name === "done" ? "Tutup" : "Batal"}
-            </Button>
-          ) : null}
-        </div>
       </div>
     </LazySheet>
   );

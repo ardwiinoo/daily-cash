@@ -9,6 +9,7 @@ import { dayLabel, monthLabel, todayLocal } from "@/lib/domain/dates";
 import { formatRupiah } from "@/lib/domain/money";
 import { groupsFor, periodOf, periodStart, subEntryId, type Charge, type Row, type Status, type Subscription } from "@/lib/domain/subscriptions";
 import { useApp } from "./AppProvider";
+import { CategoryBadge } from "./Badge";
 import { ArtBill, Empty } from "./Empty";
 import { BillRows } from "./SkeletonParts";
 import styles from "./app.module.css";
@@ -37,6 +38,8 @@ export function LanggananBody() {
   const [failed, setFailed] = useState(false);
   const [paying, setPaying] = useState<Charge | null>(null);
   const [editing, setEditing] = useState<Subscription | "new" | null>(null);
+  /** Known once the projection has every entry. The form uses it, and never loads it by itself. */
+  const [balance, setBalance] = useState<number | null>(null);
   const latest = useRef(0);
 
   const today = todayLocal(nowDate());
@@ -148,9 +151,12 @@ export function LanggananBody() {
                 {group.rows.map((r) => (
                   <li key={`${r.sub.id}:${r.period}`} className={styles.cardBody}>
                     <div className={styles.dayhead}>
+                      <span className={styles.withBadge}>
+                      <CategoryBadge cats={app.vault?.categories ?? []} id={r.sub.cat} />
                       <span className={styles.entryText}>
                         <span>{r.sub.name}</span>
                         <span className={styles.entryNote}>{r.period === month ? dayLabel(r.date, today) : `Tagihan periode ${monthLabel(periodStart(r.period))}`}</span>
+                      </span>
                       </span>
                       <span className={styles.out}>Rp {formatRupiah(r.amount)}</span>
                     </div>
@@ -164,11 +170,11 @@ export function LanggananBody() {
       )}
       {!loading && subs.length > 0 && GROUPS.every((g) => groups[g.status].count === 0) ? <p className={styles.muted}>Tidak ada tagihan bulan ini.</p> : null}
 
-      {subs.length > 0 && !waiting ? <Extras subs={subs} skips={skips} month={month} today={today} onEdit={setEditing} /> : null}
+      {subs.length > 0 && !waiting ? <Extras subs={subs} skips={skips} month={month} today={today} onEdit={setEditing} paid={paid} cats={app.vault?.categories ?? []} onBalance={setBalance} /> : null}
       </div>
 
       {paying ? <PaySheet charge={paying} onClose={() => setPaying(null)} /> : null}
-      {editing ? <SubSheet sub={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <SubSheet sub={editing === "new" ? null : editing} paid={paid} balance={balance} onClose={() => setEditing(null)} /> : null}
     </main>
   );
 }

@@ -5,9 +5,11 @@
   --color-surface: #ffffff;
   --color-text: #2b2520;
   --color-text-secondary: #6f675b;
-  --color-primary: #4c417f;
+  --color-primary: #2d5f86;
   --color-on-primary: #ffffff;
-  --color-focus: #4c417f;
+  --color-focus: #2d5f86;
+  --color-accent: #e3edf5; /* quiet surface of something selected; text on it is the main color */
+  --color-neutral: #f1ebe0; /* keys and other plain parts */
   --color-skeleton: #e9e2d6;
   --color-line: #ddd4c5; /* dividers and quiet card edges, never the only cue */
 
@@ -49,6 +51,7 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-16: 64px;
 
   /* radius */
   --radius-md: 12px;
@@ -69,9 +72,23 @@
   --border-hairline: 1px;
   --outline-width: 2px;
   --sheet-max-width: 480px;
+  --content-max: 640px;
+  --wide-max: 1080px;
+  --side-width: 320px;
+  --tabbar-height: 57px;
+  --rail-width: 96px;
+  --swipe-action: 72px;
+  --badge: 32px;
+  --badge-small: 24px;
+  --handle-width: 40px;
+  --handle-height: 4px;
+  --tile-height: 60px;
+  --catat-gap: 8px;
+  --catat-pad: 24px;
   --art-small: 96px;
   --art-guide: 160px;
   --color-scrim: rgb(43 37 32 / 40%);
+  --shadow-lifted: 0 4px 16px rgb(43 37 32 / 20%);
   --shadow-sheet: 0 -4px 24px rgb(43 37 32 / 12%);
 
   /* motion, 150-250ms */
@@ -85,8 +102,20 @@
   --motion-chart: 400ms;
   --motion-chart-spread: 300ms;
   --motion-chart-total: 700ms;
+  /* how long a button waits before it says that it is working */
+  --busy-delay: 300ms;
   /* one breath of a loading placeholder; it loops while the placeholder is shown */
   --motion-pulse: 1200ms;
+}
+
+/* Most phones show a page about this high next to their own bars: Catat then uses its small sizes. */
+@media (max-height: 780px) {
+  :root {
+    --numpad-key-height: 44px;
+    --amount-font-size: 28px;
+    --catat-pad: 8px;
+    --tile-height: 54px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

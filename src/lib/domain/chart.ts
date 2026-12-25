@@ -50,28 +50,3 @@ export const slotAt = (x: number, width: number, count: number): number => Math.
 
 /** Days that get a label: 1, 8, 15, 22, and the last. */
 export const dayTicks = (days: number): number[] => [1, 8, 15, 22, days];
-
-export const TONE_COUNT = 6;
-export const TONE_COMBINED = 6;
-export const TONE_NONE = 7;
-
-/**
- * The color of each slice. It follows the category's place in the person's list, not its rank, so it stays the same
- * from month to month. When two categories of one ring want the same color, the later one takes the next free one.
- */
-export function sliceTones(slices: { id: string | null; combined?: boolean }[], order: string[]): number[] {
-  const place = (id: string) => (order.indexOf(id) < 0 ? order.length : order.indexOf(id));
-  const tones: number[] = slices.map((s) => (s.combined ? TONE_COMBINED : TONE_NONE));
-  const used = new Set<number>();
-  slices
-    .map((s, i) => ({ id: s.id, i }))
-    .filter((s): s is { id: string; i: number } => s.id !== null)
-    .sort((a, b) => place(a.id) - place(b.id))
-    .forEach(({ id, i }) => {
-      let tone = place(id) % TONE_COUNT;
-      for (let n = 0; used.has(tone) && n < TONE_COUNT; n++) tone = (tone + 1) % TONE_COUNT;
-      used.add(tone);
-      tones[i] = tone;
-    });
-  return tones;
-}

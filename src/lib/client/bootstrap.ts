@@ -13,7 +13,7 @@ export type Start =
   | { kind: "ready"; ctx: Ctx; vault: VaultContent; pending: number }
   /** The person has to sign in; `noKey` means the session was fine but the key was not on this device. */
   | { kind: "sign-in"; noKey: boolean }
-  | { kind: "stuck"; code: StepCode; problem: string };
+  | { kind: "stuck"; code: StepCode; problem: string; /** The key on this device does not fit: only signing in again helps. */ wrongKey?: true };
 
 export type StartDeps = { http: Http; loadKey: () => Promise<CryptoKey | null>; store: QueueStore };
 
@@ -66,7 +66,7 @@ export async function startApp({ http, loadKey, store }: StartDeps): Promise<Sta
       return { kind: "ready", ctx, vault: v.state.content, pending };
     }
     if (v.reason === "unreadable")
-      return stuck("pengaturan", "Pengaturanmu tidak bisa dibuka dengan kunci di perangkat ini. Coba keluar lalu masuk lagi dengan frasamu.");
+      return { kind: "stuck", code: "pengaturan", wrongKey: true, problem: "Pengaturanmu tidak bisa dibuka dengan kunci di perangkat ini. Coba keluar lalu masuk lagi dengan frasamu." };
     return v.reason === "network" ? await fromCopy() : stuck("pengaturan");
   } catch {
     return stuck(step);

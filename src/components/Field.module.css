@@ -25,7 +25,8 @@
   opacity: 1;
 }
 
-.input[aria-invalid="true"] {
+.input[aria-invalid="true"],
+.input[data-invalid="true"] {
   border-color: var(--mawar-ink);
 }
 
