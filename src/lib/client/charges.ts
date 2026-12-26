@@ -1,6 +1,6 @@
 import { activeFor, type Category } from "@/lib/domain/categories";
 import { addDays, monthRange } from "@/lib/domain/dates";
-import { cleanSkips, subEntryId, skipKey, type Charge, type PaidMap, type Subscription } from "@/lib/domain/subscriptions";
+import { cleanSkips, dropSub, putBackSub, subEntryId, skipKey, type Charge, type DroppedSub, type PaidMap, type Subscription } from "@/lib/domain/subscriptions";
 import type { QueueOp } from "@/lib/domain/queue";
 import type { Ctx } from "./ctx";
 import { fetchRange, mergePending, openAll, sealEntry } from "./entries";
@@ -61,4 +61,21 @@ export const saveSub = (change: Change, sub: Subscription, isNew: boolean) =>
   change((v) => {
     if (isNew && v.subs.some((s) => s.id === sub.id)) return { ok: false, reason: "duplicate_id" };
     return { ok: true, value: { ...v, subs: isNew ? [...v.subs, sub] : v.subs.map((s) => (s.id === sub.id ? sub : s)) } };
+  });
+
+/** Deletes a subscription. `removed` is what was in the newest vault, for undo; null when it was already gone. */
+export async function deleteSub(change: Change, id: string): Promise<{ ok: true; removed: DroppedSub | null } | { ok: false; reason: string }> {
+  let removed: DroppedSub | null = null;
+  const r = await change((v) => {
+    const d = dropSub(v, id);
+    removed = d.removed;
+    return { ok: true, value: { ...v, subs: d.subs, skips: d.skips } };
+  });
+  return r.ok ? { ok: true, removed } : { ok: false, reason: r.reason };
+}
+
+export const restoreSub = (change: Change, removed: DroppedSub) =>
+  change((v) => {
+    const back = putBackSub(v, removed);
+    return back ? { ok: true, value: { ...v, ...back } } : { ok: false, reason: "limit" };
   });

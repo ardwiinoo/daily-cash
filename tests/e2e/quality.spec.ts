@@ -41,6 +41,8 @@ async function closeSheet(page: Page) {
 const nav = async (page: Page, name: string) => {
   await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  // The rows fade in once their data is here; measuring colors before that says nothing.
+  await expect(page.locator('main [class*="shape"]')).toHaveCount(0);
 };
 
 test.describe("Accessibility is a standing gate", () => {
@@ -96,7 +98,7 @@ test.describe("Accessibility is a standing gate", () => {
     await d.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByRole("status")).toContainText("Langganan tersimpan.");
     await check("Langganan dengan data");
-    await page.getByRole("button", { name: "Atur pembayaran Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Ubah nominal atau tanggal Netflix Uji" }).click();
     await expect(page.getByRole("dialog", { name: "Bayar Netflix Uji" })).toBeVisible();
     await check("Langganan · bayar");
     await closeSheet(page);

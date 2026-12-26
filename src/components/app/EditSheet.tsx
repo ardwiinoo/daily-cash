@@ -13,11 +13,12 @@ import { useFormError } from "@/components/useFormError";
 import { sealEntry } from "@/lib/client/entries";
 import { activeFor } from "@/lib/domain/categories";
 import { isAllowedDate, todayLocal } from "@/lib/domain/dates";
-import { formatRupiah, parseDigits } from "@/lib/domain/money";
+import { parseDigits } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
 import { CategoryField } from "./CategoryField";
-import { type Readable, useRemove } from "./useRemove";
+import { typed } from "./money";
+import { type Readable, RemoveEntry } from "./RemoveEntry";
 
 const TYPES = [
   { value: "out", label: "Keluar", tone: "mawar" },
@@ -35,7 +36,7 @@ export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => 
   const [date, setDate] = useState(entry.occurredOn);
   const [note, setNote] = useState(c.note);
   const { ref: fields, ...err } = useFormError<"amount" | "date">();
-  const remove = useRemove();
+  const [asking, setAsking] = useState(false);
   const today = todayLocal(nowDate());
   const all = app.vault?.categories ?? [];
   const options = activeFor(all, type);
@@ -57,14 +58,10 @@ export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => 
     onClose();
   }
 
-  async function erase() {
-    onClose();
-    await remove(entry);
-  }
-
   const dirty = amount !== String(c.amt) || type !== c.type || catId !== c.cat || date !== entry.occurredOn || note !== c.note;
 
   return (
+    <>
     <LazySheet
       open
       onClose={onClose}
@@ -73,18 +70,20 @@ export function EditSheet({ entry, onClose }: { entry: Readable; onClose: () => 
       actions={
         <>
           <Button onClick={save}>Simpan</Button>
-          <Button variant="danger" onClick={erase}>Hapus</Button>
+          <Button variant="danger" onClick={() => setAsking(true)}>Hapus</Button>
           <Button variant="ghost" onClick={dismiss}>Batal</Button>
         </>
       }
     >
       <div ref={fields} className={styles.form}>
-        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} error={err.at("amount")} onChange={(e) => { setAmount(e.target.value); err.clear(); }} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
+        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} error={err.at("amount")} onChange={(e) => { setAmount(e.target.value); err.clear(); }} hint={parseDigits(amount) ? typed(parseDigits(amount) ?? 0) : undefined} />
         <ChoiceChips label="Jenis catatan" hideLabel value={type} onChange={setType} options={TYPES} />
         <CategoryField label="Kategori" value={catId} cats={all} options={shown} onChange={setCatId} />
         <DateField label="Tanggal" value={date} max={today} error={err.at("date")} onChange={(d) => { setDate(d); err.clear(); }} />
         <Field label="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
       </div>
     </LazySheet>
+    {asking ? <RemoveEntry entry={entry} onClose={() => setAsking(false)} onDone={onClose} /> : null}
+    </>
   );
 }

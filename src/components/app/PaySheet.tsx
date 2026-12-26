@@ -11,10 +11,11 @@ import { useFormError } from "@/components/useFormError";
 import { markPaid, undoPaid } from "@/lib/client/charges";
 import { nowDate, nowIso, nowMs } from "@/lib/client/clock";
 import { isAllowedDate, todayLocal } from "@/lib/domain/dates";
-import { formatRupiah, parseDigits } from "@/lib/domain/money";
+import { parseDigits } from "@/lib/domain/money";
 import type { Charge } from "@/lib/domain/subscriptions";
 import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
+import { typed } from "./money";
 
 /** Confirm the amount and date before a charge becomes a real expense. */
 export function PaySheet({ charge, onClose }: { charge: Charge; onClose: () => void }) {
@@ -50,7 +51,7 @@ export function PaySheet({ charge, onClose }: { charge: Charge; onClose: () => v
     >
       <div ref={fields} className={styles.form}>
         <p className={styles.muted}>Tagihan periode {charge.period}. Catatan pengeluaran baru dibuat setelah kamu menyimpan.</p>
-        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} error={err.at("amount")} onChange={(e) => { setAmount(e.target.value); err.clear(); }} hint={parseDigits(amount) ? `Rp ${formatRupiah(parseDigits(amount) ?? 0)}` : undefined} />
+        <Field label="Nominal (Rp)" inputMode="numeric" value={amount} error={err.at("amount")} onChange={(e) => { setAmount(e.target.value); err.clear(); }} hint={parseDigits(amount) ? typed(parseDigits(amount) ?? 0) : undefined} />
         <DateField label="Tanggal bayar" value={date} max={today} error={err.at("date")} onChange={(d) => { setDate(d); err.clear(); }} />
       </div>
     </LazySheet>

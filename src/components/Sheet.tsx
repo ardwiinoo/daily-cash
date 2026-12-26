@@ -45,6 +45,8 @@ export default function Sheet({ open, onClose, title, focusTitle, dirty = false,
     if (open && !dlg.open) {
       opener.current = document.activeElement as HTMLElement | null;
       dlg.showModal();
+      // Where a question wants the focus: on the answer that changes nothing.
+      dlg.querySelector<HTMLElement>("[data-first]")?.focus();
     }
     if (!open && dlg.open) dlg.close();
   }, [open]);

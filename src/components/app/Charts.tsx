@@ -6,15 +6,14 @@ import type { Category } from "@/lib/domain/categories";
 import { barShare, dayTicks, donutArcs } from "@/lib/domain/chart";
 import { MONTHS, MONTHS_LONG } from "@/lib/domain/dates";
 import { sliceTones } from "@/lib/domain/look";
-import { formatRupiah } from "@/lib/domain/money";
 import type { DayBar, MonthBar, Slice } from "@/lib/domain/summary";
 import { Badge } from "./Badge";
 import styles from "./charts.module.css";
 import { Count } from "./Count";
+import { useMoney } from "./money";
 import { Plot } from "./Plot";
 import { useDraw } from "./useDraw";
 
-const rp = (n: number) => `Rp ${formatRupiah(n)}`;
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 /** useId() may contain characters that are not valid inside url(#...). */
 const useSvgId = () => `c${useId().replace(/\W/g, "")}`;
@@ -23,6 +22,9 @@ const sizeFor = (n: number) => (n >= 1_000_000_000 ? styles.totalTiny : n >= 100
 
 /** Expenses by category: a ring with the total, or the chosen category, inside, and a list that carries the same numbers. */
 export function Donut({ slices, total, cats, month }: { slices: Slice[]; total: number; cats: Category[]; month: string }) {
+  const { hidden, rp } = useMoney();
+  /** Long amounts are written smaller; hidden ones all alike. */
+  const size = (n: number) => (hidden ? undefined : sizeFor(n));
   const id = useSvgId();
   const signature = `${month}:${slices.map((s) => `${keyOf(s)}=${s.amount}`).join()}`;
   const { ref, phase } = useDraw(signature);
@@ -55,13 +57,13 @@ export function Donut({ slices, total, cats, month }: { slices: Slice[]; total: 
           {picked ? (
             <>
               <span className={styles.pickedName}>{picked.name}</span>
-              <strong className={sizeFor(picked.amount)}>{rp(picked.amount)}</strong>
+              <strong className={size(picked.amount)}>{rp(picked.amount)}</strong>
               <span className={styles.statLabel}>{picked.pct}%</span>
             </>
           ) : (
             <>
               <span className={styles.statLabel}>Total keluar</span>
-              <strong className={sizeFor(total)}><Count value={total} format={rp} waiting={phase === "hidden"} /></strong>
+              <strong className={size(total)}><Count value={total} waiting={phase === "hidden"} /></strong>
             </>
           )}
         </p>
@@ -99,6 +101,7 @@ function Bar({ share, x, width, order, className, fill }: { share: number; x: nu
 
 /** Expenses per day of one month. */
 export function DailyBars({ days, month }: { days: DayBar[]; month: string }) {
+  const { rp, text } = useMoney();
   const max = Math.max(...days.map((d) => d.expense));
   const name = MONTHS_LONG[Number(month.slice(5)) - 1];
   const spent = days.filter((d) => d.expense > 0);
@@ -107,7 +110,7 @@ export function DailyBars({ days, month }: { days: DayBar[]; month: string }) {
     <div>
       <Plot
         label="Pengeluaran per hari"
-        texts={days.map((d) => `${d.day} ${name}: ${rp(d.expense)}`)}
+        texts={days.map((d) => `${d.day} ${name}: ${text(d.expense)}`)}
         max={max}
         month={month}
         signature={days.map((d) => d.expense).join()}
@@ -137,6 +140,7 @@ const Hatch = ({ id }: { id: string }) => (
 
 /** Income and expenses of the last months, side by side. Expenses are hatched, so color is not the only difference. */
 export function MonthBars({ months, month }: { months: MonthBar[]; month: string }) {
+  const { rp, text } = useMoney();
   const id = useSvgId();
   const n = months.length;
   const max = Math.max(...months.flatMap((m) => [m.income, m.expense]));
@@ -145,7 +149,7 @@ export function MonthBars({ months, month }: { months: MonthBar[]; month: string
     <div>
       <Plot
         label="Pemasukan dan pengeluaran per bulan"
-        texts={months.map((m) => `${label(m)} ${m.month.slice(0, 4)}: Masuk ${rp(m.income)} · Keluar ${rp(m.expense)}`)}
+        texts={months.map((m) => `${label(m)} ${m.month.slice(0, 4)}: Masuk ${text(m.income)} · Keluar ${text(m.expense)}`)}
         max={max}
         month={month}
         signature={months.map((m) => `${m.income}/${m.expense}`).join()}

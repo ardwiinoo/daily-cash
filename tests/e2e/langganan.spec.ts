@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, db, newDevice, signIn, signUp, pickDate } from "./helpers";
+import { axe, confirmDelete, db, finger, settle, newDevice, signIn, signUp, pickDate } from "./helpers";
 
 const NOW = new Date("2026-12-12T03:00:00Z"); // 10:00 on 12 December 2026 in Jakarta
 async function nav(page: Page, name: string) {
@@ -45,7 +45,7 @@ test.describe("Marking a charge paid creates a real expense record", () => {
     await start(page);
     const uid = await userIdOf(page);
     await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
-    await page.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click();
     await expect(page.getByRole("heading", { name: /Dibayar · 1 · Rp 186\.000/ })).toBeVisible();
     await expect.poll(() => rowsFor(uid)).toBe(1);
     await nav(page, "Riwayat");
@@ -53,14 +53,20 @@ test.describe("Marking a charge paid creates a real expense record", () => {
     await expect(page.getByText("Keluar Rp 186.000")).toBeVisible();
     await nav(page, "Langganan");
     await page.getByRole("button", { name: "Batalkan Netflix Uji" }).click();
+    const ask = page.getByRole("dialog", { name: "Batalkan pembayaran Netflix Uji?" });
+    await expect(ask).toContainText("Rp 186.000 tanggal 12 Des 2026 akan dihapus");
+    expect(await rowsFor(uid)).toBe(1);
+    await expect(page.locator("#g-paid")).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await confirmDelete(page, "Batalkan pembayaran Netflix Uji?");
     await expect(page.getByRole("heading", { name: /Terlambat · 1/ })).toBeVisible();
     await expect.poll(() => rowsFor(uid)).toBe(0);
   });
 
-  test("Atur… lets the amount and date change; the subscription amount stays", async ({ page }) => {
+  test("Ubah nominal atau tanggal lets the amount and date change; the subscription amount stays", async ({ page }) => {
     await start(page);
     await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
-    await page.getByRole("button", { name: "Atur pembayaran Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Ubah nominal atau tanggal Netflix Uji" }).click();
     const d = page.getByRole("dialog", { name: "Bayar Netflix Uji" });
     await d.getByLabel("Nominal (Rp)").fill("195000");
     await pickDate(d, "Tanggal bayar", "2026-12-10");
@@ -76,7 +82,7 @@ test.describe("Marking a charge paid creates a real expense record", () => {
     const uid = await userIdOf(page);
     await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
     await context.setOffline(true);
-    await page.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click();
     await expect(page.getByRole("heading", { name: /Dibayar · 1/ })).toBeVisible();
     expect(await rowsFor(uid)).toBe(0);
     await context.setOffline(false);
@@ -92,10 +98,10 @@ test.describe("Marking a charge paid creates a real expense record", () => {
     await signIn(second, words);
     await second.clock.setFixedTime(NOW);
     await second.goto("/langganan");
-    await expect(second.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" })).toBeVisible();
+    await expect(second.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" })).toBeVisible();
     await Promise.all([
-      page.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click(),
-      second.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click(),
+      page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click(),
+      second.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click(),
     ]);
     await expect(page.getByRole("heading", { name: /Dibayar · 1/ })).toBeVisible();
     await expect(second.getByRole("heading", { name: /Dibayar · 1/ })).toBeVisible();
@@ -119,11 +125,12 @@ test.describe("Skip and undo", () => {
   test("Deleting the record from Riwayat returns the charge to overdue", async ({ page }) => {
     await start(page);
     await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
-    await page.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click();
     await expect(page.getByRole("heading", { name: /Dibayar · 1/ })).toBeVisible();
     await nav(page, "Riwayat");
     await page.getByRole("button", { name: /Netflix Uji/ }).click();
     await page.getByRole("dialog", { name: "Ubah catatan" }).getByRole("button", { name: "Hapus" }).click();
+    await confirmDelete(page);
     await nav(page, "Langganan");
     await expect(page.getByRole("heading", { name: /Terlambat · 1/ })).toBeVisible();
   });
@@ -136,7 +143,7 @@ test.describe("Subscriptions tab badge", () => {
     await expect(tab).not.toContainText("perlu perhatian");
     await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
     await expect(tab).toContainText("1 perlu perhatian");
-    await page.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click();
     await expect(tab).not.toContainText("perlu perhatian");
   });
 });
@@ -145,7 +152,7 @@ test.describe("Subscriptions are encrypted and bounded", () => {
   test("The database holds neither the subscription name nor its amount", async ({ page }) => {
     await start(page);
     await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
-    await page.getByRole("button", { name: "Bayar sesuai nominal Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click();
     const uid = await userIdOf(page);
     await expect.poll(() => rowsFor(uid)).toBe(1);
     const hits = await db(async (c) => {
@@ -190,8 +197,130 @@ test.describe("12-month forecast and accessibility", () => {
     await expect(page.locator("section[aria-labelledby=fc-h] li")).toHaveCount(12);
     await expect(page.locator("section[aria-labelledby=fc-h] li").first()).toContainText("Des 2026");
     expect(await axe(page)).toEqual([]);
-    await page.getByRole("button", { name: "Atur pembayaran Netflix Uji" }).click();
+    await page.getByRole("button", { name: "Ubah nominal atau tanggal Netflix Uji" }).click();
     await expect(page.getByRole("dialog", { name: "Bayar Netflix Uji" })).toBeVisible();
     expect(await axe(page)).toEqual([]);
+  });
+});
+
+const list = (page: Page) => page.locator("section[aria-labelledby=list-h]");
+const item = (page: Page, name: string) => list(page).getByRole("button", { name: new RegExp(`^${name}`) });
+
+test.describe("Ringkasan leads to unpaid bills", () => {
+  test("One unpaid bill, not part of the expenses; gone in another month and once it is paid", async ({ page }) => {
+    await start(page);
+    await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
+    await nav(page, "Ringkasan");
+    const card = page.locator("section[aria-labelledby=bills-h]");
+    await expect(card).toContainText("1 tagihan belum dibayar");
+    await expect(card).toContainText("Rp 186.000, belum memotong saldo.");
+    await expect(page.locator("section[aria-labelledby=cards-h]")).toContainText("KeluarRp 0");
+    expect(await axe(page)).toEqual([]);
+    await page.getByRole("button", { name: "Bulan sebelumnya" }).click();
+    await expect(page.getByRole("heading", { name: "Nov 2026" })).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await page.getByRole("button", { name: "Bulan berikutnya" }).click();
+    await card.getByRole("link", { name: "Lihat tagihan" }).click();
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).click();
+    await expect(page.getByRole("heading", { name: /Dibayar · 1/ })).toBeVisible();
+    await nav(page, "Ringkasan");
+    await expect(page.locator("section[aria-labelledby=cards-h]")).toContainText("KeluarRp 186.000");
+    await expect(card).toHaveCount(0);
+  });
+});
+
+test.describe("Subscriptions can be deleted", () => {
+  test("Deleting keeps the payments and can be undone with paid and skipped months; a change from a second device is kept", async ({ page, browser }) => {
+    const words = await start(page);
+    const uid = await userIdOf(page);
+    await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5", start: "2026-11-01" });
+    await page.getByRole("button", { name: "Tandai sudah dibayar Netflix Uji" }).first().click(); // November
+    await expect.poll(() => rowsFor(uid)).toBe(1);
+    await page.getByRole("button", { name: "Lewati bulan ini Netflix Uji" }).click();
+    await expect(page.getByRole("heading", { name: /Dilewati · 1/ })).toBeVisible();
+
+    await item(page, "Netflix Uji").click();
+    const sheet = page.getByRole("dialog", { name: "Ubah langganan" });
+    await sheet.getByRole("button", { name: "Hapus", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Hapus Netflix Uji?" })).toContainText("tetap ada di Riwayat");
+    expect(await axe(page)).toEqual([]);
+    await confirmDelete(page, "Hapus Netflix Uji?");
+    await expect(page.getByRole("heading", { name: "Belum ada langganan" })).toBeVisible();
+    expect(await rowsFor(uid)).toBe(1);
+
+    const other = await newDevice(browser);
+    const second = await other.newPage();
+    await signIn(second, words);
+    await second.clock.setFixedTime(NOW);
+    await second.goto("/langganan");
+    await addSub(second, { name: "Spotify Uji", amount: "55000", day: "20" });
+    await other.close();
+
+    await page.getByRole("button", { name: "Urungkan" }).click();
+    await expect(page.getByRole("heading", { name: /Dilewati · 1/ })).toBeVisible();
+    await expect(list(page).locator("li")).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: /Terlambat/ })).toHaveCount(0); // November is still paid
+    await nav(page, "Riwayat");
+    await expect(page.getByText("Rp 186.000").first()).toBeVisible();
+  });
+
+  test("Offline nothing is removed and the question says why", async ({ page, context }) => {
+    await start(page);
+    await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
+    await item(page, "Netflix Uji").click();
+    await page.getByRole("dialog", { name: "Ubah langganan" }).getByRole("button", { name: "Hapus", exact: true }).click();
+    const ask = page.getByRole("dialog", { name: "Hapus Netflix Uji?" });
+    await expect(ask).toBeVisible();
+    await context.setOffline(true);
+    await confirmDelete(page, "Hapus Netflix Uji?");
+    await expect(ask.getByRole("alert")).toContainText("Butuh koneksi");
+    await ask.getByRole("button", { name: "Tidak jadi" }).click();
+    await page.getByRole("dialog", { name: "Ubah langganan" }).getByRole("button", { name: "Batal", exact: true }).click();
+    await expect(item(page, "Netflix Uji")).toBeVisible();
+    await context.setOffline(false);
+  });
+});
+
+test.describe("Ended subscriptions are out of the way", () => {
+  test("One ended: in a closed section with its number, and deletable there", async ({ page }) => {
+    await start(page);
+    await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
+    await addSub(page, { name: "Spotify Uji", amount: "55000", day: "20", start: "2026-11-01" });
+    await expect(list(page).locator("details")).toHaveCount(0);
+    await item(page, "Spotify Uji").click();
+    const sheet = page.getByRole("dialog", { name: "Ubah langganan" });
+    await pickDate(sheet, "Berakhir (boleh kosong)", "2026-12-11");
+    await sheet.getByRole("button", { name: "Simpan" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(item(page, "Spotify Uji")).toBeHidden();
+    await expect(item(page, "Netflix Uji")).toBeVisible();
+    await list(page).getByText("Sudah berakhir (1)").click();
+    await expect(item(page, "Spotify Uji")).toContainText("berakhir 11 Des 2026");
+    expect(await axe(page)).toEqual([]);
+    await item(page, "Spotify Uji").click();
+    await expect(sheet.getByRole("button", { name: "Akhiri langganan" })).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Hapus", exact: true }).click();
+    await confirmDelete(page, "Hapus Spotify Uji?");
+    await expect(list(page).locator("details")).toHaveCount(0);
+  });
+});
+
+test.describe("Delete by swiping, as in Riwayat", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("Hapus beside the row asks, and the subscription leaves the list and the forecast", async ({ page }) => {
+    await start(page);
+    await addSub(page, { name: "Netflix Uji", amount: "186000", day: "5" });
+    await addSub(page, { name: "Spotify Uji", amount: "55000", day: "20" });
+    const row = list(page).locator("li", { hasText: "Netflix Uji" });
+    await row.scrollIntoViewIfNeeded();
+    await settle(page);
+    const b = (await row.boundingBox())!;
+    await (await finger(page)).drag({ x: b.x + b.width - 12, y: b.y + b.height / 2 }, { x: b.x + b.width - 140, y: b.y + b.height / 2 });
+    await settle(page);
+    await page.getByRole("button", { name: "Hapus Netflix Uji Rp 186.000" }).tap();
+    await expect(row).toHaveCount(1);
+    await confirmDelete(page, "Hapus Netflix Uji?");
+    await expect(row).toHaveCount(0);
+    await expect(page.locator("section[aria-labelledby=fc-h] li").nth(1)).toContainText("Rp 55.000");
   });
 });

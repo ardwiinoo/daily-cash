@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { backspace, formatRupiah, MAX_AMOUNT, parseDigits, pressDigit } from "@/lib/domain/money";
-import { addDays, dayLabel, isAllowedDate, isRealDate, monthRange, previousMonth, todayLocal, yesterday } from "@/lib/domain/dates";
+import { addDays, dateChip, dayLabel, isAllowedDate, isRealDate, monthRange, previousMonth, todayLocal, yesterday } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
 
 const press = (digits: number[], start = 0) => digits.reduce((n, d) => pressDigit(n, d), start);
@@ -79,5 +79,13 @@ describe("Greeting", () => {
     expect(greeting(9, "Dewi")).toBe("Selamat pagi, Dewi");
     expect(greeting(9, "")).toBe("Selamat pagi");
     expect(greeting(9, "  ")).toBe("Selamat pagi");
+  });
+});
+
+describe("The chosen date is visible on Catat", () => {
+  it("Another day: short, without the year; another year: with it", () => {
+    expect(dateChip("2026-12-05", "2026-12-12")).toBe("Sab, 5 Des");
+    expect(dateChip("2025-12-30", "2026-12-12")).toBe("30 Des 2025");
+    expect(dateChip("2026-01-01", "2026-12-12")).toBe("Kam, 1 Jan");
   });
 });

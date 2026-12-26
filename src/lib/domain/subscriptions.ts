@@ -87,6 +87,29 @@ export function cleanSkips(value: unknown, today?: string): Record<string, true>
   return out;
 }
 
+type SubState = { subs: Subscription[]; skips: Record<string, true> };
+/** A deleted subscription with everything that belonged to it. Paid months need nothing: they follow from its id. */
+export type DroppedSub = { sub: Subscription; at: number; skips: Record<string, true> };
+
+/** Removes a subscription and its skipped months. */
+export function dropSub({ subs, skips }: SubState, id: string): SubState & { removed: DroppedSub | null } {
+  const at = subs.findIndex((s) => s.id === id);
+  if (at < 0) return { subs, skips, removed: null };
+  const mine = (k: string) => k.startsWith(`${id}:`);
+  const pick = (own: boolean) => Object.fromEntries(Object.entries(skips).filter(([k]) => mine(k) === own));
+  return { subs: subs.filter((s) => s.id !== id), skips: pick(false), removed: { sub: subs[at], at, skips: pick(true) } };
+}
+
+/** Puts it back in its place, keeping what changed meanwhile; null when the list is full. */
+export function putBackSub({ subs, skips }: SubState, { sub, at, skips: own }: DroppedSub): SubState | null {
+  if (subs.some((s) => s.id === sub.id)) return { subs, skips };
+  if (subs.length >= MAX_SUBS) return null;
+  return { subs: [...subs.slice(0, at), sub, ...subs.slice(at)], skips: { ...skips, ...own } };
+}
+
+/** Its last day has passed. */
+export const hasEnded = (s: Subscription, today: string) => s.until !== undefined && s.until < today;
+
 export type ValidationReason = "name" | "amount" | "day" | "month" | "start" | "until" | "category" | "limit" | "duplicate_id";
 
 /** Form validation for add and edit. `count` is the number of existing subscriptions. */
@@ -122,7 +145,7 @@ export function validationText(r: ValidationReason): string {
     case "category":
       return "Pilih kategori.";
     case "limit":
-      return `Langganan sudah mencapai batas ${MAX_SUBS}. Akhiri yang tidak dipakai dulu.`;
+      return `Langganan sudah mencapai batas ${MAX_SUBS}. Hapus yang sudah tidak dipakai dulu.`;
     default:
       return "Belum bisa disimpan.";
   }

@@ -16,10 +16,11 @@ import { nowDate } from "@/lib/client/clock";
 import { activeFor, newCategoryId, sorted } from "@/lib/domain/categories";
 import { MONTHS_LONG, todayLocal } from "@/lib/domain/dates";
 import { parseDigits } from "@/lib/domain/money";
-import { validateSub, validationText, type PaidMap, type Subscription, type ValidationReason } from "@/lib/domain/subscriptions";
+import { hasEnded, validateSub, validationText, type PaidMap, type Subscription, type ValidationReason } from "@/lib/domain/subscriptions";
 import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
 import { CategoryField } from "./CategoryField";
+import { RemoveSub } from "./RemoveSub";
 
 const ProjectionPreview = dynamic(() => import("./Projection").then((m) => m.ProjectionPreview), { ssr: false });
 
@@ -45,6 +46,7 @@ export function SubSheet({ sub, paid, balance, onClose }: { sub: Subscription | 
   const [cat, setCat] = useState(sub?.cat ?? options[0]?.id ?? "");
   const { ref: fields, ...err } = useFormError<Exclude<ValidationReason, "limit" | "duplicate_id">>();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   const [id] = useState(() => sub?.id ?? newCategoryId());
   const check = (over?: { until: string }) =>
@@ -78,6 +80,7 @@ export function SubSheet({ sub, paid, balance, onClose }: { sub: Subscription | 
   };
 
   return (
+    <>
     <LazySheet
       open
       onClose={onClose}
@@ -86,7 +89,6 @@ export function SubSheet({ sub, paid, balance, onClose }: { sub: Subscription | 
       actions={
         <>
           <Button onClick={() => save()} busy={busy}>Simpan</Button>
-          {sub ? <Button variant="secondary" disabled={busy} onClick={() => save({ until: today < start ? start : today })}>Akhiri langganan</Button> : null}
           <Button variant="ghost" onClick={dismiss}>Batal</Button>
         </>
       }
@@ -102,7 +104,18 @@ export function SubSheet({ sub, paid, balance, onClose }: { sub: Subscription | 
         <DateField label="Mulai" value={start} error={err.at("start")} onChange={edit(setStart)} />
         <DateField label="Berakhir (boleh kosong)" value={until} min={start} optional placeholder="Tanpa batas" error={err.at("until")} onChange={edit(setUntil)} />
         {now.ok ? <ProjectionPreview sub={now.value} others={(app.vault?.subs ?? []).filter((x) => x.id !== id)} skips={app.vault?.skips ?? {}} paid={paid} today={today} balance={balance} /> : null}
+        {sub ? (
+          <div className={styles.col}>
+            <p className={styles.muted}>Akhiri kalau kamu berhenti berlangganan dan ingin tetap melihatnya di daftar. Hapus kalau tidak perlu lagi. Pembayaran yang sudah tercatat tidak ikut hilang.</p>
+            <div className={styles.row}>
+              {hasEnded(sub, today) ? null : <Button variant="secondary" disabled={busy} onClick={() => save({ until: today < start ? start : today })}>Akhiri langganan</Button>}
+              <Button variant="danger" disabled={busy} onClick={() => setAsking(true)}>Hapus</Button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </LazySheet>
+    {sub && asking ? <RemoveSub sub={sub} onClose={() => setAsking(false)} onDone={onClose} /> : null}
+    </>
   );
 }

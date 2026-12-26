@@ -17,6 +17,30 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* The eye does not take part in the height, so the skeleton, which has none, is exactly as tall. */
+.titleRow {
+  position: relative;
+  padding-right: var(--touch-min);
+}
+
+.eye {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--space-3));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-primary);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
 .heading {
   margin: 0;
   font-size: var(--font-size-md);
@@ -50,7 +74,7 @@
  * Entrance of a screen: everything except the title (already visible in the skeleton) fades and slides in,
  * one after another for the first six. No fill after the end, so no transform stays behind.
  */
-.enter > :not(h1, dialog, .region, .split, .columns),
+.enter > :not(h1, header, dialog, .region, .split, .columns),
 .enter > .split > .side,
 .enter .first > * {
   animation: enter var(--motion-slow) var(--ease) calc(var(--i) * var(--motion-stagger)) backwards;
@@ -89,7 +113,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter > :not(h1, dialog, .region, .split, .columns),
+  .enter > :not(h1, header, dialog, .region, .split, .columns),
 .enter > .split > .side,
   .enter .first > * {
     animation: none;
@@ -147,6 +171,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Three dates on one line, also with the longest one on a narrow phone. */
+.dates > button {
+  gap: var(--space-1);
+  padding-inline: var(--space-3);
+  white-space: nowrap;
 }
 
 .col {
@@ -355,6 +386,11 @@
 /* Quiet actions of a row: less air around the text, the same touch height. */
 .tight {
   padding: 0 var(--space-3);
+}
+
+.change {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
 }
 
 .grow {

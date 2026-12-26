@@ -13,14 +13,14 @@ import { loadAll, loadMonth } from "@/lib/client/entries";
 import { categoryName } from "@/lib/domain/categories";
 import { dateShort, dayLabel, monthLabel, previousMonth, todayLocal, addDays, monthRange } from "@/lib/domain/dates";
 import { filterEntries, groupByDay, type EntryView } from "@/lib/domain/history";
-import { formatRupiah } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
 import { CategoryBadge } from "./Badge";
 import { ArtNote, ArtSearch, Empty } from "./Empty";
 import { type Filter, NO_FILTER } from "./filter";
+import { MoneyTitle, spoken, useMoney } from "./money";
+import { type Readable, RemoveEntry } from "./RemoveEntry";
 import { EntryRows } from "./SkeletonParts";
 import { SwipeRow } from "./SwipeRow";
-import { type Readable, useRemove } from "./useRemove";
 import styles from "./app.module.css";
 import { useFirst } from "./useFirst";
 
@@ -45,7 +45,8 @@ export function RiwayatBody() {
   const [filtering, setFiltering] = useState(false);
   const [editing, setEditing] = useState<Readable | null>(null);
   const [swiped, setSwiped] = useState<string | null>(null);
-  const remove = useRemove();
+  const [removing, setRemoving] = useState<Readable | null>(null);
+  const { hidden, rp, text } = useMoney();
 
   const { cat, from, to } = filter;
   const active = [cat, from, to].filter(Boolean).length;
@@ -94,7 +95,7 @@ export function RiwayatBody() {
 
   return (
     <main className={`${styles.page} ${styles.wide} ${styles.enter}`}>
-      <h1 className={styles.title}>Riwayat</h1>
+      <MoneyTitle>Riwayat</MoneyTitle>
 
       <div className={styles.split}>
       <div className={styles.side}>
@@ -157,9 +158,9 @@ export function RiwayatBody() {
           <div className={styles.dayhead}>
             <h2 id={`d-${g.date}`}>{dayLabel(g.date, today)}</h2>
             <span className={styles.totals}>
-              {g.expense > 0 ? `Keluar Rp ${formatRupiah(g.expense)}` : ""}
+              {g.expense > 0 ? <>Keluar {rp(g.expense)}</> : null}
               {g.expense > 0 && g.income > 0 ? " · " : ""}
-              {g.income > 0 ? `Masuk Rp ${formatRupiah(g.income)}` : ""}
+              {g.income > 0 ? <>Masuk {rp(g.income)}</> : null}
             </span>
           </div>
           <ul className={styles.card}>
@@ -178,8 +179,8 @@ export function RiwayatBody() {
                     onOpen={(o) => setSwiped((id) => (o ? e.id : id === e.id ? null : id))}
                     onTap={() => setEditing(e)}
                     onEdit={() => setEditing(e)}
-                    onDelete={() => void remove(e)}
-                    name={`${categoryName(cats, e.content.cat)} Rp ${formatRupiah(e.content.amt)}`}
+                    onDelete={() => setRemoving(e)}
+                    name={`${categoryName(cats, e.content.cat)} ${spoken(text(e.content.amt))}`}
                   >
                     <span className={styles.withBadge}>
                     <CategoryBadge cats={cats} id={e.content.cat} />
@@ -191,7 +192,7 @@ export function RiwayatBody() {
                     </span>
                     <span className={out ? styles.out : styles.in}>
                       <span className={styles.sr}>{out ? "Keluar " : "Masuk "}</span>
-                      {out ? "−" : "+"}Rp {formatRupiah(e.content.amt)}
+                      {hidden ? null : out ? "−" : "+"}{rp(e.content.amt)}
                     </span>
                   </SwipeRow>
                 </li>
@@ -204,6 +205,7 @@ export function RiwayatBody() {
       </div>
 
       {filtering ? <FilterSheet value={filter} cats={cats} today={today} onChange={setFilter} onClose={() => setFiltering(false)} /> : null}
+      {removing ? <RemoveEntry entry={removing} onClose={() => setRemoving(null)} /> : null}
       {editing ? <EditSheet entry={editing} onClose={() => setEditing(null)} /> : null}
     </main>
   );

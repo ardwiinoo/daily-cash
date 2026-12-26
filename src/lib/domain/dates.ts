@@ -45,6 +45,10 @@ export function dateShort(date: string): string {
 /** "20 Des 2026" */
 export const dateBrief = (date: string) => dateShort(date).split(", ")[1];
 
+/** For narrow places: "Sab, 20 Des" this year, "20 Des 2025" in another one. */
+export const dateChip = (date: string, today: string) =>
+  date.slice(0, 4) === today.slice(0, 4) ? `${WEEKDAYS[weekday(date)].slice(0, 3)}, ${dateBrief(date).slice(0, -5)}` : dateBrief(date);
+
 /** "Sabtu, 20 Desember 2026" */
 export function dateLong(date: string): string {
   const [y, m, d] = date.split("-").map(Number);

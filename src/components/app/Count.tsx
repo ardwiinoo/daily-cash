@@ -1,34 +1,33 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import styles from "./charts.module.css";
 import { motionMs } from "@/components/motion";
+import styles from "./charts.module.css";
+import { typed, useMoney } from "./money";
 
 const ease = (t: number) => 1 - (1 - t) ** 3;
 
 /**
  * An amount that counts from its last value (0 at first) to the new one. The element's text is always the final
- * amount: it keeps the space and is what assistive technology reads. The moving digits are painted over it by CSS.
+ * amount: it keeps the space and is what assistive technology reads. The moving digits are painted over it by CSS. A hidden amount does not count.
  */
-export function Count({ value, format, waiting = false }: { value: number; format: (n: number) => string; waiting?: boolean }) {
+export function Count({ value, signed = false, waiting = false }: { value: number; signed?: boolean; waiting?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const last = useRef<number | null>(null);
-  const write = useRef(format);
-
-  useLayoutEffect(() => {
-    write.current = format;
-  }, [format]);
+  const money = useMoney();
+  const { hidden } = money;
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || waiting) return;
+    if (hidden) return void (last.current = value);
     const from = last.current ?? 0;
     const ms = motionMs(last.current === null ? "--motion-chart-total" : "--motion-chart");
     last.current = value;
     if (ms === 0 || from === value) return;
     let frame = 0;
     let start: number | null = null;
-    const show = (n: number) => el.setAttribute("data-now", write.current(n));
+    const show = (n: number) => el.setAttribute("data-now", `${signed && n < 0 ? "−" : ""}${typed(n)}`);
     const end = () => {
       cancelAnimationFrame(frame);
       el.removeAttribute("data-now");
@@ -47,7 +46,7 @@ export function Count({ value, format, waiting = false }: { value: number; forma
       clearTimeout(timer);
       end();
     };
-  }, [value, waiting]);
+  }, [value, waiting, hidden, signed]);
 
-  return <span ref={ref} className={styles.count}>{format(value)}</span>;
+  return <span ref={ref} className={styles.count}>{signed ? money.signed(value) : money.rp(value)}</span>;
 }

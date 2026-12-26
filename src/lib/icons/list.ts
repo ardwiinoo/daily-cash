@@ -105,6 +105,14 @@ export const ICON_GROUPS = [
     ["trophy", "Piala", "lomba hadiah juara"],
     ["tent", "Tenda", "kemah gunung alam"],
   ]),
+  g("AI dan digital", [
+    ["bot", "Robot", "ai robot asisten chatbot chatgpt openai claude gemini copilot"],
+    ["brain-circuit", "Otak digital", "ai otak pintar model"],
+    ["wand-sparkles", "Tongkat ajaib", "ai ajaib otomatis gambar midjourney"],
+    ["cpu", "Chip", "chip prosesor server hosting vps"],
+    ["message-square-text", "Gelembung obrolan", "obrolan chat pesan"],
+    ["code", "Kode", "kode program ngoding domain cursor"],
+  ]),
   g("Lainnya", [
     ["gift", "Kado", "kado hadiah kondangan pernikahan"],
     ["hand-heart", "Berbagi", "sedekah zakat infak donasi amal sosial"],
@@ -134,9 +142,16 @@ export function searchIcons(query: string): typeof ICON_GROUPS {
   return ICON_GROUPS.map((x) => ({ ...x, icons: x.icons.filter(fits) })).filter((x) => x.icons.length > 0);
 }
 
-/** The icon for a category without a chosen one: the first whose words contain a word of the name. */
+const ROBOT = ICONS.find((i) => i.key === "bot")!;
+
+/**
+ * The icon for a category without a chosen one: the first whose words contain a word of the name. AI wins over the
+ * words around it, as in "Langganan AI".
+ */
 export function defaultIcon(name: string): string {
-  for (const w of plain(name).split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 1)) {
+  const words = plain(name).split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 1);
+  if (words.some((w) => ROBOT.words.split(" ").includes(w))) return ROBOT.key;
+  for (const w of words) {
     const hit = ICONS.find((i) => plain(i.words).split(/\s+/).includes(w));
     if (hit) return hit.key;
   }

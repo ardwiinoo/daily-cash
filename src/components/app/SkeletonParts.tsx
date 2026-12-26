@@ -13,6 +13,9 @@ import sk from "./skeleton.module.css";
  * renders them for whole screens, and the on-demand bodies reuse them while their data loads.
  */
 
+/** Said at the top of Langganan, also while it loads. */
+export const BILLS_NOTE = "Aplikasi ini hanya mencatat dan tidak membayar apa pun. Tagihan baru memotong saldo setelah kamu menandainya dibayar.";
+
 export const Shapes = ({ children }: { children: ReactNode }) => <div className={sk.group} aria-hidden="true">{children}</div>;
 
 /** A bar with the size of the given text. */
@@ -118,7 +121,7 @@ export function BillRows() {
               <span className={styles.withBadge}><BadgeShape /><span className={styles.entryText}><Line like="Nama langganan" /><Line like="Kemarin" className={styles.entryNote} /></span></span>
               <Line like="Rp 000.000" />
             </div>
-            <div className={styles.actions}><ButtonShape like="Bayar sesuai nominal" /><ButtonShape like="Atur…" /><ButtonShape like="Lewati" /></div>
+            <div className={styles.actions}><ButtonShape like="Tandai sudah dibayar" /><ButtonShape like="Ubah nominal atau tanggal" /><ButtonShape like="Lewati" /></div>
           </div>
         ))}
         </div>

@@ -6,13 +6,13 @@ import { ChoiceChips } from "@/components/ChoiceChips";
 import { loadEverything } from "@/lib/client/summary-data";
 import { dateBrief, shiftDate } from "@/lib/domain/dates";
 import type { EntryView } from "@/lib/domain/history";
-import { formatRupiah } from "@/lib/domain/money";
 import { along, balanceHistory, perYear, type Point, project, projectionEnd, stepPath } from "@/lib/domain/projection";
 import type { PaidMap, Subscription } from "@/lib/domain/subscriptions";
 import { balance } from "@/lib/domain/summary";
 import { useApp } from "./AppProvider";
 import styles from "./app.module.css";
 import chart from "./charts.module.css";
+import { typed, useMoney } from "./money";
 import { Plot } from "./Plot";
 
 const SPANS = [
@@ -21,7 +21,6 @@ const SPANS = [
 ] as const;
 const PAST_MONTHS = 3;
 
-const signed = (n: number) => `${n < 0 ? "−" : ""}Rp ${formatRupiah(Math.abs(n))}`;
 const line = (points: Point[], from: string, to: string, low: number, high: number, cls: string) => <path d={stepPath(points, from, to, low, high)} className={`${chart.balance} ${cls}`} />;
 
 type Props = { subs: Subscription[]; skips: Record<string, true>; paid: PaidMap; today: string; onBalance: (n: number | null) => void };
@@ -30,6 +29,7 @@ type Props = { subs: Subscription[]; skips: Record<string, true>; paid: PaidMap;
 export function Projection({ subs, skips, paid, today, onBalance }: Props) {
   const app = useApp();
   const { ctx, store } = app;
+  const { hidden, signed, signedText } = useMoney();
   const [entries, setEntries] = useState<EntryView[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -72,7 +72,7 @@ export function Projection({ subs, skips, paid, today, onBalance }: Props) {
   const high = Math.max(0, ...values);
   const low = Math.min(0, ...values);
   const zero = (100 * high) / Math.max(1, high - low);
-  const stops = [...past.map((p) => ({ ...p, text: `${dateBrief(p.date)}: ${signed(p.value)}` })), ...next.slice(next[0].value === now ? 1 : 0).map((p) => ({ ...p, text: `${dateBrief(p.date)}: perkiraan ${signed(p.value)}` }))];
+  const stops = [...past.map((p) => ({ ...p, text: `${dateBrief(p.date)}: ${signedText(p.value)}` })), ...next.slice(next[0].value === now ? 1 : 0).map((p) => ({ ...p, text: `${dateBrief(p.date)}: perkiraan ${signedText(p.value)}` }))];
   const last = next.at(-1)!.value;
 
   return (
@@ -94,7 +94,7 @@ export function Projection({ subs, skips, paid, today, onBalance }: Props) {
         }
         bars={
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={chart.lines}>
-            {low < 0 ? <path d={`M0 ${zero}H100`} className={`${chart.balance} ${chart.zero}`} /> : null}
+            {low < 0 && !hidden ? <path d={`M0 ${zero}H100`} className={`${chart.balance} ${chart.zero}`} /> : null}
             {line(past, from, to, low, high, "")}
             {line(next[0].value === now ? next : [{ date: today, value: now }, ...next], from, to, low, high, chart.guess)}
           </svg>
@@ -110,6 +110,7 @@ type PreviewProps = { sub: Subscription; others: Subscription[]; skips: Record<s
 
 /** What one subscription costs in a year, and the balance after 12 months without and with it. Nothing is saved or sent. */
 export function ProjectionPreview({ sub, others, skips, paid, today, balance: now }: PreviewProps) {
+  const { signed } = useMoney();
   const to = projectionEnd(today, 12);
   const start = now ?? 0;
   const without = project(start, others, skips, paid, today, 12);
@@ -118,7 +119,7 @@ export function ProjectionPreview({ sub, others, skips, paid, today, balance: no
   const [high, low] = [Math.max(0, ...values), Math.min(0, ...values)];
   return (
     <div className={`${chart.card} ${styles.flush}`} aria-live="polite">
-      <p className={styles.flush}>Setahun jadi <strong className={styles.nowrap}>Rp {formatRupiah(perYear(sub))}</strong>.</p>
+      <p className={styles.flush}>Setahun jadi <strong className={styles.nowrap}>{typed(perYear(sub))}</strong>.</p>
       {now === null ? null : (
         <>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={chart.previewLines} aria-hidden="true" focusable="false">

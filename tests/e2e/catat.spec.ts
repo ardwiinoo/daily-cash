@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addCategory, axe, db, newDevice, openCatat, record, settle, signIn, signUp } from "./helpers";
+import { addCategory, axe, confirmDelete, db, newDevice, NOW, openCatat, record, settle, signIn, signUp, typeAmount } from "./helpers";
 
 const goRiwayat = async (page: Page) => {
   await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Riwayat" }).click();
@@ -34,6 +34,28 @@ test.describe("Record an entry", () => {
 
     await row(page, /Makan.*bakso.*20\.000/).click();
     await page.getByRole("dialog", { name: "Ubah catatan" }).getByRole("button", { name: "Hapus" }).click();
+    const ask = page.getByRole("dialog", { name: "Hapus catatan ini?" });
+    await expect(ask).toContainText("Makan · Hari ini · Rp 20.000");
+    await expect(ask.getByRole("button", { name: "Tidak jadi" })).toBeFocused();
+    expect(await axe(page)).toEqual([]);
+    const sent: string[] = [];
+    page.on("request", (r) => r.method() === "DELETE" && sent.push(r.url()));
+    await ask.getByRole("button", { name: "Tidak jadi" }).click();
+    await expect(ask).toHaveCount(0);
+    // Twice in a row: the second one never answers with "Hapus".
+    await dialog.getByRole("button", { name: "Hapus" }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(600);
+    if (await ask.isVisible()) await page.keyboard.press("Escape");
+    await expect(ask).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(row(page, /bakso/)).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await row(page, /bakso/).click();
+    await dialog.getByRole("button", { name: "Hapus" }).click();
+    await confirmDelete(page);
     await expect(row(page, /bakso/)).toHaveCount(0);
     await page.getByRole("button", { name: "Urungkan" }).click();
     await expect(row(page, /Makan.*bakso.*20\.000/)).toBeVisible();
@@ -261,6 +283,50 @@ test.describe("No plaintext on the server", () => {
       return hits;
     });
     expect(found).toEqual([]);
+  });
+});
+
+test.describe("The chosen date is visible on Catat", () => {
+  test("Another day and another year fit on one line; the chip opens the calendar on its date; saving goes back to today", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signUp(page);
+    await page.clock.setFixedTime(NOW);
+    await openCatat(page);
+    const group = page.getByRole("group", { name: "Tanggal" });
+    const chips = group.getByRole("button");
+    const tops = () => chips.evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    const pick = async (from: string, day: string, back = 0) => {
+      await group.getByRole("button", { name: from }).click();
+      const cal = page.getByRole("dialog", { name: "Pilih tanggal" });
+      for (let i = 0; i < back; i++) await cal.getByRole("button", { name: "Bulan sebelumnya" }).click();
+      await cal.getByRole("button", { name: day }).click();
+      await expect(cal).toHaveCount(0);
+    };
+    await pick("Tanggal lain", "Sabtu, 5 Desember 2026");
+    const chip = group.getByRole("button", { name: "Sabtu, 5 Desember 2026", exact: true });
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await expect(chip.getByText("Sab, 5 Des", { exact: true })).toBeVisible();
+    expect(await tops()).toBe(1);
+    const zero = (await page.getByRole("group", { name: "Papan angka" }).boundingBox())!;
+    expect(zero.y + zero.height).toBeLessThanOrEqual((await page.getByRole("button", { name: "Simpan", exact: true }).boundingBox())!.y);
+    expect(await axe(page)).toEqual([]);
+
+    await chip.click();
+    const chosen = page.getByRole("dialog", { name: "Pilih tanggal" }).locator('td[aria-selected="true"]').getByRole("button", { name: "Sabtu, 5 Desember 2026" });
+    await expect(chosen).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await pick("Sabtu, 5 Desember 2026", "Selasa, 30 Desember 2025", 12);
+    await expect(group.getByText("30 Des 2025", { exact: true })).toBeVisible();
+    expect(await tops()).toBe(1);
+    const right = (await chips.last().boundingBox())!;
+    expect(right.x + right.width).toBeLessThanOrEqual(334); // room for wider letters elsewhere
+    await page.screenshot({ path: "screens/catat-tanggal-360x740.png" });
+    await typeAmount(page, "5000");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(group.getByRole("button", { name: "Hari ini" })).toHaveAttribute("aria-pressed", "true");
+    await expect(group.getByRole("button", { name: "Tanggal lain" })).toBeVisible();
   });
 });
 
