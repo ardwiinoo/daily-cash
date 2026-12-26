@@ -14,6 +14,10 @@ export type ErrorCode =
   | "unsupported_media_type"
   | "rate_limited"
   | "unavailable"
+  | "scan_quota_global"
+  | "scan_quota_user"
+  | "scan_busy"
+  | "scan_unreadable"
   | "server_error";
 
 const NO_STORE = { "cache-control": "no-store" };

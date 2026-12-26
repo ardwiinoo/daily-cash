@@ -50,7 +50,7 @@ describe("Every delete asks first", () => {
   it("No path around the question: the code that deletes is only used where it is asked, or to undo", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(dir, f.name)) : [join(dir, f.name).replaceAll("\\", "/")]));
     const using = (word: string) => files("src/components").filter((f) => readFileSync(f, "utf8").includes(word)).map((f) => f.split("/").at(-1)).sort();
-    expect(using('kind: "delete"')).toEqual(["CatatBody.tsx", "RemoveEntry.tsx"]);
+    expect(using('kind: "delete"')).toEqual(["RemoveEntry.tsx", "useSaveEntry.ts"]);
     expect(using("deleteSub(")).toEqual(["RemoveSub.tsx"]);
     expect(using("undoPaid(")).toEqual(["LanggananBody.tsx", "PaySheet.tsx"]);
   });

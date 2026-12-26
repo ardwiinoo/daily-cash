@@ -29,7 +29,7 @@ export default defineConfig({
     locale: "id-ID",
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
-  webServer: {
+  webServer: [{ command: "node tests/e2e/fake-provider.mjs", url: "http://127.0.0.1:3998/models", reuseExistingServer: !process.env.CI }, {
     command: "npm run start",
     url: "http://127.0.0.1:3003/galeri",
     reuseExistingServer: !process.env.CI,
@@ -45,6 +45,12 @@ export default defineConfig({
       VAPID_PRIVATE_KEY: randomBytes(32).toString("base64url"),
       VAPID_SUBJECT: "mailto:uji@example.test",
       KAS_NO_SCHEDULER: "1",
+      // Receipt scanning against the local stand-in: the first model always fails, so every scan also proves the fallback.
+      SCAN_ENABLED: "1",
+      SCAN_CHAIN: "opencode=rusak,opencode=uji",
+      SCAN_DAILY_CAP: "5000", // shared by all tests that run at the same time
+      OPENCODE_BASE_URL: "http://127.0.0.1:3998",
+      OPENCODE_API_KEY: "uji",
     },
-  },
+  }],
 });

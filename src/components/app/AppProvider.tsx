@@ -40,6 +40,8 @@ export type App = {
   changeVault: (fn: Change) => Promise<Mutation>;
   save: (op: QueueOp) => Promise<void>;
   syncNow: () => Promise<void>;
+  /** Receipts can be scanned on this server. */
+  scan: boolean;
 };
 
 const Context = createContext<App | null>(null);
@@ -50,7 +52,7 @@ export function useApp(): App {
   return v;
 }
 
-export function AppProvider({ children }: { children: ReactNode }) {
+export function AppProvider({ scan = false, children }: { scan?: boolean; children: ReactNode }) {
   const toast = useToast();
   const [status, setStatus] = useState<Status>("loading");
   const [failure, setFailure] = useState<{ code: StepCode | ""; problem: string; wrongKey: boolean }>({ code: "", problem: "", wrongKey: false });
@@ -172,8 +174,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<App>(
-    () => ({ status, ...failure, ctx, vault, online, pending, rev, store: store!, changeVault, save, syncNow }),
-    [status, failure, ctx, vault, online, pending, rev, store, changeVault, save, syncNow],
+    () => ({ status, ...failure, ctx, vault, online, pending, rev, store: store!, changeVault, save, syncNow, scan }),
+    [status, failure, ctx, vault, online, pending, rev, store, changeVault, save, syncNow, scan],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

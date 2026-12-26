@@ -239,6 +239,16 @@
   gap: var(--space-2);
 }
 
+.file[data-disabled] {
+  border-color: var(--color-text-secondary);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.file[data-disabled] > .hiddenInput {
+  cursor: not-allowed;
+}
+
 .file:focus-within {
   outline: var(--outline-width) solid var(--color-focus);
   outline-offset: var(--space-1);

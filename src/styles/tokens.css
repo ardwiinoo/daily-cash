@@ -87,6 +87,8 @@
   --catat-pad: 24px;
   --art-small: 96px;
   --art-guide: 160px;
+  --scan-photo-height: 240px;
+  --scan-choice-min: 144px;
   --color-scrim: rgb(43 37 32 / 40%);
   --shadow-lifted: 0 4px 16px rgb(43 37 32 / 20%);
   --shadow-sheet: 0 -4px 24px rgb(43 37 32 / 12%);

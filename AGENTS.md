@@ -18,6 +18,7 @@ Kas Harian v3: PWA pencatat uang harian. Next.js, TypeScript, Prisma, Postgres. 
 - Jangan pernah menulis kunci, token, `DATABASE_URL`, kunci VAPID, frasa pemulihan, atau isi `.env` ke kode, log, PR, atau laporan. Hanya `.env.example` dengan nilai kosong. Tidak ada berkas rahasia di VPS (rahasia ada di Infisical, ditulis ke tmpfs oleh pipeline).
 - Tes memakai data sintetis. Jangan mencetak isi catatan, nominal, nama langganan, atau frasa di log.
 - Server **tidak boleh** memuat nominal, kategori, catatan, nama, atau data langganan dalam bentuk terbaca. Hanya ciphertext dan metadata minimum (`occurred_on`, ukuran, `user_id`).
+- **Satu-satunya pengecualian: pindai struk** (`POST /api/scan`, spec `receipt-scan`). Dengan persetujuan pengguna, foto struk dan hasil bacanya terbaca di memori server selama satu permintaan dan dikirim ke penyedia AI. Tidak pernah disimpan, di-log, atau di-cache. Jangan jadikan ini contoh untuk fitur lain.
 
 ## Aturan keamanan yang tidak boleh dilanggar
 
@@ -58,6 +59,7 @@ Semua dijalankan dengan `npm run <nama>`:
 - `test:unit`: vitest tanpa basis data. `test:db`: vitest dengan Postgres nyata (butuh Postgres lokal di `127.0.0.1:54329`; variabel `TEST_PG_*` opsional, lihat `tests/db/env.ts`); membuat DB `kas_test` baru dan menjalankan migrasi sungguhan.
 - `test:e2e`: Playwright (Asia/Jakarta, id-ID); jalankan juga dengan `TZ=UTC`. Butuh `npm run build`, `npx playwright install chromium`, dan Postgres lokal (sama dengan `test:db`); membuat DB `kas_e2e` dan menjalankan server dengan `KAS_E2E=1` (hanya untuk tes: menerima Origin http dan menonaktifkan `upgrade-insecure-requests`; deploy tidak pernah menyetelnya).
 - `tokens` (pemindai token), `contrast` (kontras palet), `budget` (JS awal per rute, setelah build), `scan:secrets`, `check:pins`, `check:migrations`, `audit:high`.
+- `scan:try -- <berkas>`: untuk pemilik; membaca satu gambar struk lewat `SCAN_CHAIN` dan kunci di `.env` lokal, hanya mencetak hasil terurai.
 - Galeri komponen `/galeri` hanya aktif bila `KAS_GALLERY=1` (tes e2e); produksi menjawab 404.
 
 ## Migrasi

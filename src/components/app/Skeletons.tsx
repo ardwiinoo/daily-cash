@@ -30,12 +30,12 @@ const MonthBar = () => (
   </Shapes>
 );
 
-export function CatatSkeleton() {
+export function CatatSkeleton({ scan = false }: { scan?: boolean }) {
   // The greeting depends on the device's clock and the name, so the server only keeps its place.
   return (
     <Frame page={`${styles.page} ${styles.catat}`} title={<h1 className={styles.title}><span className={styles.sr}>Catat</span><span className={sk.group} aria-hidden="true"><Line like="Selamat pagi" /></span></h1>}>
       <Shapes>
-        <div className={styles.row}><ChipShape like="Keluar" /><ChipShape like="Masuk" /></div>
+        <div className={styles.typeRow}><div className={styles.row}><ChipShape like="Keluar" /><ChipShape like="Masuk" /></div>{scan ? <span className={`${styles.scan} ${sk.shape}`}><span className={styles.icon} /><span className={sk.ghost}>Pindai</span></span> : null}</div>
         <span className={`${styles.amount} ${sk.shape}`}><span className={sk.ghost}>Rp 0</span></span>
         <div className={look.tiles}>{Array.from({ length: 8 }, (_, i) => <span key={i} className={`${look.tile} ${sk.shape}`} />)}</div>
         <div className={`${styles.row} ${styles.dates}`}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>

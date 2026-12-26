@@ -13,7 +13,9 @@ context: |
   Constraints no change may violate:
   - End-to-end encryption: the server stores only ciphertext and minimal metadata
     (user_id, occurred_on, size). No amounts, categories, notes, names, or subscription data
-    readable on the server or in the database.
+    readable on the server or in the database. The single, deliberate exception is receipt scanning
+    (spec receipt-scan): with consent, a receipt is readable in server memory during one request and
+    at the AI provider; it is never stored or logged.
   - User identity comes only from the session cookie on the server; never from client parameters.
   - Only real records deduct from the balance. Forecasts (for example a subscription charge not
     yet marked paid) never enter the balance, summary, or the "spent" figure of a budget target.

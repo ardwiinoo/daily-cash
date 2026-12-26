@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { nowDate, nowIso, nowMs } from "@/lib/client/clock";
+import { nowDate } from "@/lib/client/clock";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
@@ -10,8 +10,6 @@ import { Icon } from "@/components/Icon";
 import { LazySheet } from "@/components/LazySheet";
 import { Numpad } from "@/components/Numpad";
 import palette from "@/components/palette.module.css";
-import { useToast } from "@/components/Toast";
-import { newEntryId, sealEntry } from "@/lib/client/entries";
 import { activeFor } from "@/lib/domain/categories";
 import { dateChip, dateLong, isAllowedDate, todayLocal, yesterday } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
@@ -24,9 +22,12 @@ import { CategoryBadge } from "./Badge";
 import look from "./badge.module.css";
 import { typed } from "./money";
 import { useGuide } from "./useGuide";
+import { useSaveEntry } from "./useSaveEntry";
 
 const Calendar = dynamic(() => import("@/components/Calendar").then((m) => m.Calendar), { ssr: false });
 const CategorySheet = dynamic(() => import("./CategorySheet").then((m) => m.CategorySheet), { ssr: false });
+
+const ScanSheet = dynamic(() => import("./ScanSheet").then((m) => m.ScanSheet), { ssr: false });
 
 const TILES = 8;
 
@@ -34,14 +35,14 @@ type Mode = "today" | "yesterday" | "other";
 
 export function CatatBody() {
   const app = useApp();
-  const toast = useToast();
+  const saveEntry = useSaveEntry();
   const [type, setType] = useState<"out" | "in">("out");
   const [amount, setAmount] = useState(0);
   const [catId, setCatId] = useState("");
   const [mode, setMode] = useState<Mode>("today");
   const [other, setOther] = useState("");
   const [note, setNote] = useState("");
-  const [sheet, setSheet] = useState<null | "date" | "all" | "cat">(null);
+  const [sheet, setSheet] = useState<null | "date" | "all" | "cat" | "scan">(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -74,26 +75,12 @@ export function CatatBody() {
     if (amount <= 0) return setError("Isi nominalnya dulu ya.");
     if (!isAllowedDate(date, today)) return setError("Tanggalnya belum bisa dipakai. Pilih hari ini atau sebelumnya.");
     setBusy(true);
-    const id = newEntryId();
-    const op = await sealEntry(app.ctx, id, date, { amt: amount, type, cat: chosen.id, note: note.trim(), ts: nowIso() }, true, nowMs());
-    await app.save(op);
+    await saveEntry({ amt: amount, type, cat: chosen.id, note, date });
     setBusy(false);
     setInvite(false);
     setAmount(0);
     setNote("");
     setMode("today");
-    let message = "Tersimpan.";
-    const v = app.vault;
-    // Only expenses in the current month can cross a target; the check code loads only when a target exists.
-    if (v && type === "out" && date.slice(0, 7) === today.slice(0, 7) && (v.target > 0 || Object.keys(v.catTargets).length > 0)) {
-      const { checkAfterSaving, recordAlerts } = await import("@/lib/client/summary-data");
-      const res = await checkAfterSaving(app.ctx, await app.store.all(), v, today).catch(() => null);
-      if (res?.message) {
-        message = `Tersimpan. ${res.message}`;
-        void recordAlerts(app.changeVault, res.record, today);
-      }
-    }
-    toast(message, { label: "Urungkan", onClick: () => void app.save({ id, kind: "delete", ts: nowMs() }) });
   }
 
   // Two rows of four. The last place always leads to the rest: the full list, or the settings when everything is in view.
@@ -113,9 +100,17 @@ export function CatatBody() {
       {!app.online ? <p className={styles.notice}>Kamu sedang offline. Catatan tetap tersimpan di perangkat dan dikirim nanti. Mengubah kategori butuh koneksi.</p> : null}
       {app.pending > 0 ? <p className={styles.muted}>{app.pending} catatan menunggu terkirim.</p> : null}
 
-      <div className={styles.row} role="group" aria-label="Jenis catatan">
-        <Chip tone="mawar" pressed={type === "out"} onClick={() => setType("out")}>Keluar</Chip>
-        <Chip tone="mint" pressed={type === "in"} onClick={() => setType("in")}>Masuk</Chip>
+      <div className={styles.typeRow}>
+        <div className={styles.row} role="group" aria-label="Jenis catatan">
+          <Chip tone="mawar" pressed={type === "out"} onClick={() => setType("out")}>Keluar</Chip>
+          <Chip tone="mint" pressed={type === "in"} onClick={() => setType("in")}>Masuk</Chip>
+        </div>
+        {app.scan ? (
+          <button type="button" className={styles.scan} aria-label="Pindai struk" onClick={() => setSheet("scan")}>
+            <Icon name="scan" className={styles.icon} />
+            Pindai
+          </button>
+        ) : null}
       </div>
 
       <p className={styles.amount} data-testid="amount">
@@ -180,6 +175,7 @@ export function CatatBody() {
           </div>
         </LazySheet>
       ) : null}
+      {sheet === "scan" ? <ScanSheet cat={type === "out" ? (chosen?.id ?? "") : ""} onClose={() => setSheet(null)} /> : null}
       {sheet === "cat" ? <CategorySheet onClose={() => setSheet(null)} /> : null}
     </main>
   );

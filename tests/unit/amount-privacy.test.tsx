@@ -85,12 +85,12 @@ describe("Charts keep their shape and lose their figures", () => {
 });
 
 describe("Typing stays visible", () => {
-  it("Only money.tsx and the import write amounts themselves, and only forms use the text that is never hidden", () => {
+  it("Only money.tsx, the import, and the scan form write amounts themselves, and only forms use the text that is never hidden", () => {
     const dirs = ["src/components/", "src/components/app/", "src/app/(app)/profil/"];
     const files = dirs.flatMap((d) => readdirSync(d).filter((f) => f.endsWith(".tsx")).map((f) => d + f));
     const using = (word: RegExp) => files.filter((f) => word.test(readFileSync(f, "utf8"))).map((f) => f.split("/").at(-1)).sort();
-    expect(using(/formatRupiah/)).toEqual(["ImportSheet.tsx", "money.tsx"]);
-    expect(using(/\btyped\(/)).toEqual(["CatatBody.tsx", "Count.tsx", "EditSheet.tsx", "PaySheet.tsx", "Projection.tsx", "money.tsx"]);
+    expect(using(/formatRupiah/)).toEqual(["ImportSheet.tsx", "ScanSheet.tsx", "money.tsx"]);
+    expect(using(/\btyped\(/)).toEqual(["CatatBody.tsx", "Count.tsx", "EditSheet.tsx", "PaySheet.tsx", "Projection.tsx", "ScanSheet.tsx", "money.tsx"]);
     expect(using(/toLocaleString|Intl\.Number|`Rp|>Rp [{]/)).toEqual(["ImportSheet.tsx", "money.tsx"]);
   });
 });

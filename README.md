@@ -12,6 +12,7 @@ See the "Perintah" section of `AGENTS.md`. Typical loop: `npm ci`, `npm run lint
 - **Riwayat** (`/riwayat`): one month at a time; search and filters look through all entries on the device (nothing about a search is sent to the server).
 - **Offline**: entries are sealed on the device and queued; they are sent when the connection returns. Changing categories needs a connection.
 - **Profil**: your name for the greeting, category settings, "Ekspor CSV" (a plain file made on the device; keep it somewhere safe), and "Impor CSV" (v2 or v3 files, with a preview and duplicate detection). "Pengingat harian" (Web Push, optional: needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` in the server environment; generate a pair with `npm run vapid`).
+- **Pindai struk** (optional, off by default): photograph a receipt on Catat and check the result before saving. This is the single exception to end-to-end encryption: with the user's consent the photo passes through our server's memory to an external AI provider. It is never stored or logged by us; the provider has its own rules.
 - The server only holds ciphertext plus the entry date; categories, amounts, and notes are readable only on your devices.
 
 ## Deploy interface (owner steps)
@@ -34,6 +35,7 @@ The pipeline streams ONE env file from Infisical to the server. The server write
 
 - `DATABASE_URL`: connection string for role `kas_app`.
 - `MIGRATE_DATABASE_URL`: connection string for the owner role `kas`.
+- Receipt scanning, only if wanted: `SCAN_ENABLED=1`, `SCAN_CHAIN` (`provider=model` items separated by commas, tried in order; providers `opencode` and `kenari`), and `OPENCODE_API_KEY` and/or `KENARI_API_KEY`. Optional: `SCAN_DAILY_CAP` (25) and `SCAN_USER_DAILY_CAP` (3). Try a chain locally first with `npm run scan:try -- <image>`. The reverse proxy must accept request bodies of 2 MB for `/api/scan`. To switch it off, remove `SCAN_ENABLED` and redeploy.
 
 The app never receives `MIGRATE_*`. Add a machine identity with OIDC trust bound to this repository and the `production` environment.
 
