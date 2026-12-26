@@ -1,7 +1,7 @@
 import { MAX_IMAGE_BYTES, MAX_IMAGE_SIDE, type ScanResult } from "@/lib/domain/scan";
 import { type ApiResult, toResult } from "./api";
 
-/** Longer than the server's own limit of 35 seconds, with room for a slow upload. */
+/** Longer than the server's own limit (at most 50 seconds), with room for the upload. */
 const SEND_MS = 60_000;
 
 /** Longest side at most `max`, never larger than the original. */
@@ -28,10 +28,11 @@ export async function preparePhoto(file: Blob): Promise<Blob | null> {
       Object.assign(canvas, size);
       const c = canvas.getContext("2d");
       if (!c) return null;
+      c.imageSmoothingQuality = "high"; // less camera noise: a smaller file and clearer letters
       c.fillStyle = "white"; // behind transparent pictures
       c.fillRect(0, 0, size.width, size.height);
       c.drawImage(source, 0, 0, size.width, size.height);
-      for (const quality of [0.85, 0.7, 0.55]) {
+      for (const quality of [0.7, 0.55]) {
         const out = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
         if (out && out.type === "image/jpeg" && out.size <= MAX_IMAGE_BYTES) return out;
       }

@@ -59,7 +59,7 @@ Semua dijalankan dengan `npm run <nama>`:
 - `test:unit`: vitest tanpa basis data. `test:db`: vitest dengan Postgres nyata (butuh Postgres lokal di `127.0.0.1:54329`; variabel `TEST_PG_*` opsional, lihat `tests/db/env.ts`); membuat DB `kas_test` baru dan menjalankan migrasi sungguhan.
 - `test:e2e`: Playwright (Asia/Jakarta, id-ID); jalankan juga dengan `TZ=UTC`. Butuh `npm run build`, `npx playwright install chromium`, dan Postgres lokal (sama dengan `test:db`); membuat DB `kas_e2e` dan menjalankan server dengan `KAS_E2E=1` (hanya untuk tes: menerima Origin http dan menonaktifkan `upgrade-insecure-requests`; deploy tidak pernah menyetelnya).
 - `tokens` (pemindai token), `contrast` (kontras palet), `budget` (JS awal per rute, setelah build), `scan:secrets`, `check:pins`, `check:migrations`, `audit:high`.
-- `scan:try -- <berkas>`: untuk pemilik; membaca satu gambar struk lewat `SCAN_CHAIN` dan kunci di `.env` lokal, hanya mencetak hasil terurai.
+- `scan:try -- <berkas>`: untuk pemilik; membaca satu gambar struk lewat `SCAN_CHAIN` dan kunci di `.env` lokal, hanya mencetak hasil terurai. Dengan `--each`: tabel perbandingan semua model di `SCAN_CHAIN`.
 - Galeri komponen `/galeri` hanya aktif bila `KAS_GALLERY=1` (tes e2e); produksi menjawab 404.
 
 ## Migrasi

@@ -90,6 +90,19 @@ describe("Switched off, settings, and keys", () => {
     expect(scanSettings(env("kenari=m", { SCAN_DAILY_CAP: "0", SCAN_USER_DAILY_CAP: "7" }))).toMatchObject({ cap: 0, userCap: 7 });
   });
 
+  it("Invalid limits and an unknown reasoning level use the defaults with a warning; empty sends nothing", () => {
+    const get = (more: Record<string, string>) => {
+      const warnings: string[] = [];
+      const { tryMs, budgetMs, effort } = scanSettings(env("kenari=m", more), (w) => warnings.push(w))!;
+      return [tryMs, budgetMs, effort, warnings.length];
+    };
+    expect(get({})).toEqual([20_000, 35_000, "none", 0]);
+    expect(get({ SCAN_TRY_TIMEOUT_MS: "10000", SCAN_BUDGET_MS: "45000", SCAN_REASONING_EFFORT: " LOW " })).toEqual([10_000, 45_000, "low", 0]);
+    for (const [a, b] of [["2999", "4999"], ["45001", "50001"], ["1e4", "-1"], ["20.5", "lama"]]) expect(get({ SCAN_TRY_TIMEOUT_MS: a, SCAN_BUDGET_MS: b })).toEqual([20_000, 35_000, "none", 2]);
+    expect(get({ SCAN_REASONING_EFFORT: "mati" })).toEqual([20_000, 35_000, "none", 1]);
+    expect(get({ SCAN_REASONING_EFFORT: "" })).toEqual([20_000, 35_000, null, 0]);
+  });
+
   it("addresses: official ones by default, https only outside the test suite", () => {
     const s = scanSettings(env("opencode=a,kenari=b"))!;
     expect(s.endpoints.opencode).toMatchObject({ chat: "https://opencode.ai/inference/openai/v1/chat/completions", models: "https://opencode.ai/inference/v1/models" });
@@ -134,6 +147,22 @@ describe("When to try the next model", () => {
     await vi.advanceTimersByTimeAsync(300);
     expect(done).toEqual({ kind: "failed" });
     expect(t.asked).toEqual(["A", "B"]);
+  });
+
+  it("Limits from settings: 10 seconds each, 25 together", async () => {
+    const asked: string[] = [];
+    const s = new Scanner(scanSettings(env("opencode=A,opencode=B,opencode=C,opencode=D", { SCAN_TRY_TIMEOUT_MS: "10000", SCAN_BUDGET_MS: "25000" }))!, {
+      log: () => undefined,
+      reader: ({ model, signal }) => (asked.push(model), new Promise<Reply>((done) => signal.addEventListener("abort", () => done({ ok: false, why: "timeout" })))),
+    });
+    let done = false;
+    void s.read(image, TODAY).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(10_100);
+    expect(asked).toEqual(["A", "B"]);
+    await vi.advanceTimersByTimeAsync(14_800);
+    expect([asked.length, done]).toEqual([3, false]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toBe(true);
   });
 
   it("Attempt limit: 4 of 6", async () => {
@@ -181,6 +210,16 @@ describe("Failing models rest", () => {
     expect(u.s.available()).toBe(true);
   });
 
+  it("Slow model: rests after its full time, but not when the scan cut it short", async () => {
+    const t = setup("opencode=A,opencode=B", {});
+    void t.read();
+    await vi.advanceTimersByTimeAsync(35_100);
+    expect(t.asked).toEqual(["A", "B"]);
+    void t.read();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(t.asked).toEqual(["A", "B", "B"]);
+  });
+
   it("a refused account rests every model of that provider for an hour", async () => {
     const t = setup("opencode=A,opencode=B,kenari=C", { A: fail("account"), B: good, C: good });
     await t.read();
@@ -209,7 +248,7 @@ describe("The adapter with fake HTTP", () => {
   it("sends the photo once, with an honest name and without following redirects", async () => {
     const calls: [string, RequestInit][] = [];
     const http = (async (url: string, init: RequestInit) => (calls.push([url, init]), Response.json(chat(GOOD)))) as unknown as typeof fetch;
-    expect(await ask(http)).toEqual({ ok: true, text: GOOD });
+    expect(await ask(http)).toMatchObject({ ok: true, text: GOOD });
     const [url, init] = calls[0];
     expect(url).toBe(endpoint.chat);
     expect(init.redirect).toBe("error");
@@ -233,7 +272,7 @@ describe("The adapter with fake HTTP", () => {
   });
 
   it.each([["no choices", {}], ["cut off", chat(GOOD, "length")], ["no text", chat(null)], ["too long", chat("x".repeat(70_000))]])("garbled: %s", async (_n, body) => {
-    expect(await ask(json(200, body))).toEqual({ ok: false, why: "garbled" });
+    expect(await ask(json(200, body))).toMatchObject({ ok: false, why: "garbled" });
   });
 
   it("network failure and timeout", async () => {
@@ -241,6 +280,87 @@ describe("The adapter with fake HTTP", () => {
     const c = new AbortController();
     c.abort();
     expect(await ask((async () => { throw new DOMException("x", "AbortError"); }) as unknown as typeof fetch, c.signal)).toEqual({ ok: false, why: "timeout" });
+  });
+});
+
+describe("Scans ask for no reasoning", () => {
+  type Body = { model: string; max_tokens: number; reasoning_effort?: string; reasoning?: unknown };
+  const chat = (content: unknown, finish = "stop", more = {}) => Response.json({ choices: [{ message: { content, ...more }, finish_reason: finish }] });
+  const refusal = (message: string, more = {}) => Response.json({ error: { code: "bad_request", type: "bad_request", message, ...more } }, { status: 400 });
+  function live(chain: string, answer: (b: Body) => Response, o: { env?: Record<string, string>; list?: unknown } = {}) {
+    const sent: Body[] = [];
+    const logs: string[] = [];
+    const http = (async (_u: string, init: RequestInit) => {
+      if (!init.body) return o.list ? Response.json(o.list) : new Response("", { status: 500 });
+      const b = JSON.parse(init.body as string) as Body;
+      sent.push(b);
+      return answer(b);
+    }) as unknown as typeof fetch;
+    const s = new Scanner(scanSettings(env(chain, o.env))!, { http, log: (l) => logs.push(l) });
+    return { s, sent, logs, read: () => s.read(image, TODAY), said: () => sent.map((b) => b.reasoning ?? b.reasoning_effort ?? null) };
+  }
+
+  it("Off by default for kenari, also when its list cannot be read; OpenCode gets neither field", async () => {
+    const k = live("kenari=A", () => chat(GOOD));
+    await k.s.models.refresh();
+    await k.read();
+    expect(k.sent[0]).toMatchObject({ reasoning_effort: "none", max_tokens: 1000 });
+    expect(k.sent[0]).not.toHaveProperty("reasoning");
+    const o = live("opencode=A", () => chat(GOOD));
+    await o.read();
+    expect(o.sent[0]).not.toHaveProperty("reasoning");
+    expect(o.sent[0]).not.toHaveProperty("reasoning_effort");
+    expect(o.sent[0].max_tokens).toBe(2000);
+  });
+
+  it("Model with a switch gets the switch, but a chosen level stays a level", async () => {
+    const list = { data: [{ id: "A", reasoning_toggle: true }, { id: "B", reasoning_toggle: false }] };
+    const t = live("kenari=A,kenari=B", (b) => (b.model === "A" ? chat("Halo") : chat(GOOD)), { list });
+    await t.s.models.refresh();
+    await t.read();
+    expect(t.sent[0]).toMatchObject({ reasoning: { enabled: false }, max_tokens: 1000 });
+    expect(t.sent[0]).not.toHaveProperty("reasoning_effort");
+    expect(t.sent[1]).toMatchObject({ reasoning_effort: "none" });
+    const high = live("kenari=A", () => chat(GOOD), { list, env: { SCAN_REASONING_EFFORT: "high" } });
+    await high.s.models.refresh();
+    await high.read();
+    expect(high.sent[0]).toMatchObject({ reasoning_effort: "high", max_tokens: 2000 });
+    const nothing = live("kenari=A", () => chat(GOOD), { env: { SCAN_REASONING_EFFORT: "" } });
+    await nothing.read();
+    expect(nothing.said()).toEqual([null]);
+  });
+
+  it("Refused setting: low, then nothing, in one attempt; remembered for the next scan", async () => {
+    const t = live("kenari=A", (b) => (b.reasoning_effort ? refusal("RAHASIA: unsupported value", { param: "reasoning_effort" }) : chat(GOOD)));
+    expect((await t.read()).kind).toBe("read");
+    expect(t.said()).toEqual(["none", "low", null]);
+    await t.read();
+    expect(t.said()).toEqual(["none", "low", null, null]);
+    expect(t.logs.map((l) => JSON.parse(l).result)).toEqual(["param", "param", "read", "read"]);
+    expect(t.logs.join()).not.toContain("RAHASIA");
+  });
+
+  it("Another 400 still stops the scan, also when only the model's name says reasoning", async () => {
+    const t = live("kenari=x-reasoning:free,kenari=B", () => refusal("x-reasoning cannot read this image"));
+    expect((await t.read()).kind).toBe("failed");
+    expect(t.said()).toEqual(["none"]);
+  });
+
+  it("Reasoning text is never a result: garbled, and the next model is tried", async () => {
+    const t = live("kenari=A,kenari=B", (b) => (b.model === "A" ? chat(null, "length", { reasoning: GOOD, reasoning_content: GOOD }) : chat(GOOD)));
+    expect((await t.read()).kind).toBe("read");
+    expect(t.sent.map((b) => b.model)).toEqual(["A", "B"]);
+    expect(JSON.parse(t.logs[0])).toEqual({ ev: "scan.try", provider: "kenari", model: "A", result: "garbled", http: 200, finish: "length", empty: true, ms: 0 });
+    expect(t.logs.join()).not.toMatch(/Toko Uji|45000/);
+  });
+
+  it("Diagnosis from the log: status and code, never the message or an unusual code", async () => {
+    const t = live("kenari=A,kenari=B", (b) => Response.json({ error: { code: b.model === "A" ? "upstream_error" : "kunci-uji-dua", message: "RAHASIA" } }, { status: 502 }));
+    await t.read();
+    expect(t.logs.map((l) => JSON.parse(l))).toEqual([
+      { ev: "scan.try", provider: "kenari", model: "A", result: "server", http: 502, code: "upstream_error", ms: 0 },
+      { ev: "scan.try", provider: "kenari", model: "B", result: "server", http: 502, ms: 0 },
+    ]);
   });
 });
 

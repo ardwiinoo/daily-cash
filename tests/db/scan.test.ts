@@ -289,6 +289,11 @@ describe("POST /api/scan and GET /api/scan/quota", () => {
     }
     const said = [bad, ...logs, ...ctx.logs].join("\n");
     for (const s of ["PENANDA", "7654321", KEY, A.userId, B.userId]) expect(said).not.toContain(s);
-    expect(logs.filter((l) => l.includes("scan.try")).map((l) => Object.keys(JSON.parse(l)))).toEqual(Array(4).fill(["ev", "provider", "model", "result", "ms"]));
+    expect(logs.filter((l) => l.includes("scan.try")).map((l) => Object.keys(JSON.parse(l)))).toEqual([
+      ["ev", "provider", "model", "result", "http", "finish", "empty", "ms"],
+      ["ev", "provider", "model", "result", "http", "finish", "empty", "ms"],
+      ["ev", "provider", "model", "result", "http", "ms"],
+      ["ev", "provider", "model", "result", "http", "ms"],
+    ]);
   });
 });

@@ -3,7 +3,10 @@ export type Provider = "opencode" | "kenari";
 export type Link = { provider: Provider; model: string };
 export type Endpoint = { chat: string; models: string; key: string };
 
-export type ScanSettings = { cap: number; userCap: number; chain: Link[]; endpoints: Partial<Record<Provider, Endpoint>> };
+/** kenari's levels. "none" asks for no reasoning; null means that nothing about it is sent. */
+const EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+export type ScanSettings = { cap: number; userCap: number; effort: string | null; tryMs: number; budgetMs: number; chain: Link[]; endpoints: Partial<Record<Provider, Endpoint>> };
 
 type Env = Record<string, string | undefined>;
 
@@ -27,12 +30,21 @@ export function parseChain(text: string): { chain: Link[]; bad: number[] } {
   return { chain, bad };
 }
 
-function readCap(env: Env, name: string, fallback: number, warn: (why: string) => void): number {
+function readNumber(env: Env, name: string, fallback: number, warn: (why: string) => void, min = 0, max = 999_999): number {
   const v = env[name]?.trim();
   if (!v) return fallback;
-  if (/^\d{1,6}$/.test(v)) return Number(v);
+  if (/^\d{1,6}$/.test(v) && Number(v) >= min && Number(v) <= max) return Number(v);
   warn(`${name.toLowerCase()}_invalid`);
   return fallback;
+}
+
+/** Not set means "none"; set but empty means that nothing is sent. */
+function readEffort(env: Env, warn: (why: string) => void): string | null {
+  const v = env.SCAN_REASONING_EFFORT?.trim().toLowerCase();
+  if (v === "") return null;
+  if (v === undefined || EFFORTS.includes(v)) return v ?? "none";
+  warn("scan_reasoning_effort_invalid");
+  return "none";
 }
 
 const usableUrl = (raw: string, env: Env) => {
@@ -63,7 +75,15 @@ export function scanSettings(env: Env = process.env, warn: (why: string) => void
     warn("chain_empty");
     return null;
   }
-  return { cap: readCap(env, "SCAN_DAILY_CAP", 25, warn), userCap: readCap(env, "SCAN_USER_DAILY_CAP", 3, warn), chain: usable, endpoints };
+  return {
+    cap: readNumber(env, "SCAN_DAILY_CAP", 25, warn),
+    userCap: readNumber(env, "SCAN_USER_DAILY_CAP", 3, warn),
+    effort: readEffort(env, warn),
+    tryMs: readNumber(env, "SCAN_TRY_TIMEOUT_MS", 20_000, warn, 3_000, 45_000),
+    budgetMs: readNumber(env, "SCAN_BUDGET_MS", 35_000, warn, 5_000, 50_000), // the phone gives up after 60 s
+    chain: usable,
+    endpoints,
+  };
 }
 
 export const scanEnabled = (env: Env = process.env) => scanSettings(env) !== null;
