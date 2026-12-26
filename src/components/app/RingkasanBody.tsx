@@ -11,7 +11,7 @@ import { figures } from "@/lib/domain/budget";
 import { categoryName } from "@/lib/domain/categories";
 import { dayLabel, monthLabel, todayLocal } from "@/lib/domain/dates";
 import type { EntryView } from "@/lib/domain/history";
-import { formatRupiah } from "@/lib/domain/money";
+import { groupsFor } from "@/lib/domain/subscriptions";
 import { balance, biggest, categoryShares, dailySeries, monthlySeries, monthTotals, shiftMonth, unreadableCount } from "@/lib/domain/summary";
 import { useApp } from "./AppProvider";
 import { CategoryBadge } from "./Badge";
@@ -19,17 +19,17 @@ import { DailyBars, Donut, MonthBars } from "./Charts";
 import { Count } from "./Count";
 import { ArtChart, Empty } from "./Empty";
 import { Meter } from "./Meter";
+import { MoneyTitle, useMoney } from "./money";
 import { SummaryShapes } from "./SkeletonParts";
 import styles from "./app.module.css";
 import chart from "./charts.module.css";
 import { useFirst } from "./useFirst";
 
 const TargetSheet = dynamic(() => import("./TargetSheet").then((m) => m.TargetSheet), { ssr: false });
-const rp = (n: number) => `Rp ${formatRupiah(Math.abs(n))}`;
-const signed = (n: number) => `${n < 0 ? "−" : ""}${rp(n)}`;
 
 export function RingkasanBody() {
   const app = useApp();
+  const { hidden, rp, signed } = useMoney();
   const today = todayLocal(nowDate());
   const current = today.slice(0, 7);
   const [month, setMonth] = useState(current);
@@ -98,6 +98,8 @@ export function RingkasanBody() {
   const catTargets = Object.entries(app.vault?.catTargets ?? {});
   const fig = figures({ entries: data, subs: app.vault?.subs ?? [], skips: app.vault?.skips ?? {}, paid: paidFrom(data), target, month, today });
   const isCurrent = month === current;
+  const bills = groupsFor(app.vault?.subs ?? [], paidFrom(data), app.vault?.skips ?? {}, current, today);
+  const unpaid = { count: bills.overdue.count + bills.pending.count, total: bills.overdue.total + bills.pending.total };
   const usedByCat = (id: string) => data.reduce((n, e) => (e.content?.type === "out" && e.content.cat === id && e.occurredOn.startsWith(month) ? n + e.content.amt : n), 0);
   const first = useFirst(loaded);
   const retry = () => {
@@ -115,7 +117,7 @@ export function RingkasanBody() {
 
   return (
     <main className={`${styles.page} ${styles.wide} ${styles.enter}`}>
-      <h1 className={styles.title}>Ringkasan</h1>
+      <MoneyTitle>Ringkasan</MoneyTitle>
 
       <MonthNav onPrevious={() => step(-1)} onNext={() => step(1)} nextDisabled={isCurrent}>
         <h2 className={styles.heading}>{monthLabel(`${month}-01`)}</h2>
@@ -139,21 +141,30 @@ export function RingkasanBody() {
         <div className={chart.cards}>
           <div className={`${chart.stat} ${chart.statIn}`}>
             <span className={chart.statLabel}>Masuk</span>
-            <span className={chart.statValue}><Count value={totals.income} format={rp} /></span>
+            <span className={chart.statValue}><Count value={totals.income} /></span>
           </div>
           <div className={`${chart.stat} ${chart.statOut}`}>
             <span className={chart.statLabel}>Keluar</span>
-            <span className={chart.statValue}><Count value={totals.expense} format={rp} /></span>
+            <span className={chart.statValue}><Count value={totals.expense} /></span>
           </div>
           <div className={`${chart.stat} ${chart.statDiff} ${chart.statWide}`}>
             <span className={chart.statLabel}>Selisih</span>
-            <span className={chart.statValue}><Count value={totals.diff} format={signed} />{totals.diff < 0 ? " (kurang)" : ""}</span>
+            <span className={chart.statValue}><Count value={totals.diff} signed />{totals.diff < 0 && !hidden ? " (kurang)" : ""}</span>
           </div>
         </div>
         <p className={styles.muted}>
-          {everything ? `Saldo total: ${signed(balance(everything))}` : `Menghitung saldo total… ${progress} catatan sudah dibuka.`}
+          {everything ? <>Saldo total: {signed(balance(everything))}</> : `Menghitung saldo total… ${progress} catatan sudah dibuka.`}
         </p>
       </section>
+      ) : null}
+
+      {/* Offline some payments may be missing, and then a paid bill would be called unpaid. */}
+      {loaded && isCurrent && !offline && unpaid.count > 0 ? (
+        <section aria-labelledby="bills-h" className={chart.card}>
+          <h2 id="bills-h" className={styles.heading}>{unpaid.count} tagihan belum dibayar</h2>
+          <p className={styles.flush}><strong className={styles.nowrap}>{rp(unpaid.total)}</strong>, belum memotong saldo.</p>
+          <div className={styles.row}><Link href="/langganan" className={styles.linkButton}>Lihat tagihan</Link></div>
+        </section>
       ) : null}
 
       {loaded && (target > 0 || catTargets.length > 0) ? (
@@ -168,7 +179,7 @@ export function RingkasanBody() {
               </div>
               <Meter value={fig.used} max={target} label="Terpakai dari target bulanan" />
               {isCurrent && fig.M > 0 ? <p className={styles.muted}>Langganan menunggu {rp(fig.M)} (belum dihitung terpakai, tapi dicadangkan).</p> : null}
-              {fig.allowance !== null ? <p className={styles.flush}>Jatah harian: <Count value={fig.allowance} format={rp} />{fig.allowance === 0 ? ". Pelan-pelan ya, tidak apa-apa." : ""}</p> : null}
+              {fig.allowance !== null ? <p className={styles.flush}>Jatah harian: <Count value={fig.allowance} />{fig.allowance === 0 && !hidden ? ". Pelan-pelan ya, tidak apa-apa." : ""}</p> : null}
               {fig.projection !== null ? <p className={styles.muted}>Proyeksi akhir bulan: {rp(fig.projection)}</p> : null}
             </>
           ) : null}

@@ -4,7 +4,7 @@ import field from "@/components/Field.module.css";
 import numpad from "@/components/Numpad.module.css";
 import styles from "./app.module.css";
 import look from "./badge.module.css";
-import { BillRows, ButtonShape, ChipShape, DeviceRows, EntryRows, FieldShape, HeadingShape, Line, ReminderShapes, Shapes, SummaryShapes } from "./SkeletonParts";
+import { BILLS_NOTE, BillRows, ButtonShape, ChipShape, DeviceRows, EntryRows, FieldShape, HeadingShape, Line, ReminderShapes, Shapes, SummaryShapes } from "./SkeletonParts";
 import sk from "./skeleton.module.css";
 
 /*
@@ -38,7 +38,7 @@ export function CatatSkeleton() {
         <div className={styles.row}><ChipShape like="Keluar" /><ChipShape like="Masuk" /></div>
         <span className={`${styles.amount} ${sk.shape}`}><span className={sk.ghost}>Rp 0</span></span>
         <div className={look.tiles}>{Array.from({ length: 8 }, (_, i) => <span key={i} className={`${look.tile} ${sk.shape}`} />)}</div>
-        <div className={styles.row}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>
+        <div className={`${styles.row} ${styles.dates}`}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>
         <span className={`${field.input} ${sk.shape}`} />
         <div className={numpad.pad} data-skeleton="numpad">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`${numpad.key} ${sk.shape}`} />)}</div>
         <div className={styles.save}><ButtonShape like="Simpan" /></div>
@@ -76,7 +76,7 @@ export function RingkasanSkeleton() {
 export function LanggananSkeleton() {
   return (
     <Frame title={<h1 className={styles.title}>Langganan</h1>}>
-      <p className={styles.muted}>Tagihan baru memotong saldo setelah kamu menandainya dibayar.</p>
+      <p className={styles.muted}>{BILLS_NOTE}</p>
       <BillRows />
     </Frame>
   );

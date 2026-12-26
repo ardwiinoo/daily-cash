@@ -197,6 +197,9 @@ export async function addCategory(page: Page, name: string, look: { find?: strin
   await expect(form).toHaveCount(0);
 }
 
+/** Answers the question before a delete. "Hapus" there is asleep for a moment, and Playwright waits for it. */
+export const confirmDelete = (page: Page, title: string | RegExp = "Hapus catatan ini?") => page.getByRole("dialog", { name: title }).getByRole("button", { name: "Hapus", exact: true }).click();
+
 /** Real touch events, which the app cannot tell from a finger. Points are given in page view coordinates. */
 export async function finger(page: Page) {
   const cdp = await page.context().newCDPSession(page);

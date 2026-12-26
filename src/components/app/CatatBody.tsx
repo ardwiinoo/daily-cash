@@ -13,15 +13,16 @@ import palette from "@/components/palette.module.css";
 import { useToast } from "@/components/Toast";
 import { newEntryId, sealEntry } from "@/lib/client/entries";
 import { activeFor } from "@/lib/domain/categories";
-import { dayLabel, isAllowedDate, todayLocal, yesterday } from "@/lib/domain/dates";
+import { dateChip, dateLong, isAllowedDate, todayLocal, yesterday } from "@/lib/domain/dates";
 import { greeting } from "@/lib/domain/greeting";
 import { type Tone, toneFor } from "@/lib/domain/look";
-import { backspace, formatRupiah, pressDigit } from "@/lib/domain/money";
+import { backspace, pressDigit } from "@/lib/domain/money";
 import { useApp } from "./AppProvider";
 import { ArtNote, Empty } from "./Empty";
 import styles from "./app.module.css";
 import { CategoryBadge } from "./Badge";
 import look from "./badge.module.css";
+import { typed } from "./money";
 import { useGuide } from "./useGuide";
 
 const Calendar = dynamic(() => import("@/components/Calendar").then((m) => m.Calendar), { ssr: false });
@@ -118,7 +119,7 @@ export function CatatBody() {
       </div>
 
       <p className={styles.amount} data-testid="amount">
-        <span className={styles.sr}>Nominal </span>Rp {formatRupiah(amount)}
+        <span className={styles.sr}>Nominal </span>{typed(amount)}
       </p>
       {error ? <p role="alert" className={styles.error}>{error}</p> : null}
 
@@ -134,10 +135,18 @@ export function CatatBody() {
         </button>
       </div>
 
-      <div className={styles.row} role="group" aria-label="Tanggal">
+      <div className={`${styles.row} ${styles.dates}`} role="group" aria-label="Tanggal">
         <Chip pressed={mode === "today"} onClick={() => setMode("today")}>Hari ini</Chip>
         <Chip pressed={mode === "yesterday"} onClick={() => setMode("yesterday")}>Kemarin</Chip>
-        <Chip pressed={mode === "other"} onClick={() => setSheet("date")}>{mode === "other" && other ? dayLabel(other, today) : "Tanggal lain"}</Chip>
+        <Chip pressed={mode === "other"} onClick={() => setSheet("date")}>
+          {mode === "other" && other ? (
+            <>
+              <Icon name="calendar" className={styles.icon} />
+              <span aria-hidden="true">{dateChip(other, today)}</span>
+              <span className={styles.sr}>{dateLong(other)}</span>
+            </>
+          ) : "Tanggal lain"}
+        </Chip>
       </div>
 
       <Field label="Catatan (boleh kosong)" hideLabel placeholder="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} hint={[...note].length > 150 ? `${[...note].length}/200` : undefined} autoComplete="off" />

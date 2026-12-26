@@ -5,7 +5,6 @@ import { DailyBars } from "@/components/app/Charts";
 import { Meter } from "@/components/app/Meter";
 import { dailySeries } from "@/lib/domain/summary";
 
-const rp = (n: number) => `Rp ${n}`;
 const motion = (ms: string) => {
   for (const n of ["--motion-chart", "--motion-chart-total"]) document.documentElement.style.setProperty(n, ms);
 };
@@ -21,12 +20,12 @@ afterEach(() => {
 
 describe("Main figures count up", () => {
   it("Exact end value; the text is the final amount all the time, and only the painted digits move", () => {
-    render(<Count value={464000} format={rp} />);
-    const el = screen.getByText("Rp 464000");
+    render(<Count value={464000} />);
+    const el = screen.getByText("Rp 464.000");
     expect(el.getAttribute("data-now")).toBe("Rp 0");
     act(() => void vi.advanceTimersByTime(300));
-    expect(el.textContent).toBe("Rp 464000");
-    const mid = Number(el.getAttribute("data-now")!.slice(3));
+    expect(el.textContent).toBe("Rp 464.000");
+    const mid = Number(el.getAttribute("data-now")!.slice(3).replaceAll(".", ""));
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(464000);
     act(() => void vi.advanceTimersByTime(500));
@@ -34,22 +33,22 @@ describe("Main figures count up", () => {
   });
   it("A tab without frames still ends on the exact amount", () => {
     vi.stubGlobal("requestAnimationFrame", () => 1);
-    render(<Count value={5} format={rp} />);
+    render(<Count value={5} />);
     act(() => void vi.advanceTimersByTime(701));
     expect(screen.getByText("Rp 5").hasAttribute("data-now")).toBe(false);
   });
   it("Same figures again: nothing moves; a new amount counts from the old one", () => {
-    const { rerender } = render(<Count value={100} format={rp} />);
+    const { rerender } = render(<Count value={100} />);
     act(() => void vi.advanceTimersByTime(800));
-    rerender(<Count value={100} format={rp} />);
+    rerender(<Count value={100} />);
     expect(screen.getByText("Rp 100").hasAttribute("data-now")).toBe(false);
-    rerender(<Count value={300} format={rp} />);
+    rerender(<Count value={300} />);
     expect(screen.getByText("Rp 300").getAttribute("data-now")).toBe("Rp 100");
   });
   it("Reduced motion shows the final state: no counting", () => {
     motion("0ms");
-    render(<Count value={464000} format={rp} />);
-    expect(screen.getByText("Rp 464000").hasAttribute("data-now")).toBe(false);
+    render(<Count value={464000} />);
+    expect(screen.getByText("Rp 464.000").hasAttribute("data-now")).toBe(false);
   });
 });
 

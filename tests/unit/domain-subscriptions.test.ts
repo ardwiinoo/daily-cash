@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildCsv } from "@/lib/domain/csv";
 import { defaultCategories } from "@/lib/domain/categories";
-import { badgeCount, chargeDate, chargesIn, cleanSkips, cleanSubs, forecast, groupsFor, MAX_SUBS, sAndM, statusOf, subEntryId, validateSub, type Subscription } from "@/lib/domain/subscriptions";
+import { badgeCount, chargeDate, chargesIn, cleanSkips, cleanSubs, dropSub, forecast, groupsFor, hasEnded, MAX_SUBS, putBackSub, sAndM, statusOf, subEntryId, validateSub, validationText, type Subscription } from "@/lib/domain/subscriptions";
 import { parseVault } from "@/lib/domain/vault-model";
 
 const sub = (over: Partial<Subscription> & { id: string; name: string; amt: number }): Subscription => ({ cycle: "monthly", day: 5, start: "2026-01-01", cat: "cat00001", ...over });
@@ -194,5 +194,43 @@ describe("CSV export includes mark-paid records as ordinary records", () => {
     const tagihan = cats.find((c) => c.name === "Tagihan")!;
     const { text } = buildCsv([{ id: subEntryId("netflix1", "2026-12"), occurredOn: "2026-12-12", content: { amt: 186000, type: "out", cat: tagihan.id, note: "Netflix", ts: "2026-12-12T05:00:00.000Z", sub: { id: "netflix1", period: "2026-12" } } }], cats);
     expect(text).toContain("2026-12-12,keluar,Tagihan,186000,Netflix");
+  });
+});
+
+describe("Subscriptions can be deleted", () => {
+  const others = Array.from({ length: MAX_SUBS - 1 }, (_, i) => sub({ id: `sub${String(i).padStart(5, "0")}`, name: `S${i}`, amt: 100 }));
+  const skips = { "netflix1:2026-11": true, "sub00000:2026-11": true } as const;
+  const full = [others[0], netflix, ...others.slice(1)];
+
+  it("Room for a new one; the message at the limit says to delete", () => {
+    const d = dropSub({ subs: full, skips }, "netflix1");
+    expect(validateSub({ ...netflix, id: "baru0001" }, full.length, true)).toEqual({ ok: false, reason: "limit" });
+    expect(validateSub({ ...netflix, id: "baru0001" }, d.subs.length, true).ok).toBe(true);
+    expect(validationText("limit")).toContain("Hapus yang sudah tidak dipakai");
+    expect(d.skips).toEqual({ "sub00000:2026-11": true });
+    expect(chargesIn(d.subs, "2026-12").some((c) => c.sub.id === "netflix1")).toBe(false);
+  });
+  it("Undo: same data and place, paid months are paid again, skipped ones skipped", () => {
+    const d = dropSub({ subs: full, skips }, "netflix1");
+    const back = putBackSub(d, d.removed!)!;
+    expect(back).toEqual({ subs: full, skips });
+    const paid = new Map([[subEntryId("netflix1", "2026-12"), 186000]]);
+    expect(groupsFor(back.subs, paid, back.skips, "2026-12", "2026-12-12").paid.total).toBe(186000);
+  });
+  it("Undo keeps what another device changed, does nothing twice, and never goes over the limit", () => {
+    const d = dropSub({ subs: [netflix, others[0]], skips: {} }, "netflix1");
+    const later = { subs: [{ ...others[0], amt: 999 }, others[1]], skips: { "sub00001:2026-12": true as const } };
+    const back = putBackSub(later, d.removed!)!;
+    expect(back.subs.map((s) => [s.id, s.amt])).toEqual([["netflix1", 186000], ["sub00000", 999], ["sub00001", 100]]);
+    expect(back.skips).toEqual(later.skips);
+    expect(putBackSub(back, d.removed!)).toEqual(back);
+    expect(putBackSub({ subs: [...others, sub({ id: "baru0001", name: "B", amt: 1 })], skips: {} }, d.removed!)).toBeNull();
+    expect(dropSub(later, "tidakada").removed).toBeNull();
+  });
+});
+
+describe("Ended subscriptions are out of the way", () => {
+  it("One ended: yesterday counts as ended, today does not", () => {
+    expect(["2026-12-11", "2026-12-12", undefined].map((until) => hasEnded({ ...netflix, until }, "2026-12-12"))).toEqual([true, false, false]);
   });
 });

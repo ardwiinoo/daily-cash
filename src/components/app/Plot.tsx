@@ -2,8 +2,8 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { slotAt } from "@/lib/domain/chart";
-import { formatRupiah } from "@/lib/domain/money";
 import styles from "./charts.module.css";
+import { spoken, useMoney } from "./money";
 import { useDraw } from "./useDraw";
 
 type PlotProps = {
@@ -26,6 +26,7 @@ type PlotProps = {
  * The whole plot is one control. A single day is very narrow on a phone, so the nearest place is chosen.
  */
 export function Plot({ spots, label, texts, max, month, signature, bars, axis, legend }: PlotProps) {
+  const { rp } = useMoney();
   const { ref, phase } = useDraw(signature);
   const [chosen, setChosen] = useState<{ month: string; at: number } | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
@@ -53,7 +54,7 @@ export function Plot({ spots, label, texts, max, month, signature, bars, axis, l
     <div className={styles.chart}>
       <p className={styles.readout} data-empty={at === null} aria-hidden="true">{at === null ? "Sentuh grafik untuk melihat angkanya." : texts[at]}</p>
       {legend}
-      <p className={styles.top}><span className={styles.sr}>Tertinggi </span>Rp {formatRupiah(max)}</p>
+      <p className={styles.top}><span className={styles.sr}>Tertinggi </span>{rp(max)}</p>
       <div
         ref={ref}
         role="slider"
@@ -62,7 +63,7 @@ export function Plot({ spots, label, texts, max, month, signature, bars, axis, l
         aria-valuemin={1}
         aria-valuemax={texts.length}
         aria-valuenow={(picked ?? 0) + 1}
-        aria-valuetext={picked === null ? "Belum ada yang dipilih" : texts[picked]}
+        aria-valuetext={picked === null ? "Belum ada yang dipilih" : spoken(texts[picked])}
         className={styles.plot}
         data-phase={phase}
         onKeyDown={onKeyDown}

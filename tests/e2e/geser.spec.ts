@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, db, finger, importRows, settle, signUp } from "./helpers";
+import { axe, confirmDelete, db, finger, importRows, settle, signUp } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -30,6 +30,9 @@ test.describe("Quick actions by swiping", () => {
     await expect(actions(page)).toHaveCount(2);
     expect(await axe(page)).toEqual([]);
     await page.getByRole("button", { name: "Hapus Makan Rp 2.000" }).tap();
+    await expect(page.getByRole("dialog", { name: "Hapus catatan ini?" })).toContainText("Rp 2.000");
+    await expect(row(page, "uji 02")).toHaveCount(1);
+    await confirmDelete(page);
     await expect(row(page, "uji 02")).toHaveCount(0);
     await expect.poll(async () => (await ids(page)).length).toBe(before.length - 1);
     await page.getByRole("button", { name: "Urungkan" }).tap();
@@ -90,6 +93,7 @@ test.describe("Quick actions by swiping", () => {
     await context.setOffline(true);
     await swipe(page, "uji 01", -120);
     await page.getByRole("button", { name: "Hapus Makan Rp 1.000" }).tap();
+    await confirmDelete(page);
     await expect(row(page, "uji 01")).toHaveCount(0);
     await context.setOffline(false);
     await expect.poll(async () => (await ids(page)).length, { timeout: 15_000 }).toBe(before.length - 1);

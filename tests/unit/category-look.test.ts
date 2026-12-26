@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { type Category, defaultCategories, editCategory, placeCategory, sorted } from "@/lib/domain/categories";
 import { toneFor } from "@/lib/domain/look";
-import { FALLBACK_ICON, iconFor, ICONS, searchIcons } from "@/lib/icons/list";
+import { FALLBACK_ICON, ICON_GROUPS, iconFor, ICONS, searchIcons } from "@/lib/icons/list";
 import { SHAPES } from "@/lib/icons/shapes";
 
 let k = 0;
@@ -60,6 +60,18 @@ describe("Icons can be searched in Indonesian", () => {
     expect(found("bensin")).toContain("fuel");
     expect(found("qwerty")).toEqual([]);
     expect(found(" ")).toHaveLength(ICONS.length);
+  });
+});
+
+describe("Icons for AI and digital tools", () => {
+  it("Search: ai and chatgpt find the robot, in its own group", () => {
+    expect(found("ai")).toContain("bot");
+    expect(found("chatgpt")).toEqual(["bot"]);
+    expect(ICON_GROUPS.find((g) => g.group === "AI dan digital")!.icons.map((i) => i.key)).toEqual(["bot", "brain-circuit", "wand-sparkles", "cpu", "message-square-text", "code"]);
+  });
+  it("Default: AI wins over the words around it, and only as a whole word", () => {
+    expect(["Langganan AI", "ai", "Claude", "Langganan ChatGPT"].map((name) => iconFor({ name }))).toEqual(["bot", "bot", "bot", "bot"]);
+    expect(["Langganan", "Air", "Laptop", "Kain"].map((name) => iconFor({ name }))).toEqual(["tv", "droplets", "laptop", "tag"]);
   });
 });
 
