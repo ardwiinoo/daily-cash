@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { axe, fillAccount, finger, openCatat, settle, signUp } from "./helpers";
+import { axe, fillAccount, finger, openCatat, settle, signUp, unfold } from "./helpers";
 
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
@@ -16,6 +16,7 @@ test.describe("Sheets close the way people expect", () => {
   test("Small drag returns; drag to close gives the focus back; scrolled content scrolls; tap outside closes only the top one", async ({ page }) => {
     await signUp(page);
     await openCatat(page);
+    await unfold(page, "Kategori");
     const opener = page.getByRole("button", { name: "Kelola kategori" });
     await opener.click();
     const cats = sheet(page, "Kategori");
@@ -56,6 +57,7 @@ test.describe("Sheets close the way people expect", () => {
   test("A quick flick closes", async ({ page }) => {
     await signUp(page);
     await openCatat(page);
+    await unfold(page, "Tanggal");
     await page.getByRole("button", { name: "Tanggal lain" }).click();
     const d = sheet(page, "Pilih tanggal");
     await pull(page, d, 0.2, 2);
@@ -155,6 +157,7 @@ test.describe("Sheets are smooth", () => {
         Element.prototype.animate = function (...a) { w.__n++; return real.apply(this, a); };
         document.addEventListener("animationstart", (e) => { if ((e.target as Element).closest("dialog")) w.__n++; }, true);
       });
+      await unfold(page, "Tanggal");
       await page.getByRole("button", { name: "Tanggal lain" }).click();
       await expect(sheet(page, "Pilih tanggal")).toBeVisible();
       await page.keyboard.press("Escape");

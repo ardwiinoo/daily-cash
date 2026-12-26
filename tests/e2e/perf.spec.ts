@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fillAccount, finger, importRows, monthRows, signUp } from "./helpers";
+import { fillAccount, finger, importRows, monthRows, openSettings, signUp } from "./helpers";
 
 // Mid-range phone on slow 4G: CPU slowed 4x, about 1.6 Mbps down, 150 ms round trip.
 const LCP_MAX_MS = 2500;
@@ -147,7 +147,7 @@ test.describe("Performance is a standing gate", () => {
       const row = (await page.locator("main section li").nth(1).boundingBox())!;
       const swipe = await rate({ x: 370, y: row.y + 20 }, { x: 200, y: row.y + 20 });
       await page.goto("/");
-      await page.getByRole("button", { name: "Kelola kategori" }).click();
+      await openSettings(page);
       const d = page.getByRole("dialog", { name: "Kategori", exact: true });
       await expect(d).toBeVisible();
       await page.waitForTimeout(600);

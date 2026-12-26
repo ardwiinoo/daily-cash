@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addCategory, axe, confirmDelete, db, newDevice, NOW, openCatat, record, settle, signIn, signUp, typeAmount } from "./helpers";
+import { addCategory, axe, confirmDelete, db, newDevice, NOW, openCatat, openSettings, record, settle, signIn, signUp, typeAmount, unfold, writeNote } from "./helpers";
 
 const goRiwayat = async (page: Page) => {
   await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Riwayat" }).click();
@@ -67,6 +67,7 @@ test.describe("Record an entry", () => {
     await openCatat(page);
     await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.locator("main [role=alert]")).toContainText("Isi nominalnya dulu");
+    await unfold(page, "Catatan");
     const note = page.getByLabel("Catatan (boleh kosong)");
     await note.fill("x".repeat(250));
     expect((await note.inputValue()).length).toBe(200);
@@ -158,14 +159,14 @@ test.describe("Honest offline limits", () => {
     await expect(page.getByText("menunggu terkirim")).toHaveCount(0, { timeout: 15000 });
     await expect.poll(() => rowsFor(page, uid)).toBe(1);
     await page.reload();
-    await page.getByLabel("Catatan (boleh kosong)").waitFor();
+    await page.getByRole("group", { name: "Papan angka" }).waitFor();
     await expect.poll(() => rowsFor(page, uid)).toBe(1); // replaying twice never duplicates
   });
 
   test("Offline: categories cannot be changed and say so", async ({ page, context }) => {
     await signUp(page);
     await openCatat(page);
-    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(page);
     const dialog = page.getByRole("dialog", { name: "Kategori", exact: true });
     await expect(dialog).toBeVisible();
     await context.setOffline(true);
@@ -196,7 +197,7 @@ test.describe("Categories on two devices", () => {
     await signIn(second, words);
     await openCatat(second);
     const add = async (p: Page, name: string) => {
-      await p.getByRole("button", { name: "Kelola kategori" }).click();
+      await openSettings(p);
       const d = p.getByRole("dialog", { name: "Kategori", exact: true });
       await addCategory(p, name);
       await expect(d.getByRole("listitem").filter({ hasText: name })).toBeVisible();
@@ -206,10 +207,9 @@ test.describe("Categories on two devices", () => {
     for (const p of [page, second]) {
       await p.reload();
       const cats = p.getByRole("group", { name: "Kategori", exact: true });
-      await cats.getByRole("button", { name: "Semua kategori" }).click(); // more than the form has room for
-      const all = p.getByRole("dialog", { name: "Pilih kategori" });
-      await expect(all.getByRole("button", { name: "Kopi", exact: true })).toBeVisible();
-      await expect(all.getByRole("button", { name: "Pulsa", exact: true })).toBeVisible();
+      await unfold(p, "Kategori");
+      await expect(cats.getByRole("button", { name: "Kopi", exact: true })).toBeVisible();
+      await expect(cats.getByRole("button", { name: "Pulsa", exact: true })).toBeVisible();
     }
     await other.close();
   });
@@ -218,7 +218,7 @@ test.describe("Categories on two devices", () => {
     await signUp(page);
     await openCatat(page);
     await record(page, { amount: "3000", category: "Hiburan", note: "film" });
-    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(page);
     const d = page.getByRole("dialog", { name: "Kategori", exact: true });
     await d.getByRole("button", { name: "Ubah Hiburan" }).click();
     const form = page.getByRole("dialog", { name: "Ubah kategori" });
@@ -230,6 +230,8 @@ test.describe("Categories on two devices", () => {
     await d.getByText("Diarsipkan (1)").click();
     await expect(d.getByRole("button", { name: "Pulihkan Senang-senang" })).toBeVisible();
     await d.getByRole("button", { name: "Selesai" }).click();
+    await unfold(page, "Kategori");
+    await expect(page.getByRole("button", { name: "Lainnya", exact: true })).toBeVisible();
     await expect(page.getByRole("group", { name: "Kategori", exact: true }).getByRole("button", { name: "Senang-senang" })).toHaveCount(0);
     await goRiwayat(page);
     await expect(row(page, /Senang-senang.*film/)).toBeVisible();
@@ -259,7 +261,7 @@ test.describe("No plaintext on the server", () => {
     await openCatat(page);
     const canaryNote = "CATATAN-CANARY-7731";
     await record(page, { amount: "987654", category: "Kesehatan", note: canaryNote });
-    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(page);
     const d = page.getByRole("dialog", { name: "Kategori", exact: true });
     await addCategory(page, "KategoriCanary");
     await expect(d.getByRole("listitem").filter({ hasText: "KategoriCanary" })).toBeVisible();
@@ -287,46 +289,88 @@ test.describe("No plaintext on the server", () => {
 });
 
 test.describe("The chosen date is visible on Catat", () => {
-  test("Another day and another year fit on one line; the chip opens the calendar on its date; saving goes back to today", async ({ page }) => {
+  test("Another day and another year; the calendar opens on the chosen date; saving goes back to today", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await signUp(page);
     await page.clock.setFixedTime(NOW);
     await openCatat(page);
-    const group = page.getByRole("group", { name: "Tanggal" });
-    const chips = group.getByRole("button");
-    const tops = () => chips.evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-    const pick = async (from: string, day: string, back = 0) => {
-      await group.getByRole("button", { name: from }).click();
-      const cal = page.getByRole("dialog", { name: "Pilih tanggal" });
+    const button = page.getByRole("button", { name: /^Tanggal: / });
+    const chips = page.getByRole("group", { name: "Tanggal" }).getByRole("button");
+    const fill = () => button.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const plain = await fill();
+    const cal = page.getByRole("dialog", { name: "Pilih tanggal" });
+    const pick = async (day: string, back = 0) => {
+      await unfold(page, "Tanggal");
+      expect(await chips.evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size)).toBe(1);
+      const right = (await chips.last().boundingBox())!;
+      expect(right.x + right.width).toBeLessThanOrEqual(334); // room for wider letters elsewhere
+      await chips.filter({ hasText: "Tanggal lain" }).click();
       for (let i = 0; i < back; i++) await cal.getByRole("button", { name: "Bulan sebelumnya" }).click();
       await cal.getByRole("button", { name: day }).click();
       await expect(cal).toHaveCount(0);
+      await expect(chips).toHaveCount(0);
+      await expect(button).toBeFocused();
     };
-    await pick("Tanggal lain", "Sabtu, 5 Desember 2026");
-    const chip = group.getByRole("button", { name: "Sabtu, 5 Desember 2026", exact: true });
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
-    await expect(chip.getByText("Sab, 5 Des", { exact: true })).toBeVisible();
-    expect(await tops()).toBe(1);
-    const zero = (await page.getByRole("group", { name: "Papan angka" }).boundingBox())!;
-    expect(zero.y + zero.height).toBeLessThanOrEqual((await page.getByRole("button", { name: "Simpan", exact: true }).boundingBox())!.y);
+    await pick("Sabtu, 5 Desember 2026");
+    await expect(page.getByRole("button", { name: "Tanggal: Sabtu, 5 Desember 2026", exact: true })).toBeVisible();
+    await expect(button.getByText("Sab, 5 Des", { exact: true })).toBeVisible();
+    expect(await fill()).not.toBe(plain);
+    const pad = (await page.getByRole("group", { name: "Papan angka" }).boundingBox())!;
+    expect(pad.y + pad.height).toBeLessThanOrEqual((await page.getByRole("button", { name: "Simpan", exact: true }).boundingBox())!.y);
     expect(await axe(page)).toEqual([]);
 
-    await chip.click();
-    const chosen = page.getByRole("dialog", { name: "Pilih tanggal" }).locator('td[aria-selected="true"]').getByRole("button", { name: "Sabtu, 5 Desember 2026" });
-    await expect(chosen).toBeVisible();
+    await unfold(page, "Tanggal");
+    await expect(chips.filter({ hasText: "Tanggal lain" })).toHaveAttribute("aria-pressed", "true");
+    await chips.filter({ hasText: "Tanggal lain" }).click();
+    await expect(cal.locator('td[aria-selected="true"]').getByRole("button", { name: "Sabtu, 5 Desember 2026" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    await pick("Sabtu, 5 Desember 2026", "Selasa, 30 Desember 2025", 12);
-    await expect(group.getByText("30 Des 2025", { exact: true })).toBeVisible();
-    expect(await tops()).toBe(1);
-    const right = (await chips.last().boundingBox())!;
-    expect(right.x + right.width).toBeLessThanOrEqual(334); // room for wider letters elsewhere
+    await pick("Selasa, 30 Desember 2025", 12);
+    await expect(button.getByText("30 Des 2025", { exact: true })).toBeVisible();
     await page.screenshot({ path: "screens/catat-tanggal-360x740.png" });
     await typeAmount(page, "5000");
     await page.getByRole("button", { name: "Simpan", exact: true }).click();
-    await expect(group.getByRole("button", { name: "Hari ini" })).toHaveAttribute("aria-pressed", "true");
-    await expect(group.getByRole("button", { name: "Tanggal lain" })).toBeVisible();
+    await expect(button).toHaveText("Tanggal: Hari ini");
+    expect(await fill()).toBe(plain);
+  });
+
+  test("Date chips and local dates: yesterday in two taps", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    const button = page.getByRole("button", { name: /^Tanggal: / });
+    await button.click();
+    await page.getByRole("button", { name: "Kemarin", exact: true }).click();
+    await expect(button).toHaveText("Tanggal: Kemarin");
+    await expect(button).toBeFocused();
+    await expect(page.getByRole("group", { name: "Tanggal" })).toHaveCount(0);
+  });
+});
+
+test.describe("The note unfolds when needed", () => {
+  test("Add a note, fold it with Enter, save it; also saved while the field is open", async ({ page }) => {
+    await signUp(page);
+    await openCatat(page);
+    const uid = await userIdOf(page);
+    await page.getByRole("button", { name: "Tambah catatan" }).click();
+    await expect(page.getByLabel("Catatan (boleh kosong)")).toBeFocused();
+    await page.keyboard.type("bakso");
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Catatan (boleh kosong)")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Catatan: bakso", exact: true })).toBeFocused();
+    expect(await rowsFor(page, uid)).toBe(0);
+    await typeAmount(page, "5000");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tambah catatan" })).toBeVisible();
+    await expect.poll(() => rowsFor(page, uid)).toBe(1);
+
+    await writeNote(page, "soto");
+    await typeAmount(page, "6000");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByLabel("Catatan (boleh kosong)")).toHaveCount(0);
+    await goRiwayat(page);
+    await expect(row(page, /bakso/)).toHaveCount(1);
+    await expect(row(page, /soto/)).toHaveCount(1);
   });
 });
 
@@ -336,12 +380,13 @@ test.describe("Accessible screens", () => {
     await openCatat(page);
     expect(await axe(page)).toEqual([]);
 
+    await unfold(page, "Tanggal");
     await page.getByRole("group", { name: "Tanggal" }).getByRole("button", { name: "Tanggal lain" }).click();
     await expect(page.getByRole("dialog", { name: "Pilih tanggal" })).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(page);
     await expect(page.getByRole("dialog", { name: "Kategori", exact: true })).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await page.keyboard.press("Escape");

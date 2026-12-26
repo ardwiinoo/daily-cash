@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import controls from "@/components/controls.module.css";
-import field from "@/components/Field.module.css";
 import numpad from "@/components/Numpad.module.css";
 import styles from "./app.module.css";
 import look from "./badge.module.css";
@@ -37,9 +36,8 @@ export function CatatSkeleton({ scan = false }: { scan?: boolean }) {
       <Shapes>
         <div className={styles.typeRow}><div className={styles.row}><ChipShape like="Keluar" /><ChipShape like="Masuk" /></div>{scan ? <span className={`${styles.scan} ${sk.shape}`}><span className={styles.icon} /><span className={sk.ghost}>Pindai</span></span> : null}</div>
         <span className={`${styles.amount} ${sk.shape}`}><span className={sk.ghost}>Rp 0</span></span>
-        <div className={look.tiles}>{Array.from({ length: 8 }, (_, i) => <span key={i} className={`${look.tile} ${sk.shape}`} />)}</div>
-        <div className={`${styles.row} ${styles.dates}`}>{["Hari ini", "Kemarin", "Tanggal lain"].map((c) => <ChipShape key={c} like={c} />)}</div>
-        <span className={`${field.input} ${sk.shape}`} />
+        <div className={look.tiles}>{Array.from({ length: 4 }, (_, i) => <span key={i} className={`${look.tile} ${sk.shape}`} />)}</div>
+        <div className={styles.details}>{["Hari ini", "Tambah catatan"].map((c) => <span key={c} className={`${styles.detail} ${sk.shape}`}><span className={styles.icon} /><span className={`${styles.cut} ${sk.ghost}`}>{c}</span></span>)}</div>
         <div className={numpad.pad} data-skeleton="numpad">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`${numpad.key} ${sk.shape}`} />)}</div>
         <div className={styles.save}><ButtonShape like="Simpan" /></div>
       </Shapes>
