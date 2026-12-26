@@ -181,7 +181,7 @@ export function ScanSheet({ cat, onClose }: { cat: string; onClose: () => void }
           <span className={scan.beam} aria-hidden="true" />
         </div>
         <p role="status" className={styles.flush}>Membaca struk…</p>
-        <p className={styles.muted}>Paling lama sekitar setengah menit.</p>
+        <p className={styles.muted}>Bisa sampai satu menit.</p>
       </>
     );
   } else if (step.name === "problem") {

@@ -25,6 +25,14 @@ export class Rests {
     return this.freeCalls.length < FREE_PER_MINUTE;
   }
 
+  /** Time until kenari's free rate allows another call. */
+  freeWait(l: Link): number {
+    if (!isFree(l)) return 0;
+    const t = this.now();
+    const recent = this.freeCalls.filter((at) => t - at < 60_000);
+    return recent.length < FREE_PER_MINUTE ? 0 : recent[recent.length - FREE_PER_MINUTE] + 60_000 - t;
+  }
+
   called(l: Link): void {
     if (isFree(l)) this.freeCalls.push(this.now());
   }
@@ -32,6 +40,6 @@ export class Rests {
   failed(l: Link, why: Failure, retryAfter?: number): void {
     const t = this.now();
     if (why === "account") this.providerUntil.set(l.provider, t + ACCOUNT_MS);
-    if (why === "rate" || why === "server") this.until.set(keyOf(l), t + Math.min(LONGEST_MS, retryAfter ? retryAfter * 1000 : REST_MS));
+    if (why === "rate" || why === "server" || why === "timeout") this.until.set(keyOf(l), t + Math.min(LONGEST_MS, retryAfter ? retryAfter * 1000 : REST_MS));
   }
 }

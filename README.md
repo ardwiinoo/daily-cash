@@ -35,7 +35,7 @@ The pipeline streams ONE env file from Infisical to the server. The server write
 
 - `DATABASE_URL`: connection string for role `kas_app`.
 - `MIGRATE_DATABASE_URL`: connection string for the owner role `kas`.
-- Receipt scanning, only if wanted: `SCAN_ENABLED=1`, `SCAN_CHAIN` (`provider=model` items separated by commas, tried in order; providers `opencode` and `kenari`), and `OPENCODE_API_KEY` and/or `KENARI_API_KEY`. Optional: `SCAN_DAILY_CAP` (25) and `SCAN_USER_DAILY_CAP` (3). Try a chain locally first with `npm run scan:try -- <image>`. The reverse proxy must accept request bodies of 2 MB for `/api/scan`. To switch it off, remove `SCAN_ENABLED` and redeploy.
+- Receipt scanning, only if wanted: `SCAN_ENABLED=1`, `SCAN_CHAIN` (`provider=model` items separated by commas, tried in order; providers `opencode` and `kenari`), and `OPENCODE_API_KEY` and/or `KENARI_API_KEY`. Optional: `SCAN_DAILY_CAP` (25) and `SCAN_USER_DAILY_CAP` (3), `SCAN_TRY_TIMEOUT_MS` (20000), `SCAN_BUDGET_MS` (35000), and `SCAN_REASONING_EFFORT` (`none`; set but empty sends nothing). Try a chain locally first with `npm run scan:try -- <image>`, and compare all its models with `npm run scan:try -- --each <image>`. The reverse proxy must accept request bodies of 2 MB for `/api/scan`. To switch it off, remove `SCAN_ENABLED` and redeploy.
 
 The app never receives `MIGRATE_*`. Add a machine identity with OIDC trust bound to this repository and the `production` environment.
 
