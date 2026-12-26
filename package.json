@@ -8,6 +8,7 @@
     "build": "next build",
     "postbuild": "node scripts/postbuild.mjs",
     "vapid": "tsx scripts/vapid.ts",
+    "scan:try": "tsx scripts/scan-try.ts",
     "icons": "tsx scripts/make-icons.ts",
     "start": "node .next/standalone/server.js",
     "lint": "eslint .",

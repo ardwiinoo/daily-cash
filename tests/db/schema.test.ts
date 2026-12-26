@@ -49,12 +49,12 @@ describe("Database stores only ciphertext and minimum metadata", () => {
     for (const c of cols.rows.map((r) => r.column_name)) expect(banned).not.toContain(c);
   });
 
-  it("creates exactly the seven server tables", async () => {
+  it("creates exactly the known server tables", async () => {
     const t = await admin.query(
       `select table_name from information_schema.tables where table_schema = 'public' and table_name <> '_prisma_migrations' order by 1`,
     );
     expect(t.rows.map((r) => r.table_name)).toEqual(
-      ["entries", "invites", "push_subscriptions", "reminders", "sessions", "users", "vault"],
+      ["entries", "invites", "push_subscriptions", "reminders", "scan_usage_day", "scan_usage_user", "sessions", "users", "vault"],
     );
   });
 });

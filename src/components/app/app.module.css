@@ -173,6 +173,31 @@
   gap: var(--space-2);
 }
 
+/* Keluar and Masuk, and at the other end the way to scan: it uses empty space, so nothing below it moves. */
+.typeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.scan {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 /* Three dates on one line, also with the longest one on a narrow phone. */
 .dates > button {
   gap: var(--space-1);

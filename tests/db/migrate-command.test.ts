@@ -49,7 +49,7 @@ describe("Migration applies on an empty database", () => {
     const db = await connect(adminUrl(DB));
     try {
       const t = await db.query(`select count(*)::int as n from information_schema.tables where table_schema = 'public' and table_name <> '_prisma_migrations'`);
-      expect(t.rows[0].n).toBe(7);
+      expect(t.rows[0].n).toBe(9);
       const g = await db.query(
         `select has_table_privilege('kas_app','entries','select,insert,update,delete') as entries_rw,
                 has_table_privilege('kas_app','users','select') as users_r,

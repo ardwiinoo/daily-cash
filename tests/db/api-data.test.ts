@@ -9,6 +9,7 @@ import { deleteEntry, listEntries, putEntry } from "@/lib/api/entries";
 import { createInvite, listInvites } from "@/lib/api/invites";
 import { getReminders, putReminders, subscribePush, testPush, unsubscribePush } from "@/lib/api/reminders";
 import { getVault, putVault } from "@/lib/api/vault";
+import { getScanQuota, postScan } from "@/lib/api/scan";
 import { adminClient } from "./helpers";
 import { FAKE_ENVELOPE, makeCtx, newEntryId, request, run, signUp, type Account, type Ctx } from "./api-helpers";
 
@@ -298,6 +299,8 @@ describe("Identity only from the cookie", () => {
     ["POST /api/push", "push", () => run(ctx, "x", subscribePush, request("POST", "/api/push", { body: {} }))],
     ["DELETE /api/push", "push", () => run(ctx, "x", unsubscribePush, request("DELETE", "/api/push", { body: { endpoint: "https://fcm.googleapis.com/x" } }))],
     ["POST /api/push/test", "push/test", () => run(ctx, "x", testPush, request("POST", "/api/push/test"))],
+    ["POST /api/scan", "scan", () => run(ctx, "x", postScan, request("POST", "/api/scan", { raw: "x", type: "image/jpeg" }))],
+    ["GET /api/scan/quota", "scan/quota", () => run(ctx, "x", getScanQuota, request("GET", "/api/scan/quota"))],
     ["DELETE /api/data", "data", () => run(ctx, "x", deleteData, request("DELETE", "/api/data", { body: { confirm: "HAPUS" } }))],
     ["DELETE /api/account", "account", () => run(ctx, "x", deleteAccount, request("DELETE", "/api/account", { body: { confirm: "HAPUS" } }))],
   ];

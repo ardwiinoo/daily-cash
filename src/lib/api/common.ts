@@ -5,6 +5,7 @@ import { logEvent } from "@/lib/server/log";
 import { checkOrigin } from "@/lib/server/origin";
 import type { RateLimiter } from "@/lib/server/rate-limit";
 import type { Sender, Vapid } from "@/lib/server/push";
+import type { Scanner } from "@/lib/server/scan/service";
 import { clearCookie, decide, hashToken, readToken } from "@/lib/server/session";
 
 export type Deps = {
@@ -18,6 +19,8 @@ export type Deps = {
   vapid?: Vapid | null;
   /** Sends one push message; undefined means the real sender. Tests inject a fake. */
   sender?: Sender;
+  /** Reads receipts; null means the feature is off, undefined means the one from the environment. */
+  scanner?: Scanner | null;
 };
 
 export type Auth = { userId: string; sessionId: string; tokenHash: Buffer };

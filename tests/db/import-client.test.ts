@@ -82,8 +82,11 @@ describe("Imported rows are real records (client layer)", () => {
     const s = await setup();
     await s.run(FILE);
     const hits: string[] = [];
-    for (const t of ["users", "sessions", "vault", "entries"]) {
-      for (const row of (await admin.query(`select * from ${t}`)).rows) {
+    // Only this account's rows: among the tens of thousands of random ids of other tests, seven digits can turn up by chance.
+    for (const [t, owner] of [["users", "id"], ["sessions", "user_id"], ["vault", "user_id"], ["entries", "user_id"]]) {
+      const { rows } = await admin.query(`select * from ${t} where ${owner} = $1`, [s.a.first.client.userId]);
+      expect(rows.length, t).toBeGreaterThan(0);
+      for (const row of rows) {
         for (const [col, val] of Object.entries(row)) {
           const bytes = Buffer.isBuffer(val) ? val : Buffer.from(typeof val === "string" ? val : "", "utf8");
           for (const needle of ["3141592", "2718281", "sate-uji", "Kopi Uji", "id-sate"]) if (bytes.includes(Buffer.from(needle))) hits.push(`${t}.${col}:${needle}`);

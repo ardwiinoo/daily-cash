@@ -1,0 +1,50 @@
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--scan-choice-min), 1fr));
+  gap: var(--space-3);
+}
+
+.quota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.quota > p {
+  margin: 0;
+}
+
+.photo {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: var(--scan-photo-height);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent);
+}
+
+.photo > img {
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* A soft band that passes over the photo while it is being read. */
+.beam {
+  position: absolute;
+  inset: 0;
+  border-bottom: var(--outline-width) solid var(--color-primary);
+  background: linear-gradient(transparent 60%, var(--color-accent));
+  opacity: 0.6;
+  animation: pass var(--motion-pulse) var(--ease) infinite alternate;
+}
+
+@keyframes pass {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam { display: none; }
+}

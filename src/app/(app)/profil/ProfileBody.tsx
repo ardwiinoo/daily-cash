@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import dynamic from "next/dynamic";
 import { useApp } from "@/components/app/AppProvider";
 import { DeviceRows, ReminderShapes } from "@/components/app/SkeletonParts";
+import { ScanCard } from "@/components/app/ScanCard";
 import { useGuide } from "@/components/app/useGuide";
 import appStyles from "@/components/app/app.module.css";
 import { useToast } from "@/components/Toast";
@@ -176,6 +177,8 @@ export function ProfileBody() {
       </section>
 
       <ReminderCard />
+
+      {app.scan ? <ScanCard /> : null}
 
       <section className={appStyles.col} aria-labelledby="devices-h">
         <h2 id="devices-h" className={appStyles.heading}>Perangkat aktif</h2>
