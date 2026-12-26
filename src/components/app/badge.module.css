@@ -25,7 +25,7 @@
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(var(--tile-height), auto));
+  grid-auto-rows: minmax(var(--tile-height), auto);
   gap: var(--space-2);
 }
 

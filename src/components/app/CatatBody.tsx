@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { nowDate } from "@/lib/client/clock";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Field } from "@/components/Field";
@@ -29,9 +29,11 @@ const CategorySheet = dynamic(() => import("./CategorySheet").then((m) => m.Cate
 
 const ScanSheet = dynamic(() => import("./ScanSheet").then((m) => m.ScanSheet), { ssr: false });
 
-const TILES = 8;
+/** Categories in the folded row, before "Semua". */
+const FIRST = 3;
 
 type Mode = "today" | "yesterday" | "other";
+type Part = "cat" | "date" | "note";
 
 export function CatatBody() {
   const app = useApp();
@@ -42,7 +44,10 @@ export function CatatBody() {
   const [mode, setMode] = useState<Mode>("today");
   const [other, setOther] = useState("");
   const [note, setNote] = useState("");
-  const [sheet, setSheet] = useState<null | "date" | "all" | "cat" | "scan">(null);
+  const [sheet, setSheet] = useState<null | "date" | "cat" | "scan">(null);
+  /** The unfolded part, or the one that a choice has just folded. */
+  const [{ open, folded }, setPart] = useState<{ open: Part | null; folded?: Part }>({ open: null });
+  const parts = useId();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -61,6 +66,11 @@ export function CatatBody() {
       alive = false;
     };
   }, [ctx, store]);
+
+  useEffect(() => {
+    // After a choice the part is gone, so the focus goes back to the button that opened it.
+    if (folded) document.getElementById(`${parts}-${folded}-button`)?.focus();
+  }, [folded, parts]);
 
   const now = nowDate();
   const today = todayLocal(now);
@@ -81,17 +91,43 @@ export function CatatBody() {
     setAmount(0);
     setNote("");
     setMode("today");
+    setPart({ open: null });
   }
 
-  // Two rows of four. The last place always leads to the rest: the full list, or the settings when everything is in view.
-  const all = cats.length > TILES - 1;
-  const tiles = cats.slice(0, TILES - 1);
-  if (chosen && !tiles.includes(chosen)) tiles[tiles.length - 1] = chosen;
+  // The chosen category is always in the folded row. Unfolding adds the others below, so nothing in the row moves.
+  const first = cats.slice(0, FIRST);
+  if (chosen && !first.includes(chosen)) first[FIRST - 1] = chosen;
+  const rest = cats.filter((c) => !first.includes(c));
 
+  const fold = (part: Part) => setPart({ open: null, folded: part });
+  const pickCat = (id: string) => {
+    setCatId(id);
+    if (open === "cat") fold("cat");
+  };
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    fold("date");
+  };
   const pickDay = (d: string) => {
     setOther(d);
-    setMode(d === today ? "today" : d === yesterday(today) ? "yesterday" : "other");
+    pickMode(d === today ? "today" : d === yesterday(today) ? "yesterday" : "other");
   };
+  const noteKey = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault(); // or the same key press would tap the button that gets the focus
+    fold("note");
+  };
+  const toggle = (part: Part) => ({
+    id: `${parts}-${part}-button`,
+    "aria-expanded": open === part,
+    "aria-controls": open === part ? `${parts}-${part}` : undefined,
+    onClick: () => setPart({ open: open === part ? null : part }),
+  });
+  const tile = (c: (typeof cats)[number]) => (
+    <Tile key={c.id} tone={toneFor(known, c.id)} pressed={c.id === chosen?.id} onClick={() => pickCat(c.id)} label={c.name}>
+      <CategoryBadge cats={known} id={c.id} small />
+    </Tile>
+  );
 
   return (
     <main className={`${styles.page} ${styles.catat} ${styles.enter}`} data-toast="top">
@@ -118,33 +154,51 @@ export function CatatBody() {
       </p>
       {error ? <p role="alert" className={styles.error}>{error}</p> : null}
 
-      <div className={look.tiles} role="group" aria-label="Kategori">
-        {tiles.map((c) => (
-          <Tile key={c.id} tone={toneFor(known, c.id)} pressed={c.id === chosen?.id} onClick={() => setCatId(c.id)} label={c.name}>
-            <CategoryBadge cats={known} id={c.id} small />
-          </Tile>
-        ))}
-        <button type="button" className={look.tile} onClick={() => setSheet(all ? "all" : "cat")}>
-          <Icon name={all ? "grid" : "settings"} className={styles.icon} />
-          <span className={look.label}>{all ? "Semua" : "Kelola"}<span className={styles.sr}> kategori</span></span>
-        </button>
+      <div className={styles.unfold} role="group" aria-label="Kategori">
+        <div className={look.tiles}>
+          {first.map(tile)}
+          <button type="button" className={look.tile} {...toggle("cat")}>
+            <Icon name={open === "cat" ? "close" : "grid"} className={styles.icon} />
+            <span className={look.label}>{open === "cat" ? "Tutup" : "Semua"}<span className={styles.sr}> kategori</span></span>
+          </button>
+        </div>
+        {open === "cat" ? (
+          <div id={`${parts}-cat`} className={`${look.tiles} ${styles.part}`}>
+            {rest.map(tile)}
+            <button type="button" className={look.tile} onClick={() => setSheet("cat")}>
+              <Icon name="settings" className={styles.icon} />
+              <span className={look.label}>Kelola<span className={styles.sr}> kategori</span></span>
+            </button>
+          </div>
+        ) : null}
       </div>
 
-      <div className={`${styles.row} ${styles.dates}`} role="group" aria-label="Tanggal">
-        <Chip pressed={mode === "today"} onClick={() => setMode("today")}>Hari ini</Chip>
-        <Chip pressed={mode === "yesterday"} onClick={() => setMode("yesterday")}>Kemarin</Chip>
-        <Chip pressed={mode === "other"} onClick={() => setSheet("date")}>
-          {mode === "other" && other ? (
-            <>
-              <Icon name="calendar" className={styles.icon} />
-              <span aria-hidden="true">{dateChip(other, today)}</span>
-              <span className={styles.sr}>{dateLong(other)}</span>
-            </>
-          ) : "Tanggal lain"}
-        </Chip>
+      <div className={styles.unfold}>
+        <div className={styles.details}>
+          <button type="button" className={styles.detail} data-on={mode !== "today" || undefined} {...toggle("date")}>
+            <Icon name="calendar" className={styles.icon} />
+            <span className={styles.sr}>Tanggal: </span>
+            {mode === "today" ? "Hari ini" : mode === "yesterday" ? "Kemarin" : <><span aria-hidden="true">{dateChip(other, today)}</span><span className={styles.sr}>{dateLong(other)}</span></>}
+          </button>
+          <button type="button" className={styles.detail} {...toggle("note")}>
+            <Icon name="edit" className={styles.icon} />
+            {note.trim() ? <span className={styles.sr}>Catatan: </span> : null}
+            <span className={styles.cut}>{note.trim() || "Tambah catatan"}</span>
+          </button>
+        </div>
+        {open === "date" ? (
+          <div id={`${parts}-date`} className={`${styles.row} ${styles.dates} ${styles.part}`} role="group" aria-label="Tanggal">
+            <Chip pressed={mode === "today"} onClick={() => pickMode("today")}>Hari ini</Chip>
+            <Chip pressed={mode === "yesterday"} onClick={() => pickMode("yesterday")}>Kemarin</Chip>
+            <Chip pressed={mode === "other"} onClick={() => setSheet("date")}>Tanggal lain</Chip>
+          </div>
+        ) : null}
+        {open === "note" ? (
+          <div id={`${parts}-note`} className={styles.part}>
+            <Field label="Catatan (boleh kosong)" hideLabel placeholder="Catatan (boleh kosong)" autoFocus enterKeyHint="done" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} onKeyDown={noteKey} hint={[...note].length > 150 ? `${[...note].length}/200` : undefined} autoComplete="off" />
+          </div>
+        ) : null}
       </div>
-
-      <Field label="Catatan (boleh kosong)" hideLabel placeholder="Catatan (boleh kosong)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} hint={[...note].length > 150 ? `${[...note].length}/200` : undefined} autoComplete="off" />
 
       <Numpad onDigit={(d) => { setError(""); setAmount((a) => pressDigit(a, d)); }} onBackspace={() => setAmount((a) => backspace(a))} onClear={() => setAmount(0)} />
 
@@ -162,17 +216,6 @@ export function CatatBody() {
       {sheet === "date" ? (
         <LazySheet open onClose={() => setSheet(null)} title="Pilih tanggal">
           <Calendar value={other} today={today} max={today} onPick={(d) => { pickDay(d); setSheet(null); }} />
-        </LazySheet>
-      ) : null}
-      {sheet === "all" ? (
-        <LazySheet open onClose={() => setSheet(null)} title="Pilih kategori" actions={<Button variant="secondary" onClick={() => setSheet("cat")}>Kelola kategori</Button>}>
-          <div className={look.tiles} role="group" aria-label="Semua kategori">
-            {cats.map((c) => (
-              <Tile key={c.id} tone={toneFor(known, c.id)} pressed={c.id === chosen?.id} onClick={() => { setCatId(c.id); setSheet(null); }} label={c.name}>
-                <CategoryBadge cats={known} id={c.id} small />
-              </Tile>
-            ))}
-          </div>
         </LazySheet>
       ) : null}
       {sheet === "scan" ? <ScanSheet cat={type === "out" ? (chosen?.id ?? "") : ""} onClose={() => setSheet(null)} /> : null}

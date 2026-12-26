@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, openCatat, record, signUp, typeAmount, pickDate } from "./helpers";
+import { axe, openCatat, openSettings, record, signUp, typeAmount, pickDate, unfold } from "./helpers";
 
 const NOW = new Date("2026-12-12T03:00:00Z"); // 10:00 on 12 December 2026 in Jakarta
 
@@ -57,13 +57,17 @@ test.describe("Accessibility is a standing gate", () => {
 
     await openCatat(page);
     await check("Catat kosong");
-    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(page);
     await expect(page.getByRole("dialog", { name: /kategori/i })).toBeVisible();
     await check("Catat · kategori");
     await closeSheet(page);
     await record(page, { amount: "15000", note: "bakso uji", category: "Makan" });
     await record(page, { amount: "200000", type: "Masuk", day: "Kemarin" });
     await check("Catat terisi");
+    for (const part of ["Kategori", "Catatan", "Tanggal"] as const) {
+      await unfold(page, part);
+      await check(`Catat · ${part} terbuka`);
+    }
     await page.getByRole("button", { name: "Tanggal lain" }).click();
     await check("Catat · tanggal lain");
     await page.reload();
@@ -159,7 +163,7 @@ test.describe("Accessibility is a standing gate", () => {
     await signUp(page);
     await page.clock.setFixedTime(NOW);
     await openCatat(page);
-    await page.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(page);
     const dlg = page.getByRole("dialog", { name: /kategori/i });
     await expect(dlg).toBeVisible();
     const state = await page.evaluate(() => {

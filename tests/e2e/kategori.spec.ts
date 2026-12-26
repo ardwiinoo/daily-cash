@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addCategory, axe, finger, newDevice, openCatat, record, settle, signIn, signUp } from "./helpers";
+import { addCategory, axe, finger, newDevice, openCatat, openSettings, record, settle, signIn, signUp } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 const settings = async (page: Page) => {
-  await page.getByRole("button", { name: "Kelola kategori" }).click();
+  await openSettings(page);
   const d = page.getByRole("dialog", { name: "Kategori", exact: true });
   await expect(d).toBeVisible();
   await settle(page);
@@ -197,7 +197,7 @@ test.describe("Order", () => {
     const second = await other.newPage();
     await signIn(second, words);
     await openCatat(second);
-    await second.getByRole("button", { name: "Kelola kategori" }).click();
+    await openSettings(second);
     await addCategory(second, "Pulsa");
     await other.close();
     const [from, to] = [await middle(page, "Transport"), await middle(page, "Makan")];

@@ -199,6 +199,76 @@
 }
 
 /* Three dates on one line, also with the longest one on a narrow phone. */
+/* A row of Catat with its unfolded part right below it. */
+.unfold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.part {
+  animation: enter var(--motion-fast) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part {
+    animation: none;
+  }
+}
+
+/* Date and note: quiet buttons that say what is chosen. */
+.details {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.detail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: var(--border-chip) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.detail:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail > svg {
+  color: var(--color-primary);
+}
+
+.detail[aria-expanded="true"] {
+  border-color: var(--color-primary);
+}
+
+/* Any day but today stands out, so nothing lands on the wrong day by accident. */
+.detail[data-on] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.detail[data-on] > svg {
+  color: inherit;
+}
+
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dates > button {
   gap: var(--space-1);
   padding-inline: var(--space-3);

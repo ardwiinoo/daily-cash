@@ -111,11 +111,35 @@ export async function typeAmount(page: Page, digits: string) {
   for (const d of digits) await pad.getByRole("button", { name: d, exact: true }).click();
 }
 
+/** Opens one of the folded parts of Catat, unless it is open already. */
+export async function unfold(page: Page, part: "Kategori" | "Tanggal" | "Catatan") {
+  const button = page.locator("main").getByRole("button", { name: { Kategori: /^(Semua|Tutup) kategori$/, Tanggal: /^Tanggal: /, Catatan: /^(Tambah catatan|Catatan: .*)$/ }[part] });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+}
+
+/** Writes the note on Catat and leaves its field open. */
+export async function writeNote(page: Page, text: string) {
+  await unfold(page, "Catatan");
+  await page.getByLabel("Catatan (boleh kosong)").fill(text);
+}
+
+/** From Catat: unfolds the categories and opens their settings. */
+export async function openSettings(page: Page) {
+  await unfold(page, "Kategori");
+  await page.getByRole("button", { name: "Kelola kategori" }).click();
+}
+
 export async function record(page: Page, o: { amount: string; category?: string; note?: string; type?: "Keluar" | "Masuk"; day?: "Hari ini" | "Kemarin" }) {
   if (o.type) await page.getByRole("group", { name: "Jenis catatan" }).getByRole("button", { name: o.type, exact: true }).click();
-  if (o.category) await page.getByRole("group", { name: "Kategori", exact: true }).getByRole("button", { name: o.category, exact: true }).click();
+  if (o.category) {
+    const tile = page.getByRole("group", { name: "Kategori", exact: true }).getByRole("button", { name: o.category, exact: true });
+    if (!(await tile.isVisible())) await unfold(page, "Kategori");
+    await tile.click();
+  }
+  if (o.day) await unfold(page, "Tanggal");
   if (o.day) await page.getByRole("group", { name: "Tanggal" }).getByRole("button", { name: o.day, exact: true }).click();
-  if (o.note !== undefined) await page.getByLabel("Catatan (boleh kosong)").fill(o.note);
+  if (o.note !== undefined) await writeNote(page, o.note);
   await typeAmount(page, o.amount);
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Tersimpan.");
